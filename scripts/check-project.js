@@ -1,0 +1,41 @@
+import { readdir, readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const required = [
+  'package.json', 'index.html', 'vite.config.js', 'MASTER_SPECIFICATION.md', 'DEVELOPMENT_STATUS.md',
+  'src/main.js', 'src/app/GameApplication.js', 'src/core/GameClock.js', 'src/rendering/RendererFactory.js',
+  'src/rendering/CameraDirector.js', 'src/assets/AssetManager.js', 'src/world/TestWorld.js',
+];
+const missing = [];
+for (const file of required) {
+  try { await stat(path.join(root, file)); } catch { missing.push(file); }
+}
+if (missing.length) throw new Error(`Missing required project files: ${missing.join(', ')}`);
+
+const packageJson = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+if (packageJson.type !== 'module' || !packageJson.dependencies?.three || !packageJson.devDependencies?.vite) {
+  throw new Error('package.json must declare ESM, Three.js and Vite.');
+}
+
+async function walk(directory) {
+  const files = [];
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const fullPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...await walk(fullPath));
+    else if (entry.isFile() && entry.name.endsWith('.js')) files.push(fullPath);
+  }
+  return files;
+}
+const jsFiles = [...await walk(path.join(root, 'src')), ...await walk(path.join(root, 'scripts')), path.join(root, 'vite.config.js')];
+for (const file of jsFiles) {
+  const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+  if (result.status !== 0) throw new Error(`Syntax check failed for ${path.relative(root, file)}\n${result.stderr || result.stdout}`);
+}
+const manifest = JSON.parse(await readFile(path.join(root, 'src/assets/asset-manifest.json'), 'utf8'));
+if (!Array.isArray(manifest.assets) || manifest.version !== 1) throw new Error('Asset manifest schema invalid.');
+const ids = manifest.assets.map((asset) => asset.assetId);
+if (new Set(ids).size !== ids.length) throw new Error('Asset manifest contains duplicate asset IDs.');
+console.log(`Project check passed: ${required.length} required files, ${jsFiles.length} JavaScript syntax checks, ${manifest.assets.length} asset manifest records.`);

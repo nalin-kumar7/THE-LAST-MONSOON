@@ -1,0 +1,58 @@
+export class HUDController {
+  constructor(root, { audioManager, settings, onReset, onToggleDebug, onPause } = {}) {
+    this.root = root; this.audioManager = audioManager; this.settings = settings;
+    this.onReset = onReset; this.onToggleDebug = onToggleDebug; this.onPause = onPause;
+    this.metricsNode = null; this.debugNode = null; this.pauseNode = null;
+    this.mount();
+  }
+  mount() {
+    this.root.innerHTML = `
+      <header class="hud-header">
+        <div class="brand-lockup"><span class="brand-mark">T</span><div><strong>THE LAST MONSOON</strong><small>DEVELOPMENT BUILD <i></i></small></div></div>
+        <div class="header-actions"><span class="status-chip"><b></b> TEST ENVIRONMENT</span><button class="icon-button" data-action="debug" title="Toggle diagnostics (F3)" aria-label="Toggle diagnostics">⌘</button><button class="icon-button" data-action="pause" title="Pause (Escape)" aria-label="Pause">Ⅱ</button></div>
+      </header>
+      <aside class="scene-card"><span class="eyebrow">CURRENT SCENE</span><strong>MONSOON TEST GROUND</strong><p>Procedural environment · Placeholder assets</p><div class="scene-rule"></div><span class="scene-note">No story content is asserted by this technical test scene.</span></aside>
+      <section class="crosshair" aria-hidden="true"><span></span><span></span></section>
+      <footer class="hud-footer"><div class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SHIFT</kbd><span>SPRINT</span><i></i><kbd>MOUSE</kbd><span>LOOK</span><i></i><kbd>CLICK</kbd><span>CAPTURE</span></div><div class="footer-right"><span class="audio-state">AUDIO LOCKED</span><button class="text-button" data-action="audio">ENABLE AUDIO</button><button class="text-button" data-action="reset">RESET POSITION</button></div></footer>
+      <section class="debug-panel" hidden><div class="panel-heading"><span>RUNTIME TELEMETRY</span><button data-action="debug-close" aria-label="Close diagnostics">×</button></div><div class="metrics-grid" data-metrics></div><div class="asset-diagnostics" data-assets>Asset catalog: checking…</div><div class="log-diagnostics" data-log>Runtime log: no errors reported.</div></section>
+      <section class="pause-panel" hidden><div class="pause-card"><span class="eyebrow">SYSTEM PAUSED</span><h1>Take a breath.</h1><p>The test environment is paused. No progress is lost.</p><button class="primary-button" data-action="resume">RESUME</button><label class="setting-line">MASTER VOLUME <input data-volume type="range" min="0" max="1" step="0.01" value="${this.settings.get('masterVolume')}"></label><label class="setting-line">CAMERA DISTANCE <input data-distance type="range" min="4" max="12" step="0.25" value="${this.settings.get('cameraDistance')}"></label></div></section>`;
+    this.metricsNode = this.root.querySelector('[data-metrics]');
+    this.debugNode = this.root.querySelector('.debug-panel');
+    this.pauseNode = this.root.querySelector('.pause-panel');
+    this.assetNode = this.root.querySelector('[data-assets]');
+    this.logNode = this.root.querySelector('[data-log]');
+    this.root.addEventListener('click', (event) => {
+      const action = event.target.closest('[data-action]')?.dataset.action;
+      if (!action) return;
+      if (action === 'debug' || action === 'debug-close') this.onToggleDebug?.();
+      if (action === 'pause') this.onPause?.();
+      if (action === 'resume') this.onPause?.(false);
+      if (action === 'reset') this.onReset?.();
+      if (action === 'audio') this.enableAudio();
+    });
+    this.root.querySelector('[data-volume]').addEventListener('input', (event) => this.audioManager?.setMasterVolume(Number(event.target.value)));
+    this.root.querySelector('[data-distance]').addEventListener('input', (event) => this.settings.set('cameraDistance', Number(event.target.value)));
+    this.root.querySelector('[data-action="audio"]').addEventListener('click', () => {
+      this.root.querySelector('.audio-state').textContent = 'AUDIO ENABLED';
+    });
+  }
+  async enableAudio() {
+    await this.audioManager?.unlock();
+    this.audioManager?.playUiTone(520, 0.11);
+    this.root.querySelector('.audio-state').textContent = this.audioManager?.context ? 'AUDIO ENABLED' : 'AUDIO UNAVAILABLE';
+    this.root.querySelector('[data-action="audio"]').textContent = 'AUDIO READY';
+  }
+  toggleDebug(force) { this.debugNode.hidden = force === undefined ? !this.debugNode.hidden : !force; }
+  setPaused(paused) { this.pauseNode.hidden = !paused; }
+  updateDiagnostics(snapshot, assets, latestLog = null) {
+    if (this.debugNode.hidden) return;
+    const values = [
+      ['FPS', snapshot.fps], ['FRAME', `${snapshot.frameTimeMs} ms`], ['DRAW CALLS', snapshot.drawCalls], ['TRIANGLES', snapshot.triangles.toLocaleString()],
+      ['GEOMETRIES', snapshot.geometries], ['TEXTURES', snapshot.textures], ['INSTANCES', snapshot.instances ?? 0], ['OBJECTS', snapshot.objects ?? 0],
+    ];
+    this.metricsNode.innerHTML = values.map(([label, value]) => `<div class="metric"><span>${label}</span><strong>${value}</strong></div>`).join('');
+    this.assetNode.textContent = `ASSETS · ${assets.cachedAssets} cached · ${assets.totalRequested} requested · ${assets.pendingOrLoaded} loaded`;
+    if (latestLog) this.logNode.textContent = `${latestLog.level.toUpperCase()} · ${latestLog.scope} · ${latestLog.message}`;
+  }
+  dispose() { this.root.replaceChildren(); }
+}

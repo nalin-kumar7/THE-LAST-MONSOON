@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "assetId": "ENV-MONSOON-TEST-GROUND",
+      "displayName": "Monsoon Test Ground procedural greybox",
+      "assetType": "environment",
+      "sourceFile": "src/world/TestWorld.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Project code only; not third-party content",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Source generated; browser visual verification pending"
+    },
+    {
+      "assetId": "CHAR-PLAYER-PROXY",
+      "displayName": "Generic player capsule proxy",
+      "assetType": "character",
+      "sourceFile": "src/world/TestWorld.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Non-canonical greybox proxy only",
+      "status": "placeholder",
+      "dependencies": [],
+      "verification": "Source generated; browser visual verification pending"
+    }
+  ]
+}

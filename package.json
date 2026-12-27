@@ -1,0 +1,23 @@
+{
+  "name": "the-last-monsoon",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "THE LAST MONSOON — cinematic Indian supernatural horror game prototype",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check-project.js"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "7.1.7"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

@@ -1,0 +1,447 @@
+# THE LAST MONSOON — Master Game Specification
+
+**Version:** 0.1.0 (foundational baseline)  
+**Date:** 2026-12-27  
+**Status:** Active working specification; technical baseline established, narrative/content canon awaiting owner confirmation.  
+**Project type:** Cinematic Indian supernatural horror game  
+**Initial target:** Windows PC; browser runtime is the current development harness.
+
+> **Authority and truth labels.** This document consolidates the information available in the project conversation and the Phase 0 technical handoff. Facts are marked **CONFIRMED** when directly supported by that material. Decisions introduced to make the project buildable are marked **PROVISIONAL**. **TBD** means the source material available at this point does not establish the fact. Provisional ideas must not silently become story canon, creator identities, cultural claims, or release promises.
+
+---
+
+## 1. Product definition
+
+### 1.1 High concept
+
+**CONFIRMED:** THE LAST MONSOON is a cinematic Indian supernatural horror game intended for Windows PC. The technical direction calls for a third-person experience, a production-quality 3D world, atmospheric horror presentation, and an eight-creator YouTuber character roster.
+
+**PROVISIONAL positioning statement:** A cinematic, third-person supernatural horror experience in which monsoon atmosphere, spatial sound, environmental storytelling, character relationships, exploration and carefully paced encounters create tension. The final one-sentence story premise, player role, setting and supernatural mythology remain owner-authored canon and are not established by the available brief.
+
+### 1.2 Product pillars
+
+1. **Cinematic horror:** controlled pacing, composition, lighting, camera language, animation and spatial audio; spectacle must support fear and narrative readability.
+2. **Indian cultural specificity:** locations, languages, material culture, folklore and ritual references require a defined regional context and respectful research. Do not use generic pan-Indian visual shorthand as a substitute for specificity.
+3. **Atmospheric monsoon identity:** wet materials, rain, fog, water response, low visibility and weather audio are core visual exploration targets; the final gameplay role of weather is TBD.
+4. **Physical third-person presence:** reliable movement, collision, camera response, grounded animation and readable interaction affordances.
+5. **Character integrity:** all eight creator portrayals require documented identity, likeness, voice, brand and performance permissions before public/commercial release.
+6. **Technical scalability:** modular gameplay architecture, data-driven content, deterministic testing, measurable performance and clear quality tiers.
+
+### 1.3 Platform and distribution
+
+| Item | Requirement/status |
+|---|---|
+| Initial target platform | Windows PC — confirmed for technical planning |
+| Windows version | TBD; current proposal is Windows 11 x64 pending audience and compatibility tests |
+| Desktop shell | Electron is the Phase 0 proposal; not implemented in Phase 1 |
+| Renderer | Three.js WebGL 2 |
+| Development harness | Vite + JavaScript ES modules in a browser |
+| Distribution channel | TBD (Steam, other storefront, direct distribution, or a combination) |
+| Controller support | TBD; input abstraction must permit keyboard/mouse and gamepad |
+| Cloud/online services | No requirement established; do not add network dependencies by assumption |
+
+---
+
+## 2. Story, setting and lore
+
+### 2.1 Canonical story status
+
+**TBD:** No approved synopsis, protagonist, exact location, historical era, timeline, supernatural rules, chapter list, ending, branching structure or dialogue script was present in the supplied project context. Those elements must be populated from owner-authored material and reviewed before content production.
+
+The following is the required story-bible structure. Empty fields are intentional; do not fill them with invented canon.
+
+| Story-bible field | Current specification |
+|---|---|
+| Logline / central mystery | TBD |
+| Protagonist and player identity | TBD |
+| Inciting incident | TBD |
+| Main objective | TBD |
+| Central emotional conflict | TBD |
+| Antagonistic force / supernatural threat | TBD |
+| Location / region / settlement | TBD |
+| Historical era and current timeline | TBD |
+| Monsoon chronology and significance | TBD |
+| Folklore, oral histories and supernatural rules | TBD; cite research and cultural reviewers |
+| Character relationships and secrets | TBD |
+| Major reveals and reversals | TBD |
+| Ending(s), post-credit content and replay state | TBD |
+
+### 2.2 Narrative structure contract
+
+**PROVISIONAL implementation structure (not story canon):** represent story progression as data-driven chapters and beats rather than hard-coded renderer logic. Each chapter record should include an ID, location, entry conditions, objective graph, dialogue/cinematic references, world-state changes, checkpoints, completion conditions and optional content links. The final chapter count and sequence are TBD.
+
+### 2.3 Working narrative outline template
+
+The following act slots are a production template only; they do not assert a plot:
+
+- **Opening / orientation:** establish the playable character, place, weather conditions, immediate objective and emotional baseline.
+- **Rising tension:** reveal environmental anomalies, character tensions and the rules of exploration through authored encounters.
+- **Escalation:** increase threat complexity and constrain player options without relying solely on jump scares.
+- **Revelation / climax:** resolve the central mystery and test character relationships according to the approved story bible.
+- **Resolution:** deliver the approved ending state, aftermath and any post-game content.
+
+### 2.4 Dialogue and language
+
+- Dialogue languages, dialects, code-switching policy, subtitle languages and voice cast are TBD.
+- Dialogue must be stored outside gameplay code and support localization.
+- Subtitle records need speaker ID, line ID, localized text, timing, speaker cue, optional emphasis and accessibility metadata.
+- Creator catchphrases or recordings must not be scraped or copied. New performances and synthetic voice use require explicit, separately documented permission.
+
+---
+
+## 3. Characters and creator roster
+
+### 3.1 Roster requirements
+
+**CONFIRMED:** the game context includes eight YouTuber characters. The known short label is **Mytho**; it must not be changed to “Myth”. The full roster, order, legal identities, channels, character roles and relationships are not present in the current source material.
+
+| Slot / asset key | Canon identity available | Narrative/playable role | Rights state |
+|---|---|---|---|
+| `CHAR-MYTHO` | **Mytho** (exact short label; roster slot/order TBD) | TBD; do not assume protagonist or playable status | Pending documented clearance |
+| `CHAR-02` | TBD | TBD | Not cleared |
+| `CHAR-03` | TBD | TBD | Not cleared |
+| `CHAR-04` | TBD | TBD | Not cleared |
+| `CHAR-05` | TBD | TBD | Not cleared |
+| `CHAR-06` | TBD | TBD | Not cleared |
+| `CHAR-07` | TBD | TBD | Not cleared |
+| `CHAR-08` | TBD | TBD | Not cleared |
+
+### 3.2 Per-character specification
+
+Each character needs a canonical record with: screen name, creator/channel reference, approved likeness references, fictional portrayal boundaries, narrative function, relationships, personality traits, wardrobe, silhouette, body proportions, height, rig, animation set, voice performer, dialogue languages, accessibility notes, signature props, asset IDs, and contract/clearance reference.
+
+### 3.3 Character runtime requirements
+
+- glTF 2.0 / GLB model and animation delivery; one metre per Blender unit.
+- Consistent skeleton naming, rest pose, forward axis, root-motion policy and retargeting profile.
+- Locomotion blend state is driven by authoritative gameplay movement values.
+- Cinematic animation overrides must have explicit ownership and cleanup.
+- Character LODs, texture budgets, visibility culling and shadow participation must be profiled.
+- Do not use placeholder creator likeness, scraped images, channel logos, voices or trademarks as production assets.
+
+### 3.4 Rights gate
+
+Written agreements are required for names/stage names, likeness, voice/performance, wardrobe/signature elements where applicable, branding/trademarks, marketing usage, territory, term, platform and permitted adaptations. Synthetic voice/AI likeness requires explicit separate opt-in. Contributor releases are separately required for voice actors, models, mocap performers, photographers and artists. Obtain Indian IP counsel review for applicable copyright, performer, personality/publicity, privacy, trademark and endorsement rights. No creator is marked cleared or approved based only on public social content.
+
+---
+
+## 4. World, environment and level design
+
+### 4.1 Environment direction
+
+**CONFIRMED:** the game is Indian supernatural horror and monsoon atmosphere is a core technical/art exploration theme. **TBD:** the actual Indian state/region, village/city, architecture, biome, topography, era, cultural references and level list.
+
+### 4.2 Environment production requirements
+
+- Build modular, reusable environment kits with consistent scale, pivots, material slots and collision proxies.
+- Use physically based metallic-roughness materials with documented texture color spaces and texel-density targets.
+- Separate visual geometry from low-cost collision geometry.
+- Use procedural instancing for repeated vegetation, rocks, debris, rain and other suitable repeated elements; support seeded placement and art-directed exclusions.
+- Support LODs, distance culling, occlusion strategy and streaming boundaries for larger spaces.
+- Wetness should be authored through material parameters/masks and selected surface response, not by globally making all assets mirror-like.
+- Rain and fog need density, wind direction, falloff, quality-tier and accessibility controls.
+- Water bodies, drainage, puddles and reflective surfaces must be justified by level art and optimized.
+
+### 4.3 Initial test environment
+
+Phase 1 includes a non-canonical technical greybox called **Monsoon Test Ground**. It contains procedural terrain, a wet path, puddle placeholders, ruined wall blocks, instanced tree proxies, rain particles and a player proxy. This is solely a renderer/input/collision/lighting test scene; it does not define the game's final location, architecture or story.
+
+### 4.4 Environment system requirements
+
+World chunks should have stable IDs, bounds, load/unload lifecycle, asset dependencies, collision data, navigation data, audio zones, lighting profiles and streaming priorities. Environment interaction points must be data-authored and testable independently from art meshes.
+
+---
+
+## 5. Gameplay and player systems
+
+### 5.1 Camera and control
+
+- Third-person camera is a required technical direction.
+- Keyboard/mouse input is the initial Phase 1 harness; gamepad abstraction must remain possible.
+- Camera supports damped follow, configurable yaw/pitch, sensitivity, distance, vertical offset and obstruction handling.
+- Mouse capture must be user initiated and releasable. Camera must not remain locked after pause or focus loss.
+- Player movement must be camera-relative, normalized diagonally and frame-rate independent.
+
+### 5.2 Player locomotion
+
+**PROVISIONAL Phase 1 greybox controls:** W/A/S/D or arrow keys to move; Shift to sprint; mouse to orbit; click canvas to capture pointer; Escape to pause/release; R to reset the test position. These are technical test controls, not final control mapping.
+
+Full locomotion set (walk/run/sprint/crouch/lean/jump/climb/swim/etc.), stamina, injury, posture and movement restrictions are TBD until approved gameplay design is supplied.
+
+### 5.3 Interaction and exploration
+
+Architecture must support context-sensitive interaction queries, interaction prompts, inspectable objects, doors, switches, pickups, puzzles, traversal affordances and scripted triggers. Exact verbs, interaction range, priority rules, hold/tap behaviour and puzzle systems remain TBD. Interaction commands must be separated from UI presentation and support keyboard/gamepad remapping.
+
+### 5.4 Inventory, objectives and progression
+
+Inventory model, journal, map, quest log, collectibles, evidence, key items, resource systems and progression gates are TBD. Implement these as data-driven systems only after their actual design is approved. Do not create combat, weapon, crafting or survival mechanics by assumption.
+
+### 5.5 Save and checkpoint system
+
+Save slots, autosave cadence, checkpoint behaviour, death/retry rules, persistent world flags, settings persistence and platform cloud-save requirements are TBD. A save schema must be versioned and migration-tested before production use.
+
+---
+
+## 6. NPC simulation and behaviour
+
+### 6.1 NPC categories
+
+The approved NPC roster and roles are TBD. Runtime architecture must support named NPC archetypes, schedules, patrol routes, dialogue state, perception, navigation, interaction and story-state reactions without baking identities into engine code.
+
+### 6.2 NPC architecture
+
+**PROVISIONAL technical baseline:** use finite-state machines or hierarchical state machines for authored high-level behaviour, with utility scoring/behaviour trees only where complexity justifies them. Separate perception, decision, navigation and animation layers. Navigation uses baked Recast/Detour navmeshes where appropriate; locomotion adapters issue movement intent to the physics/controller layer.
+
+NPC state data should include: current state, goal, perception facts, confidence, alert level, navigation target, last known player location, schedule/activity, dialogue availability and persistence flags. All transitions need deterministic tests for required story states.
+
+### 6.3 Perception
+
+Potential sensors include distance/field-of-view checks, line-of-sight raycasts, sound-event stimuli and scripted triggers. Their range, cone, hearing thresholds, occlusion, cooldown and difficulty tuning are TBD and must be data configured. Avoid polling every scene object each frame; use spatial partitions and event-driven stimuli.
+
+---
+
+## 7. Supernatural entity / monster AI
+
+### 7.1 Canon and design gate
+
+**TBD:** monster identity, count, silhouette, origin, mythology, abilities, limitations, movement, attack capabilities, vulnerability, lore rules and narrative role. No monster design is canonical until the story bible establishes it.
+
+### 7.2 AI runtime contract
+
+The monster system must be data driven and support:
+
+- explicit lifecycle/state definitions and guarded transitions;
+- perception and stimulus integration;
+- target selection and last-known-position memory;
+- navigation/path following and local obstacle response;
+- search, investigation, pursuit, disengage and authored cinematic states where approved;
+- deterministic encounter triggers and difficulty parameters;
+- audio/animation/VFX signals emitted from state changes;
+- encounter boundaries, reset/respawn policy and checkpoint integration;
+- debug visualization for state, target, path, perception cone and transition reason.
+
+**PROVISIONAL testable state template (not a claim about the final creature):** Dormant → Investigate → Pursue → Search → Return/Reset, with Stunned/Disabled or Cinematic states only if the approved monster design requires them. State timing, sensory thresholds and player counterplay are TBD.
+
+### 7.3 Horror pacing constraints
+
+Threat design should preserve player readability and intentional pacing. Avoid constant pursuit as a default. Audio cues, environmental foreshadowing and encounter geometry should communicate threat consistently, with accessibility options for intensity and visual/audio cues considered during production.
+
+---
+
+## 8. Cinematics and scripted sequences
+
+- Use a dedicated cinematic sequencer separate from real-time gameplay camera ownership.
+- Support timeline tracks for cameras, character transforms/animation, dialogue, subtitles, audio cues, lighting, VFX, environment events and gameplay locks.
+- Sequences need explicit start conditions, skip policy, pause/resume behaviour, cleanup/restore actions and failure recovery.
+- Cinematic camera rails, authored shot composition, depth of field, camera shake and color grading must be data configurable.
+- Animation and camera ownership must restore correctly on skip, interruption, save/load and scene unload.
+- Dialogue, captions, subtitle localization, speaker labels and audio ducking must synchronize to timeline events.
+- Canonical cinematics, runtime, cast and branching are TBD.
+
+---
+
+## 9. Side quests and optional content
+
+**TBD:** side quest count, NPCs, locations, rewards, unlock conditions, collectibles and narrative outcomes.
+
+**PROVISIONAL system structure:** each optional quest is a data record with ID, prerequisites, objective graph, activation trigger, objective state, completion/failure conditions, rewards, world-state mutations, localization keys and journal/subtitle references. Side content must not contradict main-story chronology or creator portrayal boundaries. Optional objectives should be discoverable and readable without external guides; accessibility/quest navigation options require design approval.
+
+---
+
+## 10. Graphics, rendering and VFX
+
+### 10.1 Renderer baseline
+
+- Three.js `WebGLRenderer`, WebGL 2.
+- JavaScript ES modules; Vite development server and production bundler.
+- glTF 2.0 / GLB for 3D delivery.
+- ACES Filmic tone mapping and sRGB output are the initial prototype defaults, subject to art direction and calibration.
+- PBR metallic-roughness materials; color-space correct texture loading.
+
+### 10.2 Required graphics capabilities
+
+| System | Design requirement | Current Phase 1 status |
+|---|---|---|
+| Dynamic shadows | Bounded shadow maps, tuned caster lists/bias and quality tiers | Basic directional shadow map configured; browser render not tested |
+| Atmosphere/fog | Height/depth fog; selected low-resolution shafts when justified | Exponential scene fog active in source; render not tested |
+| Planar reflections | Selected water/wet surfaces; throttle updates | Not implemented |
+| Screen-space reflections | Optional selective enhancement; never relied upon for correctness | Not implemented |
+| Emissive bloom | HDR thresholded bloom with bounded halo | Not implemented |
+| Color grading | Controlled post-tone-map grade/LUT and calibrated review | Basic ACES tone mapping only; grading pass not implemented |
+| Rain/particles | Tiered, bounded particle systems | Procedural rain points in greybox source; render not tested |
+| Procedural instancing | Seeded repeated mesh batches with exclusions | Instanced tree proxy batch in greybox source |
+| PBR | Metallic-roughness material workflow | Basic standard/physical placeholder materials |
+| LOD/streaming | Distance-based LOD and lifecycle-controlled chunks | Not implemented |
+
+### 10.3 Lighting
+
+Use a controlled key-light strategy and local accent lights. Avoid multiple full-world shadow-casting lights. Interior and exterior lighting profiles should be separate data assets. Validate shadow acne, peter-panning, stability, exposure, black crush, red clipping and skin-tone neutrality in visual QA.
+
+### 10.4 Rendering quality tiers
+
+Initial provisional quality tiers: Low, Medium and High. Low may disable SSR/planar reflections and reduce shadows, particles, fog resolution and render scale. Medium targets 1080p/60 FPS on the provisional midrange profile. High enables optional visual enhancements only when measured. Actual hardware support is not confirmed.
+
+---
+
+## 11. Audio and sound design
+
+- Web Audio API is the browser prototype audio backend; Windows desktop integration is a later shell task.
+- Separate buses: master, music, ambience, dialogue, SFX and UI, with per-bus gain and ducking support.
+- Spatial emitters need attenuation, pan, occlusion hooks, emitter lifecycle and zone transitions.
+- Rain, wind, distant environmental cues, creature cues, foley and room tone should use loops with verified loop points.
+- Dialogue requires subtitle association, localization metadata, loudness QA and performer clearance.
+- Phase 1 contains a user-gesture audio unlock and generated UI tone only; there are no production music, ambience or dialogue assets.
+
+---
+
+## 12. UI, settings and accessibility
+
+### 12.1 UI systems
+
+Required architecture boundaries include title/menu, pause, settings, gameplay HUD, interaction prompt, objective/journal, subtitles, loading, failure/retry and developer diagnostics. Exact visual design and required screens remain TBD beyond the Phase 1 prototype HUD.
+
+### 12.2 Settings
+
+Settings must be persisted independently from progression saves and include configurable input/camera sensitivity, audio levels, quality preset, display controls, subtitles and accessibility options as they are approved. Phase 1 implements camera sensitivity/distance, master volume and debug visibility preferences.
+
+### 12.3 Accessibility checklist
+
+Plan for remappable controls, controller support, subtitle size/background/speaker labels, text scaling, color-safe cues, reduced camera shake, motion blur toggle, camera sensitivity, hold/toggle options, audio cue alternatives and intensity options. Final feature set and test matrix are TBD.
+
+---
+
+## 13. Technical architecture
+
+### 13.1 Approved baseline
+
+| Layer | Technology / responsibility |
+|---|---|
+| Language | JavaScript ES modules |
+| Build/dev | Vite |
+| 3D | Three.js / WebGL 2 |
+| Audio | Web Audio API |
+| Physics proposal | Rapier 3D (WASM) for robust production collision and character controller |
+| Navigation proposal | Recast/Detour via recast-navigation-js (WASM) |
+| Asset format | glTF 2.0 / GLB; textures PNG/KTX2 as validated |
+| Desktop shell proposal | Electron, secure preload bridge, context isolation, no Node integration in renderer |
+| Tests | Node built-in test runner for pure modules; browser integration and visual QA for runtime |
+
+Phase 1 currently uses a small custom AABB collision facade for the greybox. It is not a replacement for the planned Rapier production physics integration.
+
+### 13.2 Module boundaries
+
+`src/main.js` is the composition root. Application lifecycle belongs in `app/`; reusable primitives in `core/`; input, settings, audio, UI, rendering and assets own their respective adapters; `world/` owns world creation/lifecycle and test content. Gameplay rules must not be embedded in render code. The renderer reads state and produces images; UI issues commands and displays state; assets do not import gameplay; actors do not step the physics world.
+
+### 13.3 Required subsystems
+
+- lifecycle/bootstrap and scene flow;
+- event bus and game state;
+- fixed-step clock and diagnostics;
+- input router and remapping-ready action layer;
+- settings and persistence;
+- renderer factory, camera director, lighting and quality manager;
+- asset catalog, GLTF/texture loading, caching and disposal;
+- physics world, character motor, collision layers and interaction queries;
+- world/chunk management and procedural instancing;
+- animation controller and rig conventions;
+- audio manager, spatial audio and audio zones;
+- NPC, monster, cinematic, objective and quest systems once canonical design exists;
+- UI screens, subtitles, localization and accessibility;
+- structured error logging and developer telemetry.
+
+### 13.4 Asset pipeline
+
+Blender → source scene cleanup → apply transforms/scale/pivots → model/material/rig validation → export GLB → optimize geometry/textures → validate import in runtime → record manifest and rights metadata. KTX2/Basis Universal and Meshopt may be adopted only after decoder/build integration and compatibility tests. Keep editable source files and license evidence outside the runtime package where distribution terms require it.
+
+### 13.5 Windows packaging/security
+
+Electron remains a proposal for the later desktop packaging phase. Use a narrow preload API, context isolation, sandboxing where possible, deny arbitrary Node access to the renderer, validate IPC inputs, sign installers and test updates/uninstall/save migration. No Windows packaging is part of Phase 1.
+
+---
+
+## 14. Performance and test strategy
+
+### 14.1 Provisional targets
+
+- Midrange target: 1080p, 60 FPS at Medium; 45 FPS 1% low target.
+- Minimum candidate: 720p/900p, stable 30 FPS at Low.
+- 60 FPS frame budget: 16.67 ms; 30 FPS: 33.33 ms.
+- Target 16 GB system RAM for the midrange profile; monitor memory growth and GPU residency.
+
+These are planning goals, not measured guarantees. The actual Windows target machine and minimum specifications are TBD.
+
+### 14.2 Required benchmarks
+
+1. Empty renderer baseline.
+2. Dense procedural foliage/instancing scene.
+3. Wet reflective exterior with fog, shadow, reflection and bloom systems.
+4. Interior horror lighting scene.
+5. Character animation stress scene with required simultaneous character count.
+6. Streaming traversal across world chunk boundaries.
+
+Each should have repeatable seeds, settings, resolution, hardware metadata and at least three warm runs for production benchmark reporting.
+
+### 14.3 Test layers
+
+- Unit tests: state machines, clocks, collision math, deterministic placement, asset manifest validation, save migrations and quest/AI transitions.
+- Integration tests: renderer creation, asset import, scene load/unload, input, camera, audio unlock, pause/resume and settings persistence.
+- Browser/runtime tests: WebGL 2 availability, console errors, resize, pointer lock and lifecycle.
+- Visual QA: fixed camera/seed comparison for shadows, fog, reflections, bloom, materials, color grading and subtitle/UI readability.
+- Performance QA: frame-time percentiles, draw calls, triangles, geometry/texture counts, memory and streaming hitches.
+- Release QA: Windows installer, startup, controller, audio devices, save migration, update/uninstall and rights audit.
+
+---
+
+## 15. Phase gates
+
+### Phase 0 — Technical direction and feasibility
+
+Architecture proposal, environment/tool inspection, asset/licensing and performance plan, rendering capability review and baseline project constraints. Phase 0 handoff package exists. Some GPU and dependency tests were not possible in the original environment.
+
+### Phase 1 — Project foundation and playable greybox
+
+Required outcomes: initialized repository; Vite project; Three.js renderer and scene; camera and render loop; procedural test world with terrain/objects/lighting; functional third-person movement and camera; basic collision; asset loading infrastructure; game state/scene flow/input/audio/UI/debug/settings modules; diagnostics/error logging; unit/source checks and production build evidence.
+
+### Phase 2 — Core production systems
+
+Physics integration (Rapier), navmesh/pathfinding (Recast/Detour), production player motor/animation, world chunking, interaction system, NPC framework, production asset workflows and first canon-backed level systems.
+
+### Phase 3 — Supernatural and narrative systems
+
+Implement approved monster AI, supernatural rules, objective/quest progression, encounter state machines, save/checkpoints, story flags and cinematic triggers.
+
+### Phase 4 — Full content production
+
+Approved creator assets, final environments, chapters, side quests, cinematics, dialogue, localization, animation and audio production.
+
+### Phase 5 — Optimization, QA and release
+
+Performance budgets, accessibility QA, full playthrough/regression, Windows packaging, platform integration, creator/legal clearance and release readiness.
+
+The above phase sequencing is provisional until compared with the owner's full phase brief; any owner-provided gate ordering supersedes this plan.
+
+---
+
+## 16. Decisions, assumptions and change control
+
+| ID | Decision | Classification | Reason / validation needed |
+|---|---|---|---|
+| D-001 | Keep Three.js + JavaScript ESM + Vite + WebGL 2 | Confirmed technical baseline | Phase 0 architecture selection |
+| D-002 | Use Rapier 3D for production physics | Provisional | Better kinematic controller/collision foundation; package integration remains |
+| D-003 | Use Recast/Detour for navigation | Provisional | Standard navmesh workflow; content bake process required |
+| D-004 | Use GLB for runtime assets | Technical baseline | Interoperable glTF 2.0 asset format |
+| D-005 | Electron for future Windows shell | Provisional | Desktop distribution; secure bridge required |
+| D-006 | Eight creator slots; preserve “Mytho” spelling | Confirmed | Available project context |
+| D-007 | Story, actual roster, setting, monster lore and chapter list are TBD | Confirmed gap | No canonical source supplied |
+| D-008 | Phase 1 uses a non-canonical procedural greybox | Provisional | Allows renderer, movement, camera and collision implementation without fabricating level canon |
+| D-009 | Phase 1 collision uses a small AABB facade; Rapier later | Provisional | Keeps Phase 1 runnable with a small dependency surface |
+
+Change requests must identify the source/owner, requirement ID, affected modules/assets/tests, migration impact and approval status. Canonical story facts cannot be silently overwritten by implementation convenience.
+
+---
+
+## 17. Open requirements register
+
+The following must be supplied or approved before the corresponding content can be called complete: full synopsis and story bible; exact Indian setting and cultural references; full eight-person creator roster and each role; protagonist/player identity; approved character relationships; chapters and endings; player verbs and game mechanics; NPC roster and schedules; monster identity/rules; cinematic scripts; side quest list; languages/localization; accessibility acceptance list; target Windows hardware; release platform; rights agreements and production assets.
+
+**Current status:** this is an actionable technical baseline, not a signed-off final narrative bible. Phase 1 may proceed against it. Story/content uncertainty is not a reason to block the technical repository foundation.
