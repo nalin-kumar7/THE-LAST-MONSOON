@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-27  
 **Repository:** Freshly initialized project at `THE_LAST_MONSOON/`  
-**Current phase:** Phase 2 — third-person controller and interaction foundation (in progress)
+**Current phase:** Phase 3 — visual identity and rendering pipeline (in progress)
 **Overall Phase 1 status:** **PARTIALLY IMPLEMENTED — source and unit checks present; dependency-backed build and browser/WebGL acceptance still unverified.**
 
 ## 1. Execution summary
@@ -277,3 +277,72 @@ Registry probe: `getent hosts registry.npmjs.org` returned no address; the earli
 - `Escape`: pause/resume; `F3`: diagnostics; `R`: reset.
 
 **Phase 2 is not marked complete.** The deterministic player/collision/camera-math/interaction foundations and source integrations are implemented and unit-tested; real Three.js runtime, browser input, visible animation, actual interaction effects and production bundling require dependency/network and browser access.
+
+
+## 9. Phase 3 — visual identity and rendering pipeline (2026-12-27)
+
+**Status: PARTIALLY IMPLEMENTED.** Code systems and headless tests are present; the Vite/Three.js build, browser shader compilation, actual visuals and hardware performance acceptance remain unverified. Phase 1 and Phase 2 remain partially accepted/open; this status update does not retroactively close those phases.
+
+### Implemented in source
+
+- **PBR material workflow:** `src/rendering/ProceduralTextureMaps.js` generates albedo (sRGB), tangent-space normal, roughness, metalness, AO and detail DataTextures. `MaterialFactory.js` assembles MeshStandard/Physical materials, supports optional external map sets through `AssetManager`, clones geometry UVs to `uv2` for AO, blends a moss/soil terrain layer, adds detail-frequency sampling and provides rain-driven wetness/animated water-normal and roughness shader hooks. These are deterministic technical fallbacks, not supplied production texture assets.
+- **Environment:** terrain tessellation now follows profile settings. Foliage is seeded and scattered with path exclusion; trunk/canopy batches use GPU `InstancedMesh`, grouped in 24 m spatial cells. Each cell uses `THREE.LOD` high/low/culled distance levels; Three.js default frustum culling remains enabled. Vegetation density, rain count, puddle count and view distance are profile driven. Explicit occlusion culling is not implemented; the small greybox does not justify its query/CPU cost without profiling.
+- **Lighting:** dynamic directional key light and shadow map, hemisphere fill, 24-minute time-of-day interpolation, fog-color changes and rain-triggered lightning flashes. Emissive lantern materials remain. Renderer tone mapping remains ACES Filmic.
+- **Reflections:** one scene-wide PMREM capture becomes `scene.environment`; High/Ultra create one selective 512² `Reflector` patch on the important path-water surface. SSR was evaluated but not enabled; PMREM and selective planar reflection are used as the lower-risk fallback until measured.
+- **Post-processing:** High/Ultra use SSAO, bloom is enabled Medium+, Ultra adds Bokeh depth of field, and the composer includes `OutputPass` for tone mapping/output color-space conversion before the final film-grain/color treatment. High/Ultra add a subtle post-tone-map color grade, film grain and vignette. Motion blur is not implemented because a velocity buffer/object motion vectors are not present.
+- **Weather:** quality-scaled rain Points, recycled splash points and ring ripples, shader-based wet path/puddles, stylized flowing-water normal/roughness modulation, vertex-shader canopy wind and exponential atmospheric fog. Puddle growth and full volumetric simulation are not implemented.
+- **Graphics settings:** Low/Medium/High/Ultra profile selector in pause settings; selection persists and applies at next restart. Profile values are provisional, not hardware-certified.
+- **Telemetry:** `Diagnostics.js` measures CPU frame cost, frame time/FPS, draw calls, triangle count, geometry/texture counts and JS heap when the browser exposes it; GPU frame time is collected when `EXT_disjoint_timer_query_webgl2` is available. A separate shadow-pass timer is not currently available.
+
+### Phase 3 requirement status
+
+See `PHASE3_RENDERING_REPORT.md` for the complete requirement-by-requirement matrix. Important limits: volumetric fog is approximated by FogExp2 and particles; volumetric lighting and SSR are not implemented; motion blur and occlusion culling are not implemented; planar reflection is selective; the reflection probe is static/global; puddle growth and water flow are stylized rather than fluid simulation.
+
+### Checks actually run in this repository
+
+| Check | Result | Evidence |
+|---|---|---|
+| `npm test` | **PASS — 31/31** | 31 Node unit/logic tests, 0 failures. Includes the Phase 3 quality-profile tests. |
+| `npm run check` | **PASS** | 23 required files, 36 JS syntax checks, all relative imports resolved, 6 asset-manifest records. |
+| `node --check` on core Phase 3 modules | **PASS** | `MaterialFactory.js`, `TestWorld.js`, `GameApplication.js` and other JS are covered by project checker. |
+| `git diff --check` | **PASS** | No whitespace errors in the current Phase 3 changes. |
+| `npm install --no-audit --no-fund --fetch-retries=0 --fetch-timeout=15000` | **BLOCKED** | Actual output: `npm error code EAI_AGAIN`, `getaddrinfo`, request to `https://registry.npmjs.org/three`. |
+| `npm run dev -- --host 127.0.0.1` | **BLOCKED** | Exit 127; actual output `sh: 1: vite: not found`. |
+| `npm run build` | **BLOCKED** | Exit 127; actual output `sh: 1: vite: not found`; no build output exists. |
+| Actual browser/WebGL/shader test | **NOT TESTED** | Dependencies are absent and earlier managed browser local navigation returned `net::ERR_BLOCKED_BY_ADMINISTRATOR`. |
+| CPU/GPU/memory/shadow performance benchmark | **NOT TESTED** | No live renderer or target GPU benchmark session was available. No FPS/performance numbers are claimed. |
+
+### Performance measurement details
+
+Runtime instrumentation is source-wired but not exercised. GPU time will show N/A where the disjoint timer-query extension is unavailable. JS heap relies on the non-standard `performance.memory` field and otherwise shows N/A. Draw calls, triangles, geometries and textures come from `renderer.info`. Shadow cost is included in total GPU frame timing; no isolated shadow-pass timer is currently recorded. No CPU usage percentage, GPU utilization percentage or shadow timing result is fabricated.
+
+### Commands for external validation
+
+On a Windows machine with network access, Node.js 22 (or compatible >=20.19) and a WebGL2-capable GPU/browser:
+
+```powershell
+npm install
+npm test
+npm run check
+npm run build
+npm run dev
+```
+
+Open `http://localhost:5173/`, press F3 and exercise all four profiles. Check DevTools Console for shader compile errors (`MaterialFactory`, `Reflector`, SSAO, Bokeh and Film shader paths), verify rain/wetness/water/foliage/day-night/lighting/reflection quality and resize behaviour. Record machine/GPU/driver/resolution/profile; capture median and 95th percentile frame time and available CPU/GPU/memory/draw-call/triangle values over a repeatable 120-second route. Then run `npm run build` and `npm run preview`.
+
+### Final verification rerun after post-processing correction
+
+A final review added Three.js `OutputPass` between the scene-space effects (SSAO/Bloom/Bokeh) and the final film-grain/grade pass. This ensures the composer path explicitly contains the output tone-mapping/color-space stage; it remains source-verified only until actual browser shader compilation.
+
+Fresh command results:
+
+- `npm install --no-audit --no-fund --fetch-retries=0 --fetch-timeout=15000`: failed with `npm error code EAI_AGAIN`, `getaddrinfo`, request to `https://registry.npmjs.org/three`.
+- `npm test`: **PASS — 31/31** (0 failures).
+- `npm run check`: **PASS** — 23 required files, 36 JavaScript syntax checks, all relative imports resolved, 6 asset-manifest records.
+- `npm run build`: **BLOCKED**, exit 127, `sh: 1: vite: not found`.
+- `npm run dev -- --host 127.0.0.1`: **BLOCKED**, exit 127, `sh: 1: vite: not found`.
+- `git diff --check`: **PASS**, no whitespace errors.
+
+No successful install, Vite dev server, production build, browser test, shader compilation, or hardware benchmark has occurred. The limitation remains an external registry DNS/network failure plus unavailable local browser/WebGL execution, not a verified code-build failure.
+
+**Phase 3 is not complete and no Phase 4 work has started.**

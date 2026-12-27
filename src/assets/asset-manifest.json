@@ -39,6 +39,51 @@
       "status": "prototype",
       "dependencies": [],
       "verification": "Door, pickup, container, inspectable marker, lantern and NPC point are registered in source; browser interaction verification pending"
+    },
+    {
+      "assetId": "PBR-PROCEDURAL-MATERIAL-LIBRARY",
+      "displayName": "Procedural metallic-roughness fallback material maps",
+      "assetType": "material-library",
+      "sourceFile": "src/rendering/ProceduralTextureMaps.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Generated runtime DataTextures only; technical fallback, not third-party content",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Map generation and material wiring implemented in source; WebGL shader compilation not tested"
+    },
+    {
+      "assetId": "VFX-MONSOON-WEATHER-PROTOTYPE",
+      "displayName": "Rain, splash, ripple, wet-surface and wind prototypes",
+      "assetType": "vfx-system",
+      "sourceFile": "src/world/TestWorld.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Prototype procedural effects only",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Particle buffers, ring ripples, wet shader and wind uniforms implemented; browser visual verification pending"
+    },
+    {
+      "assetId": "RENDER-CINEMATIC-PIPELINE",
+      "displayName": "Quality profiles, post-processing and PMREM reflection support",
+      "assetType": "render-pipeline",
+      "sourceFile": "src/rendering/PostProcessingPipeline.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Project rendering code only; Three.js addons remain subject to Three.js license",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Pipeline, optional effects and quality configuration implemented; build and browser/GPU validation pending"
     }
   ]
 }

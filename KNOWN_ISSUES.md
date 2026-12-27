@@ -11,7 +11,7 @@ Updated: 2026-12-27
 7. **Interaction content is greybox-only:** the test scene registers a door, pickup, container, inspectable marker, lantern and unnamed NPC point. These callbacks are proof-of-system samples, not final story/inventory/dialogue mechanics. Interaction visibility checks only the known static camera blockers.
 8. **Camera/input browser verification pending:** pure orbit/boom math is unit-tested, but Three.js ray intersections, real pointer-lock sensitivity, camera feel and view obstruction need browser testing.
 9. **Production navigation not implemented:** Recast/Detour, NPC schedules, path planning and navigation mesh authoring remain separate work.
-10. **Rendering enhancements pending:** planar reflections, SSR, bloom, dedicated color grading, volumetric shafts, LOD, world streaming and quality-tier automation are not implemented.
+10. **Rendering runtime validation pending:** Phase 3 now includes procedural PBR materials, terrain blending, wet shaders, instancing/LOD, dynamic lighting, PMREM, selective planar reflection, SSAO/bloom/grade/DOF/grain and quality profiles in source. None of the new shaders or post-process passes have compiled in a live Three.js renderer yet. SSR, volumetric lighting, true volumetric fog, motion blur, explicit occlusion culling and fluid simulation remain unimplemented or approximated.
 11. **Windows packaging/device QA pending:** Electron shell, controller support, Windows audio devices, installer and signed build are future work.
 12. **Remote font import:** current CSS requests Google Fonts. Offline use falls back to local system font stacks; a self-contained distribution should package licensed fonts or remove the remote import.
 
@@ -30,3 +30,18 @@ Updated: 2026-12-27
 - `git diff --check`: **PASS**.
 - Vite dev server and production build: **BLOCKED** by the same absent dependency caused by registry DNS resolution.
 - Three.js rendering, visible procedural animation, real pointer lock, raycast collision and in-scene object interaction: **NOT TESTED** in browser.
+
+
+## Phase 3 rendering limitations and environment validation
+
+1. npm installation retried on 2026-12-27 and failed with `npm error code EAI_AGAIN` resolving `registry.npmjs.org`; no Three.js/Vite packages are installed.
+2. The actual Vite build and browser/WebGL shader compilation remain unverified. Addon import availability, shader chunk names/GLSL compatibility and render-pass interactions must be checked against the installed Three.js 0.180.0 package.
+3. Procedural DataTexture maps are placeholders. No external PBR texture library, authored biome splat maps, production terrain or foliage meshes have been supplied.
+4. Terrain blend is a simple height/noise moss-soil mask, not a full multi-biome weighted splat pipeline. Detail-map modulation is a first-pass shader treatment.
+5. Wetness/flow is a shader approximation. Puddle meshes do not spread/accumulate physically; splash and ripple systems are stylized. Rain vertex positions are updated on the CPU while point drawing is GPU-side.
+6. Fog is exponential distance fog with particle haze, not true volumetric fog. Volumetric light shafts/froxels are not implemented.
+7. Reflections: one static scene PMREM capture plus a single selective planar Reflector on High/Ultra. SSR is not included; local dynamic reflection probes are not implemented.
+8. Post effects: SSAO/Bloom/Film grade/DOF are source-integrated only. Depth of field uses a prototype fixed focus. Motion blur is not implemented without a velocity buffer.
+9. LOD/frustum culling use Three.js LOD and default frustum culling on spatially chunked InstancedMesh batches. Explicit occlusion culling is not implemented; no test scene evidence currently shows that it is necessary.
+10. Performance instrumentation is added but has no runtime dataset yet. GPU timer queries depend on `EXT_disjoint_timer_query_webgl2`; JS heap relies on `performance.memory`; independent shadow-pass timing is unavailable. No FPS, CPU/GPU utilization, memory or shadow benchmark figures are claimed.
+11. The four quality presets are provisional. High/Ultra may exceed the budget of a midrange GPU; actual per-hardware tuning remains pending. Profile changes apply after restart.

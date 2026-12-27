@@ -72,3 +72,8 @@ tests/           Node unit tests
 ## Current caveats
 
 The environment used for this handoff cannot resolve `registry.npmjs.org` (`EAI_AGAIN`); dependencies are not installed. Source-level and pure-logic tests can run, but the Vite build, Three.js browser runtime, pointer-lock, WebGL2 rendering and visual asset checks remain unverified here. See `DEVELOPMENT_STATUS.md` for the exact evidence and manual acceptance procedure.
+
+
+## Phase 3 rendering foundation
+
+Phase 3 adds the procedural PBR/material factory, terrain blend and wet shaders, instanced spatial-cell vegetation with LOD, dynamic day/night and lightning lighting, PMREM environment capture, selective planar water reflection, profile-driven post-processing, rain/splashes/ripples/wind prototypes and expanded CPU/GPU/render telemetry. See `PHASE3_RENDERING_REPORT.md` for exact feature status and limitations. These systems are source-implemented but not yet shader/browser/performance-verified because npm registry DNS is currently blocked in the development environment.

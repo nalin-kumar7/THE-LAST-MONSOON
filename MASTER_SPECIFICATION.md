@@ -262,16 +262,16 @@ Threat design should preserve player readability and intentional pacing. Avoid c
 
 | System | Design requirement | Current Phase 1 status |
 |---|---|---|
-| Dynamic shadows | Bounded shadow maps, tuned caster lists/bias and quality tiers | Basic directional shadow map configured; browser render not tested |
-| Atmosphere/fog | Height/depth fog; selected low-resolution shafts when justified | Exponential scene fog active in source; render not tested |
-| Planar reflections | Selected water/wet surfaces; throttle updates | Not implemented |
-| Screen-space reflections | Optional selective enhancement; never relied upon for correctness | Not implemented |
-| Emissive bloom | HDR thresholded bloom with bounded halo | Not implemented |
-| Color grading | Controlled post-tone-map grade/LUT and calibrated review | Basic ACES tone mapping only; grading pass not implemented |
-| Rain/particles | Tiered, bounded particle systems | Procedural rain points in greybox source; render not tested |
-| Procedural instancing | Seeded repeated mesh batches with exclusions | Instanced tree proxy batch in greybox source |
-| PBR | Metallic-roughness material workflow | Basic standard/physical placeholder materials |
-| LOD/streaming | Distance-based LOD and lifecycle-controlled chunks | Not implemented |
+| Dynamic shadows | Bounded shadow maps, tuned caster lists/bias and quality tiers | Phase 3 quality-scaled directional shadow maps added in source; browser render not tested |
+| Atmosphere/fog | Height/depth fog; selected low-resolution shafts when justified | FogExp2 and moving rain/haze particles; true volumetrics/shafts not implemented |
+| Planar reflections | Selected water/wet surfaces; throttle updates | One selective 512² Reflector water patch on High/Ultra; not browser-tested |
+| Screen-space reflections | Optional selective enhancement; never relied upon for correctness | Evaluated but not enabled; PMREM plus selective planar reflection used as lower-risk fallback |
+| Emissive bloom | HDR thresholded bloom with bounded halo | UnrealBloomPass on Medium/High/Ultra; not runtime-tested |
+| Color grading | Controlled post-tone-map grade/LUT and calibrated review | Warm/cool contrast/saturation grade and vignette/grain ShaderPass on High/Ultra; no authored LUT |
+| Rain/particles | Tiered, bounded particle systems | Quality-scaled rain, splash point pool and water ripple rings; render not tested |
+| Procedural instancing | Seeded repeated mesh batches with exclusions | Seeded foliage InstancedMesh batches grouped into spatial cells with high/low/cull LOD levels |
+| PBR | Metallic-roughness material workflow | Procedural albedo/normal/roughness/metalness/AO/detail maps, terrain blend and wet shaders in source; runtime unverified |
+| LOD/streaming | Distance-based LOD and lifecycle-controlled chunks | Per-cell THREE.LOD plus default frustum culling; world streaming and occlusion culling not implemented |
 
 ### 10.3 Lighting
 
@@ -415,15 +415,19 @@ Owner-confirmed Phase 2 scope (2026-12-27):
 
 The implementation may use a custom kinematic capsule-like controller for the static greybox. Rapier 3D remains an option for later dynamic rigid-body requirements; it is not a claim of current integration. Recast/Detour navigation and world streaming are separate technical work and are not silently substituted for the owner's Phase 2 scope.
 
-### Phase 3 — Supernatural and narrative systems
+### Phase 3 — Visual identity and rendering pipeline (owner-directed scope, 2026-12-27)
+
+Implement PBR materials, terrain blending, wet surfaces, procedural environment instancing, foliage density and LOD, lighting/time-of-day/dynamic shadows, SSAO, fog approximations, selective reflections, post-processing, rain/water/wind effects, graphics profiles and measurable runtime performance. See `PHASE3_RENDERING_REPORT.md` for the detailed implementation and validation ledger.
+
+### Phase 4 — Supernatural and narrative systems
 
 Implement approved monster AI, supernatural rules, objective/quest progression, encounter state machines, save/checkpoints, story flags and cinematic triggers.
 
-### Phase 4 — Full content production
+### Phase 5 — Full content production
 
 Approved creator assets, final environments, chapters, side quests, cinematics, dialogue, localization, animation and audio production.
 
-### Phase 5 — Optimization, QA and release
+### Phase 6 — Optimization, QA and release
 
 Performance budgets, accessibility QA, full playthrough/regression, Windows packaging, platform integration, creator/legal clearance and release readiness.
 
@@ -455,3 +459,15 @@ Change requests must identify the source/owner, requirement ID, affected modules
 The following must be supplied or approved before the corresponding content can be called complete: full synopsis and story bible; exact Indian setting and cultural references; full eight-person creator roster and each role; protagonist/player identity; approved character relationships; chapters and endings; player verbs and game mechanics; NPC roster and schedules; monster identity/rules; cinematic scripts; side quest list; languages/localization; accessibility acceptance list; target Windows hardware; release platform; rights agreements and production assets.
 
 **Current status:** this is an actionable technical baseline, not a signed-off final narrative bible. Phase 1 may proceed against it. Story/content uncertainty is not a reason to block the technical repository foundation.
+
+### 10.5 Owner Phase 3 visual identity requirements
+
+The Phase 3 scope is the realistic, cinematic and atmospheric rendering foundation. Use a reusable metallic-roughness PBR pipeline with albedo/base-color, tangent-space normal, roughness, metalness, AO and optional detail maps. Support terrain material blending and rain-controlled wet-surface response. Procedural DataTextures are acceptable for technical fallbacks; production environment/prop materials require authored, rights-cleared textures.
+
+Environment rendering must support procedural terrain, seeded foliage distribution, `InstancedMesh` batching, density tiers, distance LOD, frustum culling and spatial partitioning. Occlusion culling should only be added where measured scene complexity justifies the implementation cost.
+
+Lighting requirements include dynamic directional shadows, time-of-day interpolation, hemispheric/ambient fill, SSAO where budget allows, fog, emissive materials, lightning illumination, exposure and tone mapping. Volumetric fog/lighting are optional approximations until a bounded and profiled implementation exists. Water may use selective planar reflections; environment probes/PMREM maps support broader PBR reflections. SSR is optional and must not be enabled without measured visual and performance benefit.
+
+Post-processing tiers may include HDR bloom, a controlled cinematic grade, tone mapping, SSAO, depth of field and restrained grain. Motion blur requires a velocity-aware implementation and must remain disabled until validated. Weather prototypes include bounded rain, impacts/splashes, puddle ripple response, wetness, stylized flowing-water motion, foliage wind and atmospheric fog.
+
+Graphics profiles are Low, Medium, High and Ultra. Their settings must map to real renderer/world options and must be performance-tested on target hardware; profile names alone are not performance guarantees.

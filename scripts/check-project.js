@@ -9,6 +9,7 @@ const required = [
   'src/main.js', 'src/app/GameApplication.js', 'src/core/GameClock.js', 'src/rendering/RendererFactory.js',
   'src/rendering/CameraDirector.js', 'src/rendering/CameraOrbitModel.js', 'src/assets/AssetManager.js', 'src/world/TestWorld.js',
   'src/player/PlayerController.js', 'src/interactions/InteractionSystem.js', 'src/characters/ProceduralCharacter.js', 'src/characters/CharacterRoster.js', 'src/characters/CharacterModelLoader.js',
+  'src/rendering/QualityProfiles.js', 'src/rendering/ProceduralTextureMaps.js', 'src/rendering/MaterialFactory.js', 'src/rendering/PostProcessingPipeline.js', 'src/rendering/EnvironmentProbe.js',
 ];
 const missing = [];
 for (const file of required) {

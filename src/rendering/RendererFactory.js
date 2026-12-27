@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { resolveQualityProfile } from './QualityProfiles.js';
 
 export function assertWebGL2(canvas) {
   const context = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -6,15 +7,25 @@ export function assertWebGL2(canvas) {
   return context;
 }
 
-export function createRenderer(canvas) {
+export function createRenderer(canvas, quality = 'medium') {
+  const profile = resolveQualityProfile(quality);
   assertWebGL2(canvas);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance', logarithmicDepthBuffer: false });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: profile.antialias, alpha: false, powerPreference: 'high-performance', logarithmicDepthBuffer: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = profile.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
   renderer.setClearColor(0x090b12, 1);
+  renderer.info.autoReset = false;
   return renderer;
+}
+
+export function applyRendererQuality(renderer, quality = 'medium') {
+  const profile = resolveQualityProfile(quality);
+  renderer.shadowMap.enabled = profile.shadows;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
+  renderer.shadowMap.needsUpdate = true;
+  return profile;
 }

@@ -4,3 +4,6 @@
 
 /* Phase 2 contextual interaction feedback */
 .interaction-prompt{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);padding:10px 16px;border:1px solid rgba(216,160,119,.38);background:rgba(8,10,15,.82);color:#f1d4bd;font:11px 'DM Mono',monospace;letter-spacing:1.1px;box-shadow:0 8px 30px #0007;backdrop-filter:blur(9px);white-space:nowrap}.interaction-toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);max-width:min(560px,calc(100% - 32px));padding:11px 18px;border-left:2px solid #c96961;background:rgba(8,10,15,.9);color:#e8e4df;font:11px 'DM Mono',monospace;letter-spacing:.3px;text-align:center;box-shadow:0 8px 30px #0008}.interaction-prompt[hidden],.interaction-toast[hidden]{display:none}
+
+/* Phase 3 graphics configuration */
+.setting-line select{display:block;width:100%;margin-top:10px;padding:9px;background:#111720;border:1px solid var(--line);color:#e8e9ed;font:10px 'DM Mono';letter-spacing:1px}.setting-line small{display:block;margin-top:6px;color:#9299a4;font-size:8px;line-height:1.4}

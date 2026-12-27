@@ -11,6 +11,7 @@ export class SettingsManager {
         this.values.mouseSensitivity = clamp(this.values.mouseSensitivity, 0.0002, 0.01);
         this.values.cameraDistance = clamp(this.values.cameraDistance, 3.5, 13);
         this.values.cameraHeight = clamp(this.values.cameraHeight, 1.2, 3.2);
+        if (!['low', 'medium', 'high', 'ultra'].includes(String(this.values.quality).toLowerCase())) this.values.quality = 'medium';
       }
     } catch (error) { console.warn('Settings could not be loaded; defaults are active.', error); }
     return this.values;
@@ -21,6 +22,7 @@ export class SettingsManager {
     if (key === 'mouseSensitivity') value = clamp(value, 0.0002, 0.01);
     if (key === 'cameraDistance') value = clamp(value, 3.5, 13);
     if (key === 'cameraHeight') value = clamp(value, 1.2, 3.2);
+    if (key === 'quality' && !['low', 'medium', 'high', 'ultra'].includes(String(value).toLowerCase())) value = 'medium';
     this.values[key] = value;
     try { this.storage?.setItem('tlm.settings', JSON.stringify(this.values)); } catch (error) { console.warn('Settings could not be persisted.', error); }
   }

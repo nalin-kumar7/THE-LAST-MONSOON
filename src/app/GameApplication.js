@@ -7,6 +7,10 @@ import { RenderLoop } from '../rendering/RenderLoop.js';
 import { createRenderer } from '../rendering/RendererFactory.js';
 import { CameraDirector } from '../rendering/CameraDirector.js';
 import { createLightingRig } from '../rendering/LightingRig.js';
+import { resolveQualityProfile } from '../rendering/QualityProfiles.js';
+import { PostProcessingPipeline } from '../rendering/PostProcessingPipeline.js';
+import { createSceneEnvironmentProbe } from '../rendering/EnvironmentProbe.js';
+import { MaterialFactory } from '../rendering/MaterialFactory.js';
 import { InputRouter } from '../input/InputRouter.js';
 import { SettingsManager } from '../settings/SettingsManager.js';
 import { AssetManager } from '../assets/AssetManager.js';
@@ -23,7 +27,8 @@ export class GameApplication {
   constructor({ canvas, uiRoot, logger }) {
     this.canvas = canvas; this.uiRoot = uiRoot; this.logger = logger;
     this.events = new EventBus(); this.state = new GameState(this.events); this.sceneFlow = new SceneFlow(this.events);
-    this.settings = new SettingsManager(); this.diagnostics = new Diagnostics();
+    this.settings = new SettingsManager(); this.diagnostics = new Diagnostics(); this.qualityProfile = resolveQualityProfile(this.settings.get('quality'));
+    this.pipeline = null; this.environmentProbe = null; this.materials = null;
     this.input = new InputRouter(window); this.assets = new AssetManager({ logger }); this.characterLoader = new CharacterModelLoader({ assetManager: this.assets, logger }); this.audio = new AudioManager(this.settings, logger);
     this.renderer = null; this.scene = null; this.camera = null; this.cameraDirector = null; this.world = null; this.lighting = null; this.hud = null; this.loop = null;
     this.playerController = null; this.interactions = null; this.collisionWorld = null;
@@ -34,13 +39,16 @@ export class GameApplication {
 
   async start() {
     this.state.set('loading'); this.logger.info('bootstrap', 'Starting THE LAST MONSOON runtime.');
-    this.renderer = createRenderer(this.canvas);
+    this.renderer = createRenderer(this.canvas, this.qualityProfile.name); this.diagnostics.attachRenderer(this.renderer);
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1119); this.scene.fog = new THREE.FogExp2(0x111923, 0.012);
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 260);
-    this.lighting = createLightingRig(this.scene);
+    this.lighting = createLightingRig(this.scene, { shadowMapSize: this.qualityProfile.shadowMapSize, shadows: this.qualityProfile.shadows });
+    this.materials = new MaterialFactory({ assetManager: this.assets, logger: this.logger });
     this.interactions = new InteractionSystem({ defaultRange: 3.25, minFacingDot: 0.28, logger: this.logger });
     this.collisionWorld = new CollisionWorld({ bounds: 80, radius: 0.38, height: 1.9 });
-    this.world = await new TestWorld(this.scene, this.logger, this.interactions, this.collisionWorld).build();
+    this.world = await new TestWorld(this.scene, this.logger, this.interactions, this.collisionWorld, { quality: this.qualityProfile, materials: this.materials }).build();
+    try { this.environmentProbe = createSceneEnvironmentProbe(this.renderer, this.scene, this.logger); this.scene.environmentIntensity = 0.42; }
+    catch (error) { this.logger.warn('environment', `Reflection probe unavailable: ${error.message}`); }
     for (const collider of this.world.colliders) this.collisionWorld.addBox(collider);
     this.playerController = new PlayerController({
       player: this.world.player, collisionWorld: this.collisionWorld,
@@ -48,6 +56,7 @@ export class GameApplication {
       animator: this.world.characterAnimator, logger: this.logger,
     });
     this.cameraDirector = new CameraDirector(this.camera, this.settings);
+    this.pipeline = new PostProcessingPipeline(this.renderer, this.scene, this.camera, this.qualityProfile.name, this.logger);
     this.cameraDirector.update(this.world.player.position, this.input, 0.016, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
     this.debugVisible = Boolean(this.settings.get('showDebug'));
     this.hud = new HUDController(this.uiRoot, {
@@ -66,8 +75,8 @@ export class GameApplication {
     this.loop = new RenderLoop({
       fixedUpdate: (stepDelta) => this.fixedUpdate(stepDelta),
       update: (timing) => this.update(timing),
-      render: () => this.renderer.render(this.scene, this.camera),
-      diagnostics: this.diagnostics, logger: this.logger,
+      render: (timing) => this.pipeline.render(timing.delta),
+      diagnostics: this.diagnostics, logger: this.logger, renderer: this.renderer,
     });
     this.loop.start();
     this.logger.info('bootstrap', 'Runtime started.', { assetCatalogEntries: manifest.count, renderer: this.renderer.capabilities.isWebGL2 ? 'WebGL2' : 'unknown', interactables: this.interactions.diagnostics().registered });
@@ -87,7 +96,8 @@ export class GameApplication {
 
   update({ delta }) {
     this.cameraDirector.update(this.world.player.position, this.input, delta, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
-    if (!this.paused) this.world.update(delta);
+    if (!this.paused) this.world.update(delta, this.camera.position);
+    this.lighting.update(delta, { rainIntensity: 0.78, cycleTime: 24 });
     const focused = this.interactions.update(this.world.player.position, this.cameraDirector.getViewDirection(), (item, point) => {
       if (!item.object?.getWorldPosition) return true;
       item.object.getWorldPosition(this.interactionTargetPoint);
@@ -101,7 +111,7 @@ export class GameApplication {
     });
     this.hud.setInteractionPrompt(focused);
     if (this.debugVisible) {
-      const snapshot = this.diagnostics.snapshot(this.renderer, this.world.stats);
+      const snapshot = this.diagnostics.snapshot(this.renderer, { ...this.world.stats, quality: this.qualityProfile.name, postFX: this.pipeline?.diagnostics().passes.join(', ') || 'Off', shadows: this.renderer.shadowMap.enabled ? 'On' : 'Off', lightning: this.lighting.snapshot().lightningActive ? 'Flash' : '—' });
       const entries = this.logger.snapshot();
       this.hud.updateDiagnostics(snapshot, this.assets.diagnostics(), entries.at(-1), this.playerController.snapshot(), this.interactions.diagnostics());
     }
@@ -128,7 +138,7 @@ export class GameApplication {
   resize() {
     if (!this.renderer || !this.camera) return;
     const width = Math.max(1, window.innerWidth); const height = Math.max(1, window.innerHeight);
-    this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false); this.pipeline?.resize(width, height);
   }
   handleKeyDown(event) {
     if (event.code === 'F3') { event.preventDefault(); this.toggleDebug(); }
@@ -154,7 +164,7 @@ export class GameApplication {
   }
   async dispose() {
     if (this.disposed) return; this.disposed = true;
-    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.activeCharacterModel?.dispose?.(); this.world?.dispose(); this.assets.clear(); this.hud?.dispose();
+    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.activeCharacterModel?.dispose?.(); this.world?.dispose(); this.pipeline?.dispose(); this.environmentProbe?.dispose(); this.materials?.dispose(); this.diagnostics.dispose(this.renderer); this.assets.clear(); this.hud?.dispose();
     window.removeEventListener('resize', this._resize); window.removeEventListener('keydown', this._keyDown); window.removeEventListener('tlm:runtime-error', this._runtimeError);
     this.canvas.removeEventListener('click', this.capturePointer); document.removeEventListener('pointerlockchange', this.pointerLockChange);
     this.renderer?.dispose(); this.state.set('shutdown'); this.events.clear();
