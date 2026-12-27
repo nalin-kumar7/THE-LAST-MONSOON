@@ -405,6 +405,73 @@
       "status": "prototype",
       "dependencies": [],
       "verification": "Cue generation and HRTF panner/source placement implemented in source; browser autoplay, listener pose, output and mix not tested"
+    },
+    {
+      "assetId": "SYS-PHASE10-MAIN-CAMPAIGN",
+      "displayName": "Devgaon eight-mission main campaign and gated NPC story dialogue",
+      "assetType": "story-system",
+      "sourceFile": "src/story/MainCampaignDirector.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original project code and authored bilingual dialogue; not an identifiable real-person performance",
+      "status": "prototype",
+      "dependencies": [
+        "Phase 8 mission/notebook/save systems",
+        "Phase 7 village population",
+        "Phase 9 Rain-Bound AI"
+      ],
+      "verification": "Mission gating, save/restore, eight roster intros and gated supporting-NPC dialogue pass Node tests; browser campaign progression remains unverified"
+    },
+    {
+      "assetId": "SYS-PHASE10-IN-ENGINE-CINEMATICS",
+      "displayName": "Seven camera-rail cinematic sequences with bilingual timed captions",
+      "assetType": "cinematic-system",
+      "sourceFile": "src/story/CinematicDirector.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original in-engine camera and subtitle data; no third-party footage or recorded voices",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0",
+        "Existing Devgaon procedural environment",
+        "Existing selected-character prototype models"
+      ],
+      "verification": "Pure cinematic sequence data and 110-second opening timing pass Node tests; camera rendering, dialogue audio and skip/replay browser behaviour remain unverified"
+    },
+    {
+      "assetId": "ENV-PHASE10-ARRIVAL-SETPIECE",
+      "displayName": "Devgaon auto-rickshaw arrival, driver and GHAR MAT AANA warning note",
+      "assetType": "environment-setpiece",
+      "sourceFile": "src/world/VillageSliceWorld.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Procedural prototype geometry and authored text",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0",
+        "CinematicDirector"
+      ],
+      "verification": "Arrival vehicle movement and warning-note story unlock are wired in source; visual staging and live interaction remain unverified"
+    },
+    {
+      "assetId": "ENV-PHASE10-TEMPLE-STORY-EVIDENCE",
+      "displayName": "Forest marker, ancient temple inscription and 46/47-night records",
+      "assetType": "environment-and-story-evidence",
+      "sourceFile": "src/world/DevgaonWorldExpansion.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Procedural prototype props and original authored evidence text",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0",
+        "InvestigationNotebook",
+        "MainCampaignDirector"
+      ],
+      "verification": "Evidence IDs map to campaign objective events in source; physical traversal and clue pickup in browser remain unverified"
     }
   ]
 }

@@ -33,6 +33,8 @@ import { InvestigationNotebook } from '../gameplay/InvestigationNotebook.js';
 import { MissionSystem } from '../gameplay/MissionSystem.js';
 import { resolveSavedPlayerTransform } from '../gameplay/PlayerSaveTransform.js';
 import { PlayerVitals } from '../gameplay/PlayerVitals.js';
+import { MainCampaignDirector } from '../story/MainCampaignDirector.js';
+import { CinematicDirector } from '../story/CinematicDirector.js';
 
 export class GameApplication {
   constructor({ canvas, uiRoot, logger }) {
@@ -43,7 +45,7 @@ export class GameApplication {
     this.input = new InputRouter(window); this.assets = new AssetManager({ logger }); this.characterLoader = new CharacterModelLoader({ assetManager: this.assets, logger }); this.audio = new AudioManager(this.settings, logger);
     this.saveManager = new CharacterSaveManager(); this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); this.playerVitals = new PlayerVitals(); this.activeSaveSlotId = this.saveManager.activeSlotId; this.autosaveElapsed = 0; this.overlayPaused = false; this.selection = null; this.abilitySystem = null; this.selectedCharacterId = null; this.activeProceduralAnimator = null; this.chapterProgressRecorded = false;
     this.renderer = null; this.scene = null; this.camera = null; this.cameraDirector = null; this.world = null; this.lighting = null; this.hud = null; this.loop = null;
-    this.playerController = null; this.interactions = null; this.collisionWorld = null; this.chapter = new VillageChapterDirector(); this.visualHour = 14.8;
+    this.playerController = null; this.interactions = null; this.collisionWorld = null; this.chapter = new VillageChapterDirector(); this.campaign = new MainCampaignDirector(); this.cinematics = null; this.lastCampaignRegion = null; this.horrorEventCount = 0; this.visualHour = 14.8;
     this.interactionRaycaster = new THREE.Raycaster(); this.interactionRayDirection = new THREE.Vector3(); this.interactionTargetPoint = new THREE.Vector3();
     this.disposed = false; this.paused = false; this._resize = this.resize.bind(this); this._keyDown = this.handleKeyDown.bind(this);
     this._runtimeError = (event) => { this.state.set('error', { message: event.detail?.message }); this.logger.error('runtime', event.detail); };
@@ -58,7 +60,7 @@ export class GameApplication {
     this.materials = new MaterialFactory({ assetManager: this.assets, logger: this.logger });
     this.interactions = new InteractionSystem({ defaultRange: 3.25, minFacingDot: 0.28, logger: this.logger });
     this.collisionWorld = new CollisionWorld({ bounds: 1250, radius: 0.38, height: 1.9 });
-    this.world = await new VillageSliceWorld(this.scene, this.logger, this.interactions, this.collisionWorld, { quality: this.qualityProfile, materials: this.materials, chapter: this.chapter }).build();
+    this.world = await new VillageSliceWorld(this.scene, this.logger, this.interactions, this.collisionWorld, { quality: this.qualityProfile, materials: this.materials, chapter: this.chapter, campaign: this.campaign }).build();
     try { this.environmentProbe = createSceneEnvironmentProbe(this.renderer, this.scene, this.logger); this.scene.environmentIntensity = 0.42; }
     catch (error) { this.logger.warn('environment', `Reflection probe unavailable: ${error.message}`); }
     for (const collider of this.world.colliders) this.collisionWorld.addBox(collider);
@@ -78,6 +80,11 @@ export class GameApplication {
       onAudioUnlocked: () => this.world.enableAudio(this.audio).catch((error) => this.logger.warn('audio', error)),
       onSaveGame: () => this.saveGame(), onLoadGame: () => this.loadGame(),
       onPanelToggle: (panel) => this.setGameplayPanelOpen(Boolean(panel)), onUseItem: (itemId) => this.useInventoryItem(itemId),
+      onSkipCinematic: () => this.cinematics?.skip(),
+    });
+    this.cinematics = new CinematicDirector({ camera: this.camera, hud: this.hud, world: this.world,
+      onShot: (shot) => { this.world.setCinematicAction(shot.action); if (shot.action === 'warning-note') this.discoverArrivalWarning(); },
+      onComplete: (id, result) => this.onCinematicComplete(id, result),
     });
     this.resize(); window.addEventListener('resize', this._resize); window.addEventListener('keydown', this._keyDown);
     window.addEventListener('tlm:runtime-error', this._runtimeError);
@@ -91,6 +98,7 @@ export class GameApplication {
     this.selection = new CharacterSelectionController(this.uiRoot, {
       saveManager: this.saveManager, logger: this.logger,
       onConfirm: (characterId, slotId) => this.enterVillageWithCharacter(characterId, slotId),
+      onReplayOpening: (characterId, slotId) => this.enterVillageWithCharacter(characterId, slotId, { replayOpening: true }),
     });
     this.loop = new RenderLoop({
       fixedUpdate: (stepDelta) => this.fixedUpdate(stepDelta),
@@ -103,13 +111,13 @@ export class GameApplication {
     this.hud.toggleDebug(this.settings.get('showDebug'));
     this.hud.updateChapter(this.chapter.phase, this.chapter.objective);
     this.hud.updateEconomy(this.world.population.snapshot());
-    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.missions.snapshot());
+    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.campaign.snapshot());
     this.logger.info('characters', 'Character selection ready.', { roster: 8, saveSlots: 3, prototypeModels: true });
     return this;
   }
 
   fixedUpdate(stepDelta) {
-    if (this.paused || this.overlayPaused || !this.state.is('playing')) return;
+    if (this.paused || this.overlayPaused || this.cinematics?.active || !this.state.is('playing')) return;
     if (this.input.consumePressed('KeyQ')) this.abilitySystem?.activate();
     if (this.world.playerHidden) {
       if (this.input.consumePressed('KeyE')) { this.world.exitHiding(); this.hud.showMessage('You ease the storeroom shutter open.'); }
@@ -135,13 +143,46 @@ export class GameApplication {
 
   update({ delta }) {
     if (this.state.is('menu')) { this.selection?.update(delta); return; }
+    if (this.cinematics?.active) {
+      this.cinematics.update(delta); this.activeCharacterModel?.update?.(delta, 'idle');
+      if (this.chapter.phase === 'ending') {
+        this.visualHour += (5.8 - this.visualHour) * Math.min(1, delta * 0.12);
+        this.lighting.setTimeOfDay(this.visualHour);
+        this.scene.background.lerp(new THREE.Color(0xb28a73), 1 - Math.exp(-Math.max(delta, 0) * 0.16));
+        if (this.scene.fog?.isFogExp2) this.scene.fog.density += (0.008 - this.scene.fog.density) * (1 - Math.exp(-Math.max(delta, 0) * 0.12));
+        this.lighting.update(delta, { rainIntensity: 0.02, cycleTime: 0 });
+      }
+      return;
+    }
     // Pause freezes story time, NPC routines, weather, the monster and lighting simulation.
     const simulationDelta = this.paused || this.overlayPaused ? 0 : delta;
     if (simulationDelta > 0) { this.abilitySystem?.update(simulationDelta, this.world.player.position, this.cameraDirector.yaw); this.playerVitals.update(simulationDelta); }
     const chapterEvents = simulationDelta > 0 ? this.chapter.update(simulationDelta) : [];
-    for (const event of chapterEvents) if (event.type === 'phase') this.hud.showPhaseBanner(event.message);
+    for (const event of chapterEvents) {
+      if (event.type === 'phase') { this.hud.showPhaseBanner(event.message); this.recordStoryEvent(`phase:${event.phase}`); }
+      if (event.type === 'monster-released' && !this.campaign.wasCinematicPlayed('first-monster-reveal')) {
+        this.world.setPhase(this.chapter.phase);
+        this.world.prepareMonsterReveal();
+        this.startCinematic('first-monster-reveal'); this.cinematics.update(delta); return;
+      }
+    }
     this.cameraDirector.update(this.world.player.position, this.input, delta, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
     const encounter = this.world.update(simulationDelta, this.camera, this.chapter, this.playerController);
+    if (this.chapter.monsterSeen) this.recordStoryEvent('monster:seen');
+    if (this.chapter.monsterEscaped) this.recordStoryEvent('monster:escaped');
+    if (encounter?.finalEscaped) this.recordStoryEvent('final:escaped');
+    const worldSnapshot = this.world.getWorldSnapshot();
+    if (worldSnapshot.regionId && worldSnapshot.regionId !== this.lastCampaignRegion) {
+      this.lastCampaignRegion = worldSnapshot.regionId;
+      this.recordStoryEvent(`region:${worldSnapshot.regionId}`);
+      if (worldSnapshot.regionId === 'ancient-temple' && !this.campaign.wasCinematicPlayed('temple-discovery')) this.startCinematic('temple-discovery');
+    }
+    if (worldSnapshot.layer === 'underground') this.recordStoryEvent('layer:underground');
+    if (this.world.horrorDirector.events > this.horrorEventCount) {
+      this.horrorEventCount = this.world.horrorDirector.events; this.recordStoryEvent('horror:first-sign');
+      if (!this.campaign.wasCinematicPlayed('first-supernatural-incident')) this.startCinematic('first-supernatural-incident');
+    }
+    if (this.cinematics?.active) { this.cinematics.update(delta); return; }
     this.hud.updateVitals(this.playerVitals.snapshot()); this.hud.updateMonster(encounter?.monster);
     if (encounter?.damage > 0) {
       const hit = this.playerVitals.applyDamage(encounter.damage);
@@ -157,10 +198,10 @@ export class GameApplication {
     }
     this.syncMissionProgress();
     if (simulationDelta > 0) { this.autosaveElapsed += simulationDelta; if (this.autosaveElapsed >= 25) { this.autosaveElapsed = 0; this.saveGame({ silent: true }); } }
-    const targetHour = this.chapter.phase === 'day' ? 14.8 : this.chapter.phase === 'sunset' ? 18.1 : this.chapter.phase === 'storm' ? 20.5 : 22.1;
+    const targetHour = this.chapter.phase === 'day' ? 14.8 : this.chapter.phase === 'sunset' ? 18.1 : this.chapter.phase === 'storm' ? 20.5 : this.chapter.phase === 'ending' ? 5.8 : 22.1;
     this.visualHour += (targetHour - this.visualHour) * Math.min(1, simulationDelta * 0.12);
     this.lighting.setTimeOfDay(this.visualHour);
-    const atmosphere = { day: { sky: 0x9baeb2, fog: 0.007 }, sunset: { sky: 0x806a70, fog: 0.012 }, storm: { sky: 0x263743, fog: 0.023 }, night: { sky: 0x080f19, fog: 0.031 }, ending: { sky: 0x111827, fog: 0.02 } }[this.chapter.phase] ?? { sky: 0x080f19, fog: 0.03 };
+    const atmosphere = { day: { sky: 0x9baeb2, fog: 0.007 }, sunset: { sky: 0x806a70, fog: 0.012 }, storm: { sky: 0x263743, fog: 0.023 }, night: { sky: 0x080f19, fog: 0.031 }, ending: { sky: 0xb28a73, fog: 0.008 } }[this.chapter.phase] ?? { sky: 0x080f19, fog: 0.03 };
     this.scene.background.lerp(new THREE.Color(atmosphere.sky), 1 - Math.exp(-Math.max(simulationDelta, 0) * 0.16));
     if (this.scene.fog?.isFogExp2) this.scene.fog.density += (atmosphere.fog - this.scene.fog.density) * (1 - Math.exp(-Math.max(simulationDelta, 0) * 0.12));
     this.lighting.update(simulationDelta, { rainIntensity: this.chapter.phase === 'storm' || this.chapter.phase === 'night' ? 0.92 : 0.02, cycleTime: 0 });
@@ -185,7 +226,7 @@ export class GameApplication {
     }
   }
 
-  async enterVillageWithCharacter(characterId, slotId = this.saveManager.activeSlotId) {
+  async enterVillageWithCharacter(characterId, slotId = this.saveManager.activeSlotId, { replayOpening = false } = {}) {
     const character = getCharacterById(characterId);
     if (!character) throw new RangeError(`Unknown playable character: ${characterId}`);
     if (!this.state.is('menu')) throw new Error('Character selection is not currently active.');
@@ -197,8 +238,10 @@ export class GameApplication {
     if (savedGameplay) {
       this.inventory.restore(savedGameplay.inventory); this.notebook.restore(savedGameplay.notebook); this.missions.restore(savedGameplay.missions);
       this.chapter.restore(savedGameplay.chapter); if (savedGameplay.vitals) this.playerVitals.restore(savedGameplay.vitals); else this.playerVitals = new PlayerVitals();
+      if (!savedGameplay.campaign || !this.campaign.restore(savedGameplay.campaign)) this.campaign = new MainCampaignDirector();
       if (savedGameplay.monster) this.world.restoreMonsterState(savedGameplay.monster);
-    } else { this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); this.playerVitals = new PlayerVitals(); }
+    } else { this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); this.playerVitals = new PlayerVitals(); this.campaign = new MainCampaignDirector(); }
+    this.world.campaign = this.campaign;
     this.inventory.syncEconomy(this.world.population.snapshot());
     this.world.population.setPersistenceHandler((villageState, reason) => {
       const saved = this.saveManager.saveVillageState(villageState, slotId);
@@ -225,6 +268,10 @@ export class GameApplication {
     this.hud.showMessage(`${character.displayName} enters Devgaon. Press Q to use ${character.ability.name}.`);
     this.sceneFlow.transition('village-chapter', { characterId, saveSlotId: slotId });
     this.state.set('playing', { characterId, saveSlotId: slotId });
+    this.selection?.hide();
+    this.lastCampaignRegion = this.world.getWorldSnapshot().regionId; this.horrorEventCount = this.world.horrorDirector.events;
+    if (replayOpening || !this.campaign.openingCompleted) this.startCinematic('opening', { characterId, language: this.world.population.language });
+    else { this.syncMissionProgress(); this.refreshGameplayUI(); }
     this.logger.info('characters', `Selected ${character.displayName} from ${slotId}.`);
   }
 
@@ -266,12 +313,58 @@ export class GameApplication {
     return loaded;
   }
 
+  recordStoryEvent(eventId) {
+    if (!this.campaign) return false;
+    const result = this.campaign.recordEvent(eventId);
+    if (!result.changed) return false;
+    if (result.missionChanged) {
+      const mission = this.campaign.currentMission;
+      this.hud?.showMessage(mission ? `MISSION UNLOCKED · ${mission.number}. ${mission.title}` : 'MAIN CAMPAIGN COMPLETE');
+    }
+    this.refreshGameplayUI(); this.saveGame({ silent: true });
+    return true;
+  }
+
+  discoverArrivalWarning() {
+    const entry = { id: 'ghar-mat-aana', title: 'GHAR MAT AANA', description: 'A damp note left on the auto-rickshaw: “GHAR MAT AANA” — “DO NOT COME HOME.” The handwriting is unfamiliar.', type: 'document', source: 'Devgaon arrival road' };
+    const result = this.notebook.discover(entry);
+    if (result.added) this.hud?.showMessage('NOTEBOOK UPDATED · GHAR MAT AANA');
+    this.recordStoryEvent('clue:ghar-mat-aana'); this.refreshGameplayUI();
+  }
+
+  startCinematic(id, options = {}) {
+    if (!this.cinematics || this.cinematics.active) return false;
+    if (id !== 'opening' && this.campaign.wasCinematicPlayed(id)) return false;
+    return this.cinematics.start(id, { characterId: this.selectedCharacterId ?? 'CHAR-CARRY', language: this.world?.population.language ?? 'hi', ...options });
+  }
+
+  onCinematicComplete(id, { skipped = false } = {}) {
+    this.world?.setCinematicAction(null);
+    this.campaign?.recordCinematicPlayed(id);
+    if (id === 'opening') {
+      // The warning is part of the opening's authored reveal, even when the player skips the sequence.
+      this.discoverArrivalWarning();
+      this.recordStoryEvent('opening-complete');
+    }
+    if (id === 'first-monster-reveal') {
+      this.chapter?.markMonsterSeen();
+      this.recordStoryEvent('monster:seen');
+    }
+    if (id === 'ending') {
+      const ending = this.chapter.completed ? 'At the bus stop, the photograph turns in your hand. Your own handwriting waits on the back: “I came back to close it. If you are reading this, I failed.” The destination board changes to YOUR HOME. The morning arrives, but the village has not explained what the rain remembers.' : 'The rain falls quiet. Devgaon remains behind you, its last secret still unanswered.';
+      this.hud?.showEnding(ending);
+    }
+    this.hud?.showMessage(skipped ? 'CINEMATIC SKIPPED' : `CINEMATIC COMPLETE · ${id.replaceAll('-', ' ').toUpperCase()}`);
+    this.saveGame({ silent: true });
+  }
+
   resize() {
     if (!this.renderer || !this.camera) return;
     const width = Math.max(1, window.innerWidth); const height = Math.max(1, window.innerHeight);
     this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false); this.pipeline?.resize(width, height);
   }
   handleKeyDown(event) {
+    if (this.cinematics?.active && ['Escape', 'Space'].includes(event.code)) { event.preventDefault(); this.cinematics.skip(); return; }
     if (event.code === 'KeyL' && this.state.is('playing') && !event.repeat) { const next = this.world.population.language === 'en' ? 'hi' : 'en'; this.world.population.setLanguage(next); this.hud.showMessage(`Dialogue language: ${next === 'hi' ? 'हिन्दी' : 'English'}`); }
     if (this.state.is('playing') && !event.repeat && ['KeyI', 'KeyJ', 'Tab'].includes(event.code)) { event.preventDefault(); const panel = event.code === 'KeyI' ? 'inventory' : event.code === 'KeyJ' ? 'notebook' : 'missions'; this.hud?.toggleGameplayPanel(panel); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
     if (event.code === 'KeyM' && this.state.is('playing') && !event.repeat) { event.preventDefault(); this.hud?.toggleWorldMap(); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
@@ -291,6 +384,28 @@ export class GameApplication {
       if (result.added) this.hud.showMessage(`NOTEBOOK UPDATED · ${entry.title}`);
     }
     if (value.economy) this.inventory.syncEconomy(value.economy);
+    for (const entry of value.notebookEntries ?? []) this.recordStoryEvent(`clue:${entry.id}`);
+    if (value.storyEvent) {
+      if (value.storyEvent === 'final:started') {
+        if (!this.world.beginFinalEncounter()) {
+          this.hud?.showMessage('The well is quiet for now. Return when the supernatural night has fully begun.');
+        } else {
+          this.recordStoryEvent(value.storyEvent);
+          this.startCinematic('final-confrontation');
+        }
+      } else {
+        this.recordStoryEvent(value.storyEvent);
+        if (value.storyEvent === 'npc:meera' && this.campaign.has('clue:46-night-register')) this.startCinematic('meera-revelation');
+        if (value.storyEvent === 'chapter:completed') {
+          this.world?.setPhase('ending');
+          this.visualHour = 5.8;
+          this.lighting?.setTimeOfDay(5.8);
+          this.scene?.background?.set(0xb28a73);
+          if (this.scene?.fog?.isFogExp2) this.scene.fog.density = 0.008;
+          this.startCinematic('ending');
+        }
+      }
+    }
     if (value.itemPickup === 'oil-lantern') this.world.setPickupCollected('oil-lantern', true);
     if (value.itemPickup === 'sealed-letter') this.world.setPickupCollected('sealed-letter', true);
     this.syncMissionProgress(); this.refreshGameplayUI(); this.saveGame({ silent: true });
@@ -312,7 +427,7 @@ export class GameApplication {
 
   refreshGameplayUI() {
     if (!this.hud) return;
-    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.missions.snapshot());
+    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.campaign?.snapshot?.() ?? this.missions.snapshot());
   }
 
   setGameplayPanelOpen(open) {
@@ -342,7 +457,7 @@ export class GameApplication {
     const position = this.world.player.position;
     const gameplayState = {
       version: 1, inventory: this.inventory.snapshot(), notebook: this.notebook.snapshot(), missions: this.missions.snapshot(),
-      chapter: this.chapter.snapshot(), vitals: this.playerVitals.snapshot(), monster: this.world.snapshotMonsterState(), player: { x: position.x, y: position.y, z: position.z, rotationY: this.world.player.rotation.y },
+      chapter: this.chapter.snapshot(), campaign: this.campaign.snapshot ? this.campaign.serialize() : null, vitals: this.playerVitals.snapshot(), monster: this.world.snapshotMonsterState(), player: { x: position.x, y: position.y, z: position.z, rotationY: this.world.player.rotation.y },
     };
     const villageSaved = this.saveManager.saveVillageState(this.world.population.serialize(), this.activeSaveSlotId);
     const gameplaySaved = this.saveManager.saveGameplayState(gameplayState, this.activeSaveSlotId);
@@ -361,6 +476,7 @@ export class GameApplication {
     const notebookOk = this.notebook.restore(gameplayState.notebook);
     const missionOk = this.missions.restore(gameplayState.missions);
     const chapterOk = this.chapter.restore(gameplayState.chapter);
+    const campaignOk = !gameplayState.campaign || this.campaign.restore(gameplayState.campaign); this.world.campaign = this.campaign;
     const vitalsOk = gameplayState.vitals ? this.playerVitals.restore(gameplayState.vitals) : true;
     const monsterOk = gameplayState.monster ? this.world.restoreMonsterState(gameplayState.monster) : true;
     const playerRestored = this.restoreSavedPlayerTransform(gameplayState.player);
@@ -370,7 +486,7 @@ export class GameApplication {
     this.world.setPlayerLanternEnabled(this.inventory.lanternEnabled, this.world.player);
     this.chapterProgressRecorded = Boolean(this.chapter.completed);
     this.hud?.updateEconomy(this.world.population.snapshot()); this.hud?.updateVitals(this.playerVitals.snapshot()); this.syncMissionProgress(); this.refreshGameplayUI();
-    const ok = inventoryOk && notebookOk && missionOk && chapterOk && vitalsOk && monsterOk;
+    const ok = inventoryOk && notebookOk && missionOk && chapterOk && campaignOk && vitalsOk && monsterOk;
     this.hud?.setSaveStatus(ok && playerRestored ? 'Game progress and player position restored from this character slot.' : 'Some save sections or the saved player position were missing or invalid; valid sections were restored.', ok && playerRestored);
     this.hud?.showMessage(ok && playerRestored ? 'GAME LOADED' : 'SAVE PARTIALLY RESTORED');
     return ok && playerRestored;
@@ -398,7 +514,7 @@ export class GameApplication {
   }
   async dispose() {
     if (this.disposed) return; this.disposed = true;
-    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.selection?.dispose(); this.abilitySystem?.dispose(); this.activeCharacterModel?.dispose?.(); this.world?.dispose(); this.pipeline?.dispose(); this.environmentProbe?.dispose(); this.materials?.dispose(); this.diagnostics.dispose(this.renderer); this.assets.clear(); this.hud?.dispose();
+    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.cinematics?.dispose(); this.selection?.dispose(); this.abilitySystem?.dispose(); this.activeCharacterModel?.dispose?.(); this.world?.dispose(); this.pipeline?.dispose(); this.environmentProbe?.dispose(); this.materials?.dispose(); this.diagnostics.dispose(this.renderer); this.assets.clear(); this.hud?.dispose();
     window.removeEventListener('resize', this._resize); window.removeEventListener('keydown', this._keyDown); window.removeEventListener('tlm:runtime-error', this._runtimeError);
     this.canvas.removeEventListener('click', this.capturePointer); document.removeEventListener('pointerlockchange', this.pointerLockChange);
     this.renderer?.dispose(); this.state.set('shutdown'); this.events.clear();

@@ -4,8 +4,8 @@ import { createProceduralCharacter, ProceduralCharacterAnimator } from '../chara
 
 /** Premium roster screen plus a live, draggable Three.js prototype viewer. */
 export class CharacterSelectionController {
-  constructor(root, { saveManager, onConfirm, logger } = {}) {
-    this.root = root; this.saveManager = saveManager; this.onConfirm = onConfirm; this.logger = logger;
+  constructor(root, { saveManager, onConfirm, onReplayOpening, logger } = {}) {
+    this.root = root; this.saveManager = saveManager; this.onConfirm = onConfirm; this.onReplayOpening = onReplayOpening; this.logger = logger;
     this.selectedCharacterId = null; this.selectedSlotId = this.saveManager?.activeSlotId ?? 'slot-1';
     this.rotation = 0; this.zoom = 4.1; this.dragging = false; this.lastPointerX = 0;
     this.introElapsed = 0; this.confirming = false; this.isVisible = false; this.previewRig = null; this.previewAnimator = null;
@@ -23,7 +23,7 @@ export class CharacterSelectionController {
       <main class="select-main">
         <section class="select-roster"><div class="select-eyebrow">01 / CHOOSE YOUR SURVIVOR</div><h1>WHO WALKS<br><em>INTO THE RAIN?</em></h1><p class="select-intro">Every survivor brings a different way to face the unknown. Choose your strength.</p>
           <div class="character-slots" data-character-slots></div>
-          <div class="save-slot-area"><div class="select-eyebrow">CAMPAIGN FILE</div><div class="save-slots" data-save-slots></div><div class="save-note" data-save-note>Progress is stored locally in this browser.</div></div>
+          <div class="save-slot-area"><div class="select-eyebrow">CAMPAIGN FILE</div><div class="save-slots" data-save-slots></div><div class="save-note" data-save-note>Progress is stored locally in this browser.</div><button class="replay-opening-button" type="button" data-replay-opening>REPLAY OPENING CINEMATIC ↗</button></div>
         </section>
         <section class="select-stage"><div class="stage-grid"></div><div class="stage-topline"><span>02 / SURVIVOR PREVIEW</span><span class="prototype-chip">TEMPORARY PROTOTYPE MODEL</span></div>
           <div class="preview-wrap"><canvas class="character-preview" aria-label="Rotatable full-body 3D character preview"></canvas><div class="stage-shadow"></div><div class="stage-corner stage-corner-a"></div><div class="stage-corner stage-corner-b"></div><div class="stage-id" data-stage-id>01 — CARRY</div><div class="stage-controls"><button type="button" data-rotate="-1" aria-label="Rotate character left">↶</button><button type="button" data-rotate="1" aria-label="Rotate character right">↷</button><label>ZOOM <input type="range" min="3.1" max="6.2" step="0.1" value="4.1" data-zoom></label></div></div>
@@ -78,6 +78,7 @@ export class CharacterSelectionController {
       const rotateButton = event.target.closest('[data-rotate]');
       if (rotateButton) this.rotation += Number(rotateButton.dataset.rotate) * Math.PI / 6;
       if (event.target.closest('[data-confirm]')) this.confirmSelection();
+      if (event.target.closest('[data-replay-opening]')) this.onReplayOpening?.(this.selectedCharacterId, this.selectedSlotId);
     });
     this.overlay.querySelector('[data-zoom]').addEventListener('input', (event) => { this.zoom = Number(event.target.value); this.updateCameraZoom(); });
     this.canvas.addEventListener('pointerdown', (event) => { this.dragging = true; this.lastPointerX = event.clientX; this.canvas.setPointerCapture?.(event.pointerId); });

@@ -327,6 +327,12 @@ export class DevgaonWorldExpansion {
     const altar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.8, 1.7), M.stone); altar.position.y = 2.1; shrine.add(altar);
     this.addCellObject(region, shrine, 465, 70);
     this.createAnimals(region, [[385, 220, 'deer'], [470, 250, 'dog'], [520, 95, 'bird'], [310, 320, 'deer']]);
+    const trace = new THREE.Group(); trace.position.set(430, ground(430, 184), 184); trace.name = 'Weathered forest story marker';
+    const markerStone = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.0, 0.34), M.darkStone); markerStone.position.y = 1; markerStone.rotation.z = -0.07; trace.add(markerStone);
+    const cutMarks = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.06), M.ochre); cutMarks.position.set(0, 1.25, 0.19); trace.add(cutMarks);
+    const offerings = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.43, 0.14, 9), M.ochre); offerings.position.set(0.92, 0.08, 0.2); trace.add(offerings);
+    this.addCellObject(region, trace, 430, 184);
+    this.makeInteraction({ id: 'forest-story-trace', label: 'Weathered forest marker', prompt: 'E  EXAMINE THE OLD FOREST MARKER', root: trace, x: 430, z: 184, y: ground(430, 184) + 1.1, range: 3.6, interact: () => ({ speaker: 'FOREST MARKER', text: 'The same three cuts appear on the temple stones and on the well cover. Beneath them, someone has scratched forty-six short lines. The last line is unfinished.', notebookEntries: [{ id: 'forest-trace', title: 'Three cuts in the forest stone', description: 'A forest marker carries the same three cuts found near the old well. Forty-six short tally marks sit beneath them; the final mark is unfinished.', type: 'clue', source: 'Forbidden forest shrine trail' }] }) });
   }
 
   createTempleComplex() {
@@ -375,7 +381,7 @@ export class DevgaonWorldExpansion {
   }
 
   createTempleInteraction(region, root, x, z) {
-    this.makeInteraction({ id: 'devgaon-ancient-temple', label: 'Ancient temple entrance', prompt: 'E  EXAMINE TEMPLE ENTRANCE', root, x, z, range: 6, interact: () => ({ speaker: 'TEMPLE COURT', text: 'The carvings are older than the village. A narrow stair descends behind the sanctum, but the stone seal is still shut.' }) });
+    this.makeInteraction({ id: 'devgaon-ancient-temple', label: 'Ancient temple entrance', prompt: 'E  EXAMINE TEMPLE INSCRIPTIONS', root, x, z, range: 6, interact: () => ({ speaker: 'TEMPLE COURT', text: 'The three cuts on the lintel match the forest marker. A line beneath them has been worn almost smooth: “Count what the rain remembers.” The sanctum stair descends behind the sealed door.', notebookEntries: [{ id: 'temple-inscription', title: 'The temple inscription', description: 'Three cut marks match the forbidden-forest marker. The worn line reads: “Count what the rain remembers.”', type: 'document', source: 'Ancient temple entrance' }] }) });
   }
 
   createRiverside() {
@@ -623,6 +629,19 @@ export class DevgaonWorldExpansion {
     }
     this.undergroundColliders = colliders;
     this.world.colliders.push(...colliders);
+
+    const register = new THREE.Group(); register.position.set(x - 73, floorY + 0.34, z + 12); register.name = 'Underground register of forty-six nights';
+    const book = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.18, 1.0), M.wood); book.rotation.x = -0.09; register.add(book);
+    for (let i = 0; i < 7; i += 1) { const line = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.018, 0.025), M.ochre); line.position.set(0, 0.105 + i * 0.002, -0.34 + i * 0.1); register.add(line); }
+    this.undergroundRoot.add(register);
+    this.makeInteraction({ id: 'campaign-46-night-register', label: 'Temple night register', prompt: 'E  READ THE REGISTER OF 46 NIGHTS', root: register, x: x - 73, z: z + 12, y: floorY + 1.2, range: 3.8, visible: () => this.world.currentLayer === 'underground', interact: () => ({ speaker: 'TEMPLE REGISTER', text: 'Forty-six dates are marked in the same hand. Each entry begins at sunset and ends at sunrise. Beside the final date, the stone has been cut away as if someone tried to erase the next line.', notebookEntries: [{ id: '46-night-register', title: 'Register of 46 supernatural nights', description: 'Forty-six dated entries record a supernatural rain from sunset until sunrise. The space for the next entry has been deliberately scraped away.', type: 'document', source: 'Offering chamber beneath the ancient temple' }] }) });
+
+    const unfinished = new THREE.Group(); unfinished.position.set(x + 40, floorY + 0.28, z - 26); unfinished.name = 'Unfinished forty-seventh entry';
+    const slate = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 0.82), M.darkStone); unfinished.add(slate);
+    const wetMark = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 6, 20), M.water); wetMark.position.set(0.1, 0.1, 0); unfinished.add(wetMark);
+    this.undergroundRoot.add(unfinished);
+    this.makeInteraction({ id: 'campaign-47th-night-message', label: 'Unfinished stone entry', prompt: 'E  EXAMINE THE UNFINISHED 47TH ENTRY', root: unfinished, x: x + 40, z: z - 26, y: floorY + 1.1, range: 3.8, visible: () => this.world.currentLayer === 'underground', interact: () => ({ speaker: 'FLOODED CRYPT', text: 'The forty-seventh line is not a date. It is a message pressed into the stone: “The next name comes with the rain.” The final word has been cut into the shape of a doorway.', notebookEntries: [{ id: '47th-night-message', title: 'The unfinished forty-seventh entry', description: '“The next name comes with the rain.” The message is carved below the forty-six dated entries. It does not explain who wrote it or what the rain is.', type: 'document', source: 'Flooded crypt beneath the ancient temple' }] }) });
+
     this.makeInteraction({ id: 'underground-temple-exit', label: 'Stone stair to the surface', prompt: 'E  RETURN TO DEVGAON', root: this.undergroundRoot, x, z: z + 9, y: floorY + 1, range: 6, visible: () => this.world.currentLayer === 'underground', interact: () => this.world.exitUnderground() });
     const ceiling = new THREE.Mesh(new THREE.BoxGeometry(190, 1.2, 92), M.darkStone); ceiling.position.set(x - 20, floorY + 7.5, z); this.undergroundRoot.add(ceiling);
     this.undergroundRoot.traverse((object) => { if (object.isMesh) object.castShadow = true; });

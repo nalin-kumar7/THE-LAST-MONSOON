@@ -1,10 +1,10 @@
 import { DEVGAON_WORLD } from '../world/DevgaonWorldMap.js';
 
 export class HUDController {
-  constructor(root, { audioManager, settings, onReset, onToggleDebug, onPause, onAudioUnlocked, onSaveGame, onLoadGame, onPanelToggle, onUseItem } = {}) {
+  constructor(root, { audioManager, settings, onReset, onToggleDebug, onPause, onAudioUnlocked, onSaveGame, onLoadGame, onPanelToggle, onUseItem, onSkipCinematic } = {}) {
     this.root = root; this.audioManager = audioManager; this.settings = settings;
     this.onReset = onReset; this.onToggleDebug = onToggleDebug; this.onPause = onPause; this.onAudioUnlocked = onAudioUnlocked;
-    this.onSaveGame = onSaveGame; this.onLoadGame = onLoadGame; this.onPanelToggle = onPanelToggle; this.onUseItem = onUseItem;
+    this.onSaveGame = onSaveGame; this.onLoadGame = onLoadGame; this.onPanelToggle = onPanelToggle; this.onUseItem = onUseItem; this.onSkipCinematic = onSkipCinematic;
     this.metricsNode = null; this.debugNode = null; this.pauseNode = null; this.promptNode = null; this.toastNode = null; this.toastTimer = null;
     this.mapVisible = false; this.activeGameplayPanel = null; this.inventorySnapshot = []; this.notebookSnapshot = []; this.missionSnapshot = null; this.mount();
   }
@@ -14,7 +14,7 @@ export class HUDController {
       <header class="hud-header"><div class="brand-lockup"><span class="brand-mark">T</span><div><strong>THE LAST MONSOON</strong><small>DEVELOPMENT BUILD <i></i></small></div></div><div class="header-actions"><span class="status-chip"><b></b> DEVGAON · VILLAGE CHAPTER</span><span class="currency-chip" data-currency>₹100</span><button class="inventory-chip" data-action="open-inventory" data-inventory title="Open inventory (I)">BAG · 0</button><button class="utility-button" data-action="open-notebook" title="Investigation notebook (J)">NOTEBOOK</button><button class="utility-button" data-action="open-missions" title="Mission objectives (Tab)">OBJECTIVES</button><button class="icon-button" data-action="debug" title="Toggle diagnostics (F3)" aria-label="Toggle diagnostics">⌘</button><button class="icon-button" data-action="pause" title="Pause (Escape)" aria-label="Pause">Ⅱ</button></div></header>
       <aside class="scene-card"><span class="eyebrow">CURRENT SCENE</span><strong>DEVGAON · ONE LAST EVENING</strong><p>A quiet village at the edge of the monsoon</p><div class="scene-rule"></div><span class="scene-note">Talk to the stall owners. Follow the road when the light begins to fade.</span></aside>
       <aside class="chapter-objective"><span class="eyebrow" data-phase>DAYTIME · DEVGAON</span><strong data-objective>Visit the tea stall and samosa cart. Ask about the old well.</strong></aside><aside class="vitals-panel" data-vitals><div><span class="eyebrow">VITALITY</span><strong data-health-value>100 / 100</strong></div><div class="health-track"><i data-health-fill></i></div></aside><aside class="threat-indicator" data-threat hidden aria-live="polite"><span class="eyebrow">PRESENCE</span><strong data-threat-state>SOMETHING IS NEARBY</strong></aside>
-      <section class="phase-banner" data-phase-banner hidden></section><section class="dialogue-panel" data-dialogue hidden><span class="eyebrow" data-speaker></span><p data-dialogue-text></p></section><section class="ending-panel" data-ending hidden><span class="eyebrow">THE LAST MONSOON</span><h1>THE ROAD REMEMBERS</h1><p data-ending-text></p><small>CHAPTER ONE · END</small></section>
+      <section class="cinematic-overlay" data-cinematic hidden aria-live="polite"><div class="cinematic-letterbox top"></div><div class="cinematic-letterbox bottom"></div><div class="cinematic-caption"><span class="eyebrow" data-cinematic-speaker></span><p data-cinematic-hindi></p><small data-cinematic-english></small><h1 data-cinematic-title hidden></h1></div><button class="cinematic-skip" type="button" data-action="skip-cinematic">SKIP  ››</button></section><section class="phase-banner" data-phase-banner hidden></section><section class="dialogue-panel" data-dialogue hidden><span class="eyebrow" data-speaker></span><p data-dialogue-text></p></section><section class="ending-panel" data-ending hidden><span class="eyebrow">THE LAST MONSOON</span><h1>THE ROAD REMEMBERS</h1><p data-ending-text></p><div class="ending-credits"><span>A DEVGAON STORY</span><strong>THE LAST MONSOON</strong><small>THANK YOU FOR PLAYING</small></div><small>CHAPTER ONE · END</small></section>
       <section class="crosshair" aria-hidden="true"><span></span><span></span></section><section class="ability-indicator" data-ability-indicator><div class="ability-indicator-copy"><small>SELECTED ABILITY · Q</small><strong data-ability-title>ABILITY READY</strong><span data-ability-detail>PRESS Q TO ACTIVATE</span></div><div class="ability-progress"><i data-ability-progress></i></div><kbd>Q</kbd></section>
       <section class="interaction-prompt" data-interaction hidden aria-live="polite"></section><section class="interaction-toast" data-toast hidden aria-live="polite"></section>
       <footer class="hud-footer"><div class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SHIFT</kbd><span>RUN</span><kbd>ALT</kbd><span>SPRINT</span><i></i><kbd>C</kbd><span>CROUCH</span><kbd>SPACE</kbd><span>JUMP</span><i></i><kbd>E</kbd><span>INTERACT</span><i></i><kbd>Q</kbd><span>ABILITY</span><i></i><kbd>M</kbd><span>MAP</span><i></i><kbd>L</kbd><span>LANGUAGE</span></div><div class="footer-right"><span class="audio-state">AUDIO LOCKED</span><button class="text-button" data-action="audio">ENABLE AUDIO</button><button class="text-button" data-action="reset">RESET POSITION</button></div></footer>
@@ -30,10 +30,12 @@ export class HUDController {
     this.threatPanel = this.root.querySelector('[data-threat]'); this.threatState = this.root.querySelector('[data-threat-state]');
     this.abilityIndicator = this.root.querySelector('[data-ability-indicator]'); this.abilityTitle = this.root.querySelector('[data-ability-title]'); this.abilityDetail = this.root.querySelector('[data-ability-detail]'); this.abilityProgress = this.root.querySelector('[data-ability-progress]');
     this.phaseNode = this.root.querySelector('[data-phase]'); this.objectiveNode = this.root.querySelector('[data-objective]'); this.bannerNode = this.root.querySelector('[data-phase-banner]'); this.dialogueNode = this.root.querySelector('[data-dialogue]'); this.speakerNode = this.root.querySelector('[data-speaker]'); this.dialogueTextNode = this.root.querySelector('[data-dialogue-text]'); this.endingNode = this.root.querySelector('[data-ending]'); this.endingTextNode = this.root.querySelector('[data-ending-text]');
+    this.cinematicNode = this.root.querySelector('[data-cinematic]'); this.cinematicSpeaker = this.root.querySelector('[data-cinematic-speaker]'); this.cinematicHindi = this.root.querySelector('[data-cinematic-hindi]'); this.cinematicEnglish = this.root.querySelector('[data-cinematic-english]'); this.cinematicTitle = this.root.querySelector('[data-cinematic-title]');
     this.root.addEventListener('click', (event) => {
       const action = event.target.closest('[data-action]')?.dataset.action; if (!action) return;
       const itemId = event.target.closest('[data-item-id]')?.dataset.itemId;
       if (action === 'debug' || action === 'debug-close') this.onToggleDebug?.();
+      if (action === 'skip-cinematic') this.onSkipCinematic?.();
       if (action === 'map-close') this.toggleWorldMap(false);
       if (action === 'pause') this.onPause?.(); if (action === 'resume') this.onPause?.(false);
       if (action === 'reset') this.onReset?.(); if (action === 'audio') this.enableAudio();
@@ -101,6 +103,8 @@ export class HUDController {
       const mission = this.missionSnapshot?.mission;
       if (!mission) content.append(line('panel-empty', 'No active mission.'));
       else {
+        if (Number.isFinite(this.missionSnapshot?.completedCount)) content.append(line('campaign-progress', `MAIN CAMPAIGN · ${this.missionSnapshot.completedCount} / ${this.missionSnapshot.totalCount} MISSIONS COMPLETE`));
+        content.append(line('mission-kicker', `MISSION ${String(mission.number ?? this.missionSnapshot?.activeMissionIndex + 1 ?? 1).padStart(2, '0')} · ${mission.title.toUpperCase()}`));
         content.append(line('mission-description', mission.description));
         for (const objective of mission.objectives) {
           const row = document.createElement('div'); row.className = `mission-objective${objective.complete ? ' complete' : ''}${objective.required ? '' : ' optional'}`;
@@ -152,6 +156,24 @@ export class HUDController {
     }
     const player = project(snapshot.position.x, snapshot.position.z); ctx.beginPath(); ctx.arc(player.x, player.y, 7, 0, Math.PI * 2); ctx.fillStyle = '#df4c54'; ctx.fill(); ctx.strokeStyle = '#fff0da'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = 'rgba(238,226,206,0.62)'; ctx.font = '10px monospace'; ctx.textAlign = 'left'; ctx.fillText('N ↑', pad, 14);
+  }
+  setCinematicActive(active) {
+    if (!this.cinematicNode) return;
+    this.cinematicNode.hidden = !active;
+    if (!active) this.cinematicNode.classList.remove('cinematic-black');
+    this.root.classList.toggle('cinematic-active', Boolean(active));
+  }
+  showCinematicCaption(speaker, hindi, english, title = null, { black = false } = {}) {
+    if (!this.cinematicNode) return;
+    this.cinematicSpeaker.textContent = speaker ?? 'DEVGAON';
+    this.cinematicHindi.textContent = hindi ?? '';
+    this.cinematicEnglish.textContent = english ?? '';
+    this.cinematicTitle.textContent = title ?? '';
+    this.cinematicTitle.hidden = !title;
+    this.cinematicNode.classList.toggle('cinematic-black', Boolean(black));
+  }
+  hideCinematicCaption() {
+    if (this.cinematicTitle) this.cinematicTitle.hidden = true;
   }
   updateVitals(vitals) {
     if (!vitals || !this.healthValue || !this.healthFill) return;

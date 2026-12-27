@@ -14,10 +14,10 @@ The project is one continuous repository; phases are delivery gates, not separat
 | 7 | Living village population | Eleven named residents plus ordinary villagers, routines, navigation, bilingual authored dialogue, trust/knowledge/memory, character reactions and local economy | **Partially complete** — per-slot wallet/inventory/NPC memory persistence and local A* obstacle avoidance are implemented; 81/81 headless tests pass, but npm install, Vite/browser runtime and production build remain blocked. |
 | 8 | Basic gameplay and investigation foundation | Functional object interaction, inventory, notebook, missions, progression save/load, pause/UI, automated checks, browser gameplay and production build | **Source implemented / partially complete** — 91 headless tests pass; Vite/browser/build remain blocked by missing dependencies and container networking. |
 | 9 | Monster AI and supernatural horror | One main supernatural enemy with FSM, fair sensory detection, obstacle-aware pursuit, hiding/counterplay, damage, story-gated horror events, night integration, audio and persistence | **Source implemented / runtime validation pending** — 17 targeted tests and 108/108 full regression tests pass; Vite/browser/build remain blocked. |
-| 10 | TBD — owner specification required | No Phase 10 scope is present in the available master specification or project brief | Not specified; do not start. |
-| 11 | TBD — owner specification required | No Phase 11 scope is present in the available master specification or project brief | Not specified; do not start. |
-| 12 | TBD — owner specification required | No Phase 12 scope is present in the available master specification or project brief | Not specified; do not start. |
-| 13 | TBD — owner specification required | No Phase 13 scope is present in the available master specification or project brief | Not specified; do not start. |
+| 10 | Main story and cinematic experience | Eight mission campaign, 110-second opening, seven in-engine sequences, NPC/evidence/temple progression, final Rain-Bound escape and ending | **Source implemented / runtime acceptance pending** — targeted logic/cinematic data tests pass; browser campaign and build blocked by unavailable Vite/Three dependencies. |
+| 11 | TBD — owner specification required | Await the owner-authored Phase 11 brief | Not specified; do not start. |
+| 12 | TBD — owner specification required | Await the owner-authored Phase 12 brief | Not specified; do not start. |
+| 13 | TBD — owner specification required | Await the owner-authored Phase 13 brief | Not specified; do not start. |
 
 ## Phase 6 expanded world plan
 
@@ -43,4 +43,9 @@ Phase 9 uses one entity, **The Rain-Bound**, provisionally tied to the sealed we
 
 Implementation is source-complete for this scope but **not runtime-accepted**: Vite is not installed, so the Three.js model, actual movement, browser audio spatialization, event visuals, encounter saves and production build remain unverified. See `PHASE9_MONSTER_AI_REPORT.md`.
 
-Phases 10–13 remain TBD until their owner-authored specifications are supplied; do not invent them.
+Phases 11–13 remain TBD until their owner-authored specifications are supplied; do not invent them. Phase 10 has a source implementation, with runtime acceptance still outstanding.
+
+
+## Phase 10 implementation gate
+
+The eight-mission campaign and seven in-engine camera-rail sequences are authored in `MainCampaignDirector`, `CinematicSequences` and `CinematicDirector`. The 110-second opening, eight selected-character subtitle variants, story-gated NPC dialogue, temple records and final Rain-Bound escape are connected to existing world/quest/save events. Headless tests cover campaign ordering and pure cinematic sequence data. Phase 10 remains unaccepted until the live Vite browser runtime, full campaign traversal, cutscene presentation, save/reload, final encounter and production build are tested. See `PHASE10_MAIN_STORY_REPORT.md`.

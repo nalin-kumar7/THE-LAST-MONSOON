@@ -27,8 +27,8 @@ const MAT = {
 
 /** Compact, walkable village chapter. Geometry is intentionally modular and asset-free. */
 export class VillageSliceWorld {
-  constructor(scene, logger, interactionSystem, collisionWorld, { quality = {}, materials = null, chapter = null } = {}) {
-    this.scene = scene; this.logger = logger; this.interactionSystem = interactionSystem; this.collisionWorld = collisionWorld; this.quality = quality; this.materials = materials; this.chapter = chapter;
+  constructor(scene, logger, interactionSystem, collisionWorld, { quality = {}, materials = null, chapter = null, campaign = null } = {}) {
+    this.scene = scene; this.logger = logger; this.interactionSystem = interactionSystem; this.collisionWorld = collisionWorld; this.quality = quality; this.materials = materials; this.chapter = chapter; this.campaign = campaign;
     this.group = new THREE.Group(); this.group.name = 'Devgaon — Village Slice';
     this.colliders = []; this.cameraBlockers = []; this.wetMaterials = []; this.rain = null; this.splashes = null; this.puddles = []; this.ripples = [];
     this.lamps = []; this.npcs = []; this.population = new VillagePopulationSystem(); this.clock = 0; this.phase = 'day'; this.playerHidden = false; this.caughtHandled = false;
@@ -38,12 +38,12 @@ export class VillageSliceWorld {
     this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0; this.monsterBlockedTime = 0; this.monsterPerceptionTimer = 0; this.monsterLosCache = false; this.monsterFootstepTimer = 0; this.monsterBreathTimer = 0; this.activeNoiseEvent = null;
     this.horrorDirector = new HorrorEventDirector(); this.shadowFigure = null; this.shadowFigureTimer = 0; this.followingFootstepsTimer = 0; this.followingFootstepsSource = null; this.horrorViewDirection = new THREE.Vector3(); this.footprintsTimer = 0; this.familiarDoorEvent = null; this.bellEventTimer = 0; this.hideSpots = []; this.activeHideSpot = null;
     this.soundscape = new VillageSoundscape(logger); this.stats = { instances: 0, objects: 0, spatialCells: 0, villageHouses: 5, npcCount: DEVGAON_NPCS.length };
-    this.player = null; this.characterAnimator = null; this.currentLayer = 'surface'; this.expansion = null; this.playerController = null; this.surfaceCameraBlockers = null;
+    this.player = null; this.characterAnimator = null; this.currentLayer = 'surface'; this.expansion = null; this.playerController = null; this.surfaceCameraBlockers = null; this.arrivalVehicleWheels = []; this.arrivalVehicleDriving = false; this.arrivalVehicleStartZ = 40; this.arrivalVehicleStopZ = 24;
   }
 
   async build() {
     this.addTerrainAndRoad(); this.addVillageHouses(); this.addShops(); this.addTreesAndStreetProps(); this.addLightingProps();
-    this.addNPCs(); this.addWellAndEvidence(); this.addHidingPlace(); this.addVillageGate(); this.addPlayer(); this.addWeather(); this.addMonster(); this.addHorrorEventProps();
+    this.addNPCs(); this.addWellAndEvidence(); this.addHidingPlace(); this.addVillageGate(); this.addArrivalSetpieces(); this.addPlayer(); this.addWeather(); this.addMonster(); this.addHorrorEventProps();
     this.scene.add(this.group);
     this.expansion = new DevgaonWorldExpansion(this.scene, this, { collisionWorld: this.collisionWorld, interactionSystem: this.interactionSystem, logger: this.logger, quality: this.quality }).build();
     this.logger?.info('village', 'Devgaon village chapter generated.', { houses: 5, npcs: this.npcs.length, interactions: this.interactionSystem?.diagnostics().registered ?? 0 });
@@ -333,12 +333,16 @@ export class VillageSliceWorld {
           const response = this.population.talk(profile.id, { phase: this.phase, protagonistId: this.population.protagonistId });
           let text = response.text;
           if (chapterResponse?.text && previousVisits === 0) text += ` ${chapterResponse.text}`;
+          if (profile.id === 'raghunath' && previousVisits === 0 && this.campaign) text += ` ${this.campaign.introForCharacter(this.population.protagonistId, this.population.language)}`;
+          const campaignLine = this.campaign?.dialogueFor(profile.id, this.population.language);
+          if (campaignLine) text += ` ${campaignLine}`;
           if (profile.shop && previousVisits > 0) {
             const purchase = this.population.purchase(profile.id);
             text += ` ${purchase.text}`;
             if (purchase.ok && this.chapter?.inventory) this.chapter.inventory.add(profile.shop.item);
           }
-          return { speaker: response.speaker, text, objective: this.chapter?.objective, economy: this.population.snapshot(), knowledge: response.knowledge, trust: response.trust, suspicion: response.suspicion };
+          const tracked = this.campaign?.trackedEvents?.().includes(`npc:${profile.id}`);
+          return { speaker: response.speaker, text, objective: this.chapter?.objective, economy: this.population.snapshot(), knowledge: response.knowledge, trust: response.trust, suspicion: response.suspicion, storyEvent: tracked ? `npc:${profile.id}` : null };
         },
       });
     }
@@ -357,8 +361,9 @@ export class VillageSliceWorld {
     this.evidenceMesh.position.set(1.75, 0.48, 0.1); this.evidenceMesh.visible = false;
     this.interactionSystem.register({ id: 'sealed-well-evidence', type: 'inspectable', label: 'The loose stone at the well', prompt: 'E  SEARCH BENEATH THE LOOSE STONE', object: well, range: 3.3, visible: () => this.chapter.canInspectEvidence(), interact: () => {
       const result = this.chapter.findEvidence(); if (result.ok) { this.evidenceMesh.visible = true; this.stormQueued = true; }
-      return { speaker: result.speaker ?? 'OLD WELL', text: result.text, objective: result.objective, itemPickup: result.ok ? 'brass-anklet' : null, notebookEntries: result.ok ? [{ id: 'well-anklet', title: 'Brass anklet beneath the well', description: result.text, type: 'evidence', source: 'Sealed village well' }, { id: 'well-photograph', title: 'Photograph dated 17 July 1998', description: 'The photograph shows the selected protagonist standing beside the well in the same clothes worn now.', type: 'photograph', source: 'Sealed village well' }] : [] };
+      return { speaker: result.speaker ?? 'OLD WELL', text: result.text, objective: result.objective, itemPickup: result.ok ? 'brass-anklet' : null, notebookEntries: result.ok ? [{ id: 'well-anklet', title: 'Brass anklet beneath the well', description: result.text, type: 'evidence', source: 'Sealed village well' }, { id: 'well-photograph', title: 'Photograph dated 17 July 1998', description: 'The photograph shows the selected protagonist standing beside the well in the same clothes worn now.', type: 'photograph', source: 'Sealed village well' }] : [] , storyEvent: result.ok ? 'clue:well-anklet' : null };
     } });
+    this.interactionSystem.register({ id: 'sealed-well-final-encounter', type: 'environment', label: 'Sealed well', prompt: 'E  CALL THE PRESENCE BACK', object: well, range: 3.3, visible: () => Boolean(this.campaign?.isMissionActive('the-47th-night') && !this.campaign.has('final:started') && ['storm', 'night'].includes(this.chapter?.phase)), interact: () => ({ speaker: 'SEALED WELL', text: 'The brass anklet grows cold. Somewhere below the stones, something answers. There is no going back now.', storyEvent: 'final:started' }) });
     this.interactionSystem.register({ id: 'village-bell-rope', type: 'inspectable', label: 'Bell rope', prompt: 'E  EXAMINE THE BELL ROPE', object: rope, position: () => rope.getWorldPosition(new THREE.Vector3()), range: 2.8, visible: () => this.phase !== 'day', interact: () => { const clue = this.chapter.inspectOptionalClue('bell-rope'); this.ringWellBell(true); return { speaker: 'OLD WELL', text: clue.text, notebookEntries: [{ id: 'bell-rope', title: 'The tied bell rope', description: clue.text, type: 'clue', source: 'Sealed village well' }] }; } });
     this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0x8f6a43, roughness: 1 })), well, 'Offering bowl').position.set(-1.3, 0.08, 0.3);
   }
@@ -400,7 +405,68 @@ export class VillageSliceWorld {
     const sign = this.box(gate, 'Devgaon bus stop sign', [1.9, 0.7, 0.12], [0, 3.0, 0.34], MAT.plaster); sign.rotation.z = 0;
     const timetable = this.box(gate, 'Cracked bus timetable board', [1.15, 0.8, 0.08], [-1.9, 1.25, 0.35], MAT.wood, 0, false);
     this.interactionSystem.register({ id: 'village-bus-ledger', type: 'inspectable', label: 'Old bus ledger', prompt: 'E  READ THE BUS LEDGER', object: timetable, position: () => timetable.getWorldPosition(new THREE.Vector3()), range: 2.8, interact: () => { const clue = this.chapter.inspectOptionalClue('bus-ledger'); return { speaker: 'BUS STOP', text: clue.text, notebookEntries: [{ id: 'bus-ledger', title: 'Old bus ledger', description: clue.text, type: 'document', source: 'Village bus stop' }] }; } });
-    this.interactionSystem.register({ id: 'village-exit-gate', type: 'environment', label: 'Village bus stop', prompt: 'E  LEAVE DEVGAON', object: gate, range: 3.3, interact: () => this.chapter.completeAtVillageGate() });
+    this.interactionSystem.register({ id: 'village-exit-gate', type: 'environment', label: 'Village bus stop', prompt: 'E  LEAVE DEVGAON', object: gate, range: 3.3, interact: () => {
+      if (this.campaign && !this.campaign.canCompleteAtGate()) return { speaker: 'BUS STOP', text: 'The road is not ready to let you go. The sealed well is still waiting for the last part of this night.' };
+      const result = this.chapter.completeAtVillageGate();
+      return { ...result, storyEvent: result.ok ? 'chapter:completed' : null };
+    } });
+  }
+
+  addArrivalSetpieces() {
+    // Original low-poly vehicle/driver set-piece for the in-engine arrival sequence.
+    const vehicle = new THREE.Group(); vehicle.position.set(4.2, this.sampleGroundHeight(4.2, this.arrivalVehicleStartZ), this.arrivalVehicleStartZ); vehicle.rotation.y = Math.PI; vehicle.name = 'Devgaon arrival auto-rickshaw';
+    const yellow = new THREE.MeshStandardMaterial({ color: 0xb98a37, roughness: 0.78, metalness: 0.12 });
+    const black = new THREE.MeshStandardMaterial({ color: 0x191b1b, roughness: 0.86 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x53727a, roughness: 0.24, metalness: 0.05, transparent: true, opacity: 0.48 });
+    this.add(new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.72, 3.05), black), vehicle, 'Auto-rickshaw chassis').position.set(0, 0.64, 0);
+    this.add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.72, 2.55), yellow), vehicle, 'Auto-rickshaw yellow canopy').position.set(0, 1.58, -0.12);
+    this.add(new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.72, 0.08), glass), vehicle, 'Auto-rickshaw front windscreen').position.set(0, 1.2, 1.24);
+    this.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.78, 2.1), black), vehicle, 'Auto-rickshaw near side frame').position.set(-1.08, 1.18, -0.1);
+    for (const x of [-1.08, 1.08]) for (const z of [-0.95, 1.0]) {
+      const wheel = this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.43, 0.18, 14), black), vehicle, 'Auto-rickshaw tyre');
+      wheel.rotation.z = Math.PI / 2; wheel.position.set(x, 0.42, z); this.arrivalVehicleWheels.push(wheel);
+    }
+    const driver = new THREE.Group(); driver.position.set(0, 0.95, 0.58); vehicle.add(driver);
+    this.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), MAT.ochre), driver, 'Driver head').position.y = 0.74;
+    this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 0.72, 10), MAT.darkWood), driver, 'Driver torso').position.y = 0.22;
+    this.group.add(vehicle); this.arrivalVehicle = vehicle;
+
+    const warning = new THREE.Group(); warning.position.set(4.15, this.sampleGroundHeight(4.15, 21.95) + 1.05, 21.95); warning.rotation.y = 0.16;
+    const card = this.add(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.66, 0.035), new THREE.MeshStandardMaterial({ color: 0xcbbd9c, roughness: 0.92 })), warning, 'Folded warning note');
+    card.rotation.z = -0.12; this.group.add(warning); this.warningNote = warning;
+    this.interactionSystem.register({ id: 'arrival-warning-note', type: 'inspectable', label: 'Folded warning note', prompt: 'E  READ THE WARNING NOTE', object: warning, range: 2.8, visible: () => !this.campaign?.has('clue:ghar-mat-aana'), interact: () => ({ speaker: 'WARNING NOTE', text: 'The damp paper carries only three words, written in hurried block letters: GHAR MAT AANA — DO NOT COME HOME.', notebookEntries: [{ id: 'ghar-mat-aana', title: 'GHAR MAT AANA', description: 'A damp note left on the auto-rickshaw: “GHAR MAT AANA” — “DO NOT COME HOME.” The handwriting is unfamiliar.', type: 'document', source: 'Devgaon arrival road' }], storyEvent: 'clue:ghar-mat-aana' }) });
+
+    const silhouette = new THREE.Group(); silhouette.name = 'Cinematic unidentified silhouette';
+    const shade = new THREE.MeshStandardMaterial({ color: 0x030608, roughness: 1, transparent: true, opacity: 0.94 });
+    this.add(new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), shade), silhouette, 'Silhouette head').position.y = 1.72;
+    this.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 1.3, 4, 8), shade), silhouette, 'Silhouette body').position.y = 0.72;
+    silhouette.position.set(0.7, this.sampleGroundHeight(0.7, -40), -40); silhouette.visible = false; this.group.add(silhouette); this.cinematicSilhouette = silhouette;
+    const mansionShadow = new THREE.Group(); mansionShadow.name = 'Cinematic ancestral mansion silhouette';
+    this.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), shade), mansionShadow, 'Mansion silhouette head').position.y = 1.7;
+    this.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 1.25, 4, 8), shade), mansionShadow, 'Mansion silhouette body').position.y = 0.68;
+    mansionShadow.position.set(-580, this.sampleGroundHeight(-580, -368), -368); mansionShadow.visible = false; this.group.add(mansionShadow); this.mansionSilhouette = mansionShadow;
+  }
+
+  setCinematicAction(action = null) {
+    if (action === 'rain-black') this.soundscape.setPhase('storm');
+    else this.soundscape.setPhase(this.chapter?.phase ?? this.phase);
+    if (this.cinematicSilhouette) this.cinematicSilhouette.visible = action === 'silhouette';
+    if (this.mansionSilhouette) this.mansionSilhouette.visible = action === 'mansion-silhouette';
+    if (action === 'bell') this.ringWellBell(false);
+    if (action === 'arrival-drive' && this.arrivalVehicle) { this.arrivalVehicleDriving = true; this.arrivalVehicle.position.z = this.arrivalVehicleStartZ; this.arrivalVehicle.position.y = this.sampleGroundHeight(4.2, this.arrivalVehicleStartZ); }
+    if (action !== 'arrival-drive' && this.arrivalVehicleDriving) { this.arrivalVehicleDriving = false; this.arrivalVehicle.position.z = this.arrivalVehicleStopZ; this.arrivalVehicle.position.y = this.sampleGroundHeight(4.2, this.arrivalVehicleStopZ); }
+    if (action === 'warning-note' && this.warningNote) this.warningNote.rotation.z = Math.sin(this.clock * 2.2) * 0.08;
+    else if (this.warningNote) this.warningNote.rotation.z = 0;
+  }
+
+  updateCinematicSetpiece(delta, shot) {
+    if (!this.arrivalVehicleDriving || shot?.action !== 'arrival-drive' || !Number.isFinite(delta) || delta <= 0) return;
+    const nextZ = Math.max(this.arrivalVehicleStopZ, this.arrivalVehicle.position.z - 2.8 * Math.min(delta, 0.1));
+    const travelled = this.arrivalVehicle.position.z - nextZ;
+    this.arrivalVehicle.position.z = nextZ;
+    this.arrivalVehicle.position.y = this.sampleGroundHeight(4.2, nextZ);
+    for (const wheel of this.arrivalVehicleWheels) wheel.rotation.x += travelled / 0.43;
+    if (nextZ <= this.arrivalVehicleStopZ) this.arrivalVehicleDriving = false;
   }
 
   addPlayer() {
@@ -459,9 +525,10 @@ export class VillageSliceWorld {
     if (this.phase === phase) return; this.phase = phase;
     const isStorm = phase === 'storm' || phase === 'night';
     this.rain.visible = isStorm; this.splashes.visible = isStorm; this.puddles.forEach((puddle) => { puddle.visible = isStorm; });
-    this.lamps.forEach((lamp) => { lamp.intensity = phase === 'day' ? 0 : 2.1; });
-    this.shopLights?.forEach((light) => { light.intensity = phase === 'day' ? 0.7 : phase === 'sunset' ? 1.6 : 2.4; });
-    this.interiorLamps?.forEach((light) => { light.intensity = phase === 'day' ? 0.0 : 0.8; });
+    const daylight = phase === 'day' || phase === 'ending';
+    this.lamps.forEach((lamp) => { lamp.intensity = daylight ? 0 : 2.1; });
+    this.shopLights?.forEach((light) => { light.intensity = phase === 'day' ? 0.7 : phase === 'ending' ? 0.9 : phase === 'sunset' ? 1.6 : 2.4; });
+    this.interiorLamps?.forEach((light) => { light.intensity = daylight ? 0.0 : 0.8; });
     this.population.setPhase(phase);
     if (this.monsterRoot) this.monsterRoot.visible = phase === 'night' && this.monsterReleased;
     if (phase === 'ending') this.monsterRoot.visible = false;
@@ -609,7 +676,35 @@ export class VillageSliceWorld {
     if (distance < 24 && this.monsterBreathTimer <= 0) { this.soundscape.playMonsterCue('breath', { distance, pan: side, position: this.monsterRoot.position }); this.monsterBreathTimer = 5.2; }
     if (result.seenPlayer) chapter.markMonsterSeen();
     if (result.escaped) chapter.markMonsterEscaped();
-    return { caught: false, damage: result.damage, monster: result };
+    if (this.finalEncounterActive && (result.seenPlayer || result.heardPlayer)) this.finalEncounterSawPlayer = true;
+    if (this.finalEncounterActive && this.finalEncounterSawPlayer && result.escaped && ['return', 'patrol', 'listening'].includes(result.state)) {
+      this.finalEncounterActive = false; this.finalEncounterEscaped = true;
+    }
+    return { caught: false, damage: result.damage, monster: result, finalEscaped: Boolean(this.finalEncounterEscaped) };
+  }
+
+  prepareMonsterReveal() {
+    if (!this.monsterRoot) return false;
+    if (!this.monsterReleased) {
+      this.monsterReleased = true;
+      this.monsterBrain.release(this.monsterRoot.position, this.monsterPatrolRoute);
+      this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0;
+      this.soundscape.playMonsterCue('growl', { distance: 18, pan: 0.15, position: this.monsterRoot.position });
+    }
+    this.monsterRoot.visible = true;
+    this.monsterRoot.userData.aiState = this.monsterBrain.state;
+    return true;
+  }
+
+  beginFinalEncounter() {
+    if (!this.monsterRoot || !this.campaign?.isMissionActive('the-47th-night') || !['storm', 'night'].includes(this.chapter?.phase)) return false;
+    this.finalEncounterActive = true; this.finalEncounterSawPlayer = false; this.finalEncounterEscaped = false;
+    this.monsterRoot.position.set(this.monsterOrigin.x, this.sampleGroundHeight(this.monsterOrigin.x, this.monsterOrigin.z), this.monsterOrigin.z);
+    this.monsterRoot.visible = true; this.monsterReleased = true;
+    this.monsterBrain.release(this.monsterRoot.position, this.monsterPatrolRoute);
+    this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0; this.monsterBlockedTime = 0;
+    this.soundscape.playMonsterCue('growl', { distance: 16, pan: 0, position: this.monsterRoot.position });
+    return true;
   }
 
   emitNoise({ position = this.player?.position, intensity = 0.7, duration = 4 } = {}) {
@@ -687,7 +782,7 @@ export class VillageSliceWorld {
   snapshotMonsterState() {
     if (!this.monsterRoot) return null;
     return {
-      version: 1, released: this.monsterReleased,
+      version: 1, released: this.monsterReleased, finalEncounterActive: Boolean(this.finalEncounterActive), finalEncounterSawPlayer: Boolean(this.finalEncounterSawPlayer), finalEncounterEscaped: Boolean(this.finalEncounterEscaped),
       position: { x: this.monsterRoot.position.x, y: this.monsterRoot.position.y, z: this.monsterRoot.position.z, yaw: this.monsterRoot.rotation.y },
       brain: this.monsterBrain.snapshot(), horrorEvents: this.horrorDirector.snapshot(),
     };
@@ -699,6 +794,7 @@ export class VillageSliceWorld {
     if (!this.monsterRoot) return false;
     const position = { x: data.position.x, z: data.position.z };
     this.monsterReleased = Boolean(data.released);
+    this.finalEncounterActive = Boolean(data.finalEncounterActive); this.finalEncounterSawPlayer = Boolean(data.finalEncounterSawPlayer); this.finalEncounterEscaped = Boolean(data.finalEncounterEscaped);
     if (this.monsterReleased) this.monsterBrain.release(position, this.monsterPatrolRoute);
     else this.monsterBrain.reset(this.monsterOrigin);
     const brainRestored = data.brain ? this.monsterBrain.restore(data.brain) : !this.monsterReleased;

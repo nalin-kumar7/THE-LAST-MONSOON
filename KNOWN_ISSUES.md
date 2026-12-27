@@ -121,3 +121,16 @@ Updated: 2026-12-27
 8. **Rendering claims are deliberately scoped:** Phase 9 reuses existing weather/wet-surface/fog/post-processing systems. It does not add or verify true global illumination, physically simulated volumetric fog/light shafts, SSR, motion matching, production reflection probes or authored displacement maps.
 9. **Save schema compatibility:** Phase 9 adds a version-1 monster/horror-event subrecord and version-1 player-vitals subrecord inside the existing Phase 8 gameplay save object. Older slots missing those subrecords fall back safely to defaults; malformed subrecords can lead to a partial restore report. No migration framework/cloud sync is present.
 10. **Performance is unmeasured:** the FSM updates per simulation tick; LOS is sampled at 0.14-second intervals and the A* path replans at approximately 1.15-second intervals, with blocked-path retries. Actual CPU/GPU cost, framerate, animation cost and maximum path search time require in-browser profiling.
+
+
+## Phase 10 — Main story/cinematic runtime gates
+
+- **Runtime blocked:** Vite/Three.js dependencies are not installed; npm registry DNS/outbound access remains unavailable. Dev server, browser/WebGL and production build have not been tested.
+- **Camera composition pending:** camera rails use hard cuts between smooth interpolated shots. Actual framing, terrain streaming, player continuity and vehicle/driver staging need in-browser review.
+- **Dialogue/audio pending:** authored Hindi/English captions exist. No recorded or synchronized NPC voice lines or commissioned score have been integrated; current sound bed/cues are procedural.
+- **Character performance pending:** selected generic prototype models are used. No creator likenesses, facial morph performances, motion capture or cinematic face close-up validation.
+- **Campaign pacing unmeasured:** the 110-second opening and authored mission chain exist, but 60-minute end-to-end playtime has not been measured. No artificial campaign countdown is used.
+- **Background life gap:** this phase reuses existing villager schedules and procedural world props; child cricket animations and continuous moving civilian traffic are not added here.
+- **Narrative canon boundary:** the 46-night chronology, 47th-night approach, 1998 evidence and bus-stop warning are owner-directed. The ultimate supernatural origin/rules remain unresolved rather than invented.
+- **Ending credits:** minimal in-game end-card only; no long scrolling production credits or final licensed soundtrack.
+- **Final encounter:** source uses the existing Rain-Bound FSM, damage/hiding and escape state; the cinematic integration and final bus-stop play sequence remain runtime-unverified.

@@ -8,9 +8,9 @@
 
 **Current branch:** `full-game-development`
 
-**Current phase:** Phase 9 — Monster AI and supernatural horror (source implemented; runtime acceptance blocked)
+**Current phase:** Phase 10 — Main story and cinematic experience (source implemented; runtime acceptance blocked)
 
-**Overall status:** **Phase 0–7 remains preserved as an exact Git baseline. Phase 8 and Phase 9 source implementations are on `full-game-development`; their browser/runtime and production-build acceptance remain blocked by the development environment network/dependency issue. Phase 9 headless tests pass. Phases 10–13 remain unspecified and not started.**
+**Overall status:** **Phase 0–7 remains preserved as an exact Git baseline. Phases 8–10 are source-implemented on `full-game-development`; browser/runtime and production-build acceptance remain blocked by the development environment network/dependency issue. Phase 10 campaign/cinematic tests are headless-only. Phases 11–13 remain unspecified and not started.**
 
 ## 1. Execution summary
 
@@ -690,7 +690,7 @@ The npm registry previously failed DNS lookup with `EAI_AGAIN registry.npmjs.org
 
 ## Future phase specification status
 
-The owner has now supplied the Phase 9 specification, and its source implementation is recorded below. Phases 10, 11, 12 and 13 remain **TBD / NOT STARTED** until their owner-authored specifications are supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
+The owner has now supplied Phase 9 and Phase 10 specifications, and their source implementations are recorded below. Phases 11, 12 and 13 remain **TBD / NOT STARTED** until their owner-authored specifications are supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
 
 
 ## Phase 9 — Monster AI and supernatural horror (2026-12-27)
@@ -733,4 +733,58 @@ The environment still has no installed `node_modules` and no `package-lock.json`
 
 The creature uses primitive procedural meshes and scalar PBR material settings, not authored albedo/normal/roughness/metal/AO/displacement maps, skinning, IK or mocap. The AI uses registered static AABB collisions and local A*, not a full navmesh or dynamic obstacle avoidance. Hearing is distance/intensity-based, not full room-acoustic simulation. Supernatural beats are simple world triggers, not full cutscenes. Audio is synthesized Web Audio, not production foley. Performance (FPS/CPU/GPU/memory) is unmeasured. Existing weather/fog/post-FX are reused; true GI, volumetric light shafts, SSR and motion matching are not claimed. See `PHASE9_MONSTER_AI_REPORT.md` and `KNOWN_ISSUES.md`.
 
-**Acceptance decision: Phase 9 source implementation is complete and available headless tests pass; Phase 9 is not runtime-accepted.** Browser/gameplay, save/load encounter, audio/visual and production-build checks remain outstanding. Do not infer runtime success from the 108 passing Node tests. Phases 10–13 remain TBD and have not started.
+**Acceptance decision: Phase 9 source implementation is complete and available headless tests pass; Phase 9 is not runtime-accepted.** Browser/gameplay, save/load encounter, audio/visual and production-build checks remain outstanding. Do not infer runtime success from the 108 passing Node tests. Phases 11–13 remain TBD and have not started.
+
+
+## Phase 10 — Main story and cinematic experience (2026-12-27)
+
+**Branch:** `full-game-development`
+**Baseline:** `phase-0-7-baseline` and `phase-0-7-checkpoint` remain at `e48321ba2966944af8d1f7af8e4fa627116705f8`.
+**Status:** **SOURCE IMPLEMENTED / RUNTIME ACCEPTANCE PENDING.**
+
+### Main campaign implementation
+
+- Added `MainCampaignDirector` with the eight owner-directed missions in the requested order: Return to Devgaon; The Quiet Village; After Sunset; The First Disappearance; The Forgotten Path; Beneath the Temple; The Truth of 46 Nights; The 47th Night.
+- Objective completion is driven by actual authored events from the opening, warning-note notebook entry, named NPC conversations, day/night changes, supernatural events, well evidence, forest marker, temple region/underground layer, inscriptions, the 46-night register, unfinished 47th entry, Meera conversation, final encounter and bus-stop completion.
+- Campaign progression, played-cinematic history and campaign event flags are stored inside the existing per-character gameplay save payload. Existing Phase 8 inventory/notebook/mission and Phase 9 monster/vitals state remains in the same save flow.
+- Added story-gated, bilingual authored dialogue for Raghunath, Mohan, Bhola, Pappu, Sita, Shankar, Gopal, Kamla, Chhotu and Meera. Existing Ramesh dialogue remains active. Dialogue does not assert an unapproved supernatural origin.
+- Each of the eight selected playable roster IDs has a distinct authored Hindi/English opening line. Campaign remains shared; temporary generic prototype character models are used pending likeness/voice permissions.
+
+### In-engine cinematics and gameplay set-pieces
+
+- Added `CinematicDirector` plus dependency-free `CinematicSequences` data. Seven camera-rail sequences: opening, first supernatural incident, first monster reveal, temple discovery, Meera revelation, final confrontation and ending.
+- Opening is 110 seconds including a 5-second black/rain hold and a 5-second selected-character dialogue beat. It includes aerial/village/field/temple shots, unexplained bell, silhouette, an animated procedural auto-rickshaw approach with driver refusal, warning-note reveal, mansion silhouette and the title/tagline.
+- The warning-note evidence and `opening-complete` event are recorded even if the player skips the opening, preventing a progression deadlock. A replay-opening action is available from character selection.
+- First supernatural, first monster, temple, Meera, final encounter and ending sequences are triggered by story/world events. The first monster reveal explicitly makes the creature visible and initializes its brain before the cutscene begins.
+- The finale requires mission eight, a valid night/storm phase, a real Rain-Bound encounter and escape before the bus-stop gate can complete. Completion changes world state to ending/sunrise, disables rain and starts the ending camera sequence/credits UI.
+- The temple and underground records retain the owner-supplied 46-night chronology and unfinished 47th entry. The ultimate cause of the rain is intentionally left unresolved.
+
+### Graphics, audio and content boundaries
+
+- Reuses existing Three.js procedural Devgaon locations, selected player prototype, Rain-Bound, rain/wet-surface/fog/lightning/post-process, NPC routines, population and spatial audio system. New procedural arrival vehicle/driver/note/silhouette set-pieces and story evidence props are prototypes.
+- Camera rails use smooth interpolation and shot-specific look targets; each shot carries timed English and Hindi subtitle strings. Camera cuts are intentional between authored shots.
+- Existing generated Web Audio cues and village ambience are reused. No recorded dialogue, commissioned score, final creature sound recordings, facial-performance capture or creator voice likeness is added.
+- Existing rendering features are reused only; this phase adds no new claim of full real-time global illumination, true volumetric lighting, SSR or motion blur.
+
+### Changed files
+
+New: `src/story/MainCampaignDirector.js`, `src/story/CinematicDirector.js`, `src/story/CinematicSequences.js`, `tests/phase10-campaign.test.js`, `tests/phase10-cinematics.test.js`, `PHASE10_MAIN_STORY_REPORT.md`.
+
+Modified: `src/app/GameApplication.js`, `src/world/VillageSliceWorld.js`, `src/world/DevgaonWorldExpansion.js`, `src/ui/HUDController.js`, `src/ui/CharacterSelectionController.js`, `src/styles.css`, `src/assets/asset-manifest.json`, `scripts/check-project.js`, `MASTER_SPECIFICATION.md`, `DEVELOPMENT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`.
+
+### Automated checks actually run
+
+| Command | Result |
+|---|---|
+| `node --test tests/phase10-campaign.test.js tests/phase10-cinematics.test.js` | **PASS — 15/15** |
+| `node --test tests/*.test.js` | **PASS — 123/123, 0 failed, 0 skipped**. |
+| `npm run check` | **PASS — 52 required files, 69 JavaScript syntax checks, all relative imports resolved, 33 asset manifest records**. |
+| `git diff --check` | **PASS** after the final documentation whitespace correction. |
+
+### Runtime status and known limitations
+
+Vite/Three.js are unavailable in this container: prior network diagnosis confirmed DNS `EAI_AGAIN` for `registry.npmjs.org`, refused outbound connections and no usable proxy. `node_modules` and a lockfile are absent. Vite development server, browser/WebGL and production build have not been verified. Cutscene camera framing, environment streaming during camera rails, actual auto/driver staging, subtitles, skip/replay, NPC timing, player/monster cinematics, sunrise transitions, the full campaign, and browser save/load remain unverified.
+
+The opening and other cinematics use procedural scene props and generic prototype character geometry. The selected-character rig has no authored facial animation/morph-target performance. Dialogue has authored Hindi and English subtitles but no recorded/synchronized spoken dialogue. Background music is limited to the existing procedural soundscape; no original licensed music files were supplied. Credits are a minimal end-card, not a long production roll. The approximate 60-minute campaign duration has not been playtested or measured; no artificial timer was added. Child cricket gameplay/animations and moving civilian traffic are not newly implemented in this phase. The final explanation of the 46/47-night phenomenon remains a deliberate narrative TBD so the implementation does not invent canon.
+
+**Acceptance decision: Phase 10 is source-implemented, not runtime-accepted.** Phase 10 targeted tests pass 15/15; the full Node suite passes 123/123; `npm run check` passes with 52 required files, 69 JavaScript syntax checks, all relative imports resolved and 33 manifest records; `git diff --check` passes. `npm run build` was attempted and failed with exit 127 (`sh: 1: vite: not found`). Do not interpret headless tests as proof of the one-hour browser campaign. Phases 11–13 have not started.

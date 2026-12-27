@@ -64,7 +64,7 @@ The following is the required story-bible structure. Empty fields are intentiona
 | Folklore, oral histories and supernatural rules | TBD; cite research and cultural reviewers |
 | Character relationships and secrets | TBD |
 | Major reveals and reversals | TBD |
-| Ending(s), post-credit content and replay state | TBD |
+| Ending(s), post-credit content and replay state | The owner-directed main campaign closes at the bus stop with the photograph message ‘I came back to close it. If you are reading this, I failed.’ and destination board ‘YOUR HOME’. Optional/alternate endings remain Phase 11 scope; the final supernatural explanation remains TBD. |
 
 ### 2.2 Narrative structure contract
 
@@ -439,11 +439,15 @@ Implement one original Devgaon supernatural entity with a distinctive prototype 
 
 **Phase 9 implementation limitations:** current creature mesh is a procedural hierarchical rig with prototype PBR material parameters, not final sculpted geometry, authored texture maps, skin weights, IK or motion capture. Audio is procedural Web Audio synthesis, not production recordings/voice acting. The local A* planner operates against registered static collision boxes; dynamic actor avoidance and a full navmesh are not present. Runtime/browser/GPU/audio verification and a production build remain required; source tests alone do not satisfy final runtime acceptance.
 
-### Phases 10–13 — TBD
+### Phase 10 — Main story and cinematic experience (owner-directed scope, 2026-12-27)
 
-No owner-authored scope for Phases 10, 11, 12 or 13 is present in the current project specification or supplied materials. Do not infer or invent their content. Each phase must be defined and approved by the project owner before implementation. Final integration and release acceptance are deferred until those specifications exist and all phase gates are complete.
+Build one connected eight-mission Devgaon campaign: Return to Devgaon; The Quiet Village; After Sunset; The First Disappearance; The Forgotten Path; Beneath the Temple; The Truth of 46 Nights; The 47th Night. The campaign begins with an in-engine 90–120 second opening (currently authored as 110 seconds with the selected-character beat), character-specific dialogue for the exact eight roster slots, bilingual authored captions, the GHAR MAT AANA warning, village/NPC/forest/temple evidence progression, first supernatural/monster reveals, Meera and temple cinematics, a playable final Rain-Bound pursuit and bus-stop ending. Reuse Phase 7–9 NPC, world, notebook, quest, weather, monster, save and audio systems. The final origin of the rain remains unresolved; do not invent it. Source implementation is recorded in `PHASE10_MAIN_STORY_REPORT.md`; browser/runtime acceptance remains pending.
 
-The phase ordering above follows the owner-supplied Phase 0–8 work. Any later owner-provided full phase brief supersedes provisional sequencing.
+### Phases 11–13 — TBD
+
+No owner-authored scope for Phases 11, 12 or 13 is present in the current project specification or supplied materials. Do not infer or invent their content. Each phase must be defined and approved by the project owner before implementation. Final integration and release acceptance are deferred until those specifications exist and all phase gates are complete.
+
+The phase ordering above follows the owner-supplied Phase 0–10 work. Any later owner-provided full phase brief supersedes provisional sequencing.
 
 ---
 

@@ -1,6 +1,6 @@
 # Asset Manifest
 
-**Version:** 0.3.0 · **Updated:** 2026-12-27
+**Version:** 0.4.0 · **Updated:** 2026-12-27
 
 The machine-readable manifest is `src/assets/asset-manifest.json`. It includes the procedural render/material prototype, Devgaon world/chapter, temporary player and NPC stand-ins, the Phase 9 Rain-Bound creature rig, AI/horror systems, interaction props and generated ambience. These remain prototype assets, not approved production content.
 
@@ -112,3 +112,15 @@ All Phase 8 entries are original code and text. No third-party photographs, docu
 | `AUDIO-RAIN-BOUND-CUES` | `src/audio/VillageSoundscape.js` | Spatial audio prototype | Prototype | Web Audio oscillator/filter cues and HRTF panner positions for breathing/growls/detection/chase/attack/steps; no recorded production foley or voice performances, playback unverified. |
 
 Phase 9 adds no external models, sound recordings, textures or photographs. Existing PBR/lighting/weather systems are reused. The creature currently uses scalar PBR material parameters, not authored albedo/normal/roughness/metal/AO/displacement maps. True global illumination, volumetric light shafts, SSR, motion matching and IK are not claimed as Phase 9 deliverables. Browser/WebGL/GPU/audio performance and production-build verification remain outstanding.
+
+
+## Phase 10 — Main story and cinematic experience
+
+| Asset ID | Source | Type | Status | Notes |
+|---|---|---|---|---|
+| `SYS-PHASE10-MAIN-CAMPAIGN` | `src/story/MainCampaignDirector.js`, `src/app/GameApplication.js` | Story/quest system | Prototype | Eight owner-directed missions, event-driven objectives, per-character save state and gated NPC dialogue; browser campaign progression not tested. |
+| `SYS-PHASE10-IN-ENGINE-CINEMATICS` | `src/story/CinematicDirector.js`, `src/story/CinematicSequences.js` | Cinematic system | Prototype | Seven camera-rail sequences with timed bilingual captions; 110-second opening including selected-character beat; rendered camera framing/skip/replay not tested. |
+| `ENV-PHASE10-ARRIVAL-SETPIECE` | `src/world/VillageSliceWorld.js` | Environment set-piece | Prototype | Procedural auto-rickshaw, generic driver, warning note and silhouettes; not final art or animated human performance. |
+| `ENV-PHASE10-TEMPLE-STORY-EVIDENCE` | `src/world/DevgaonWorldExpansion.js` | Environment/evidence | Prototype | Forest marker, temple inscription, 46-entry register and unfinished 47th message; visuals and player traversal not tested. |
+
+All Phase 10 entries are original project source and authored text. No stock footage, third-party music or voice recordings were added. No actual creator likeness or voice is used. Existing rendering/weather/audio systems are reused; no new claim of full real-time GI, true volumetric lighting, SSR or motion blur is made. The machine-readable manifest contains corresponding prototype records. Browser verification and production assets remain outstanding.
