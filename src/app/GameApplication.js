@@ -14,6 +14,9 @@ import { validateAssetCatalog } from '../assets/assetCatalog.js';
 import { AudioManager } from '../audio/AudioManager.js';
 import { TestWorld } from '../world/TestWorld.js';
 import { CollisionWorld } from '../world/CollisionWorld.js';
+import { PlayerController } from '../player/PlayerController.js';
+import { CharacterModelLoader } from '../characters/CharacterModelLoader.js';
+import { InteractionSystem } from '../interactions/InteractionSystem.js';
 import { HUDController } from '../ui/HUDController.js';
 
 export class GameApplication {
@@ -21,35 +24,37 @@ export class GameApplication {
     this.canvas = canvas; this.uiRoot = uiRoot; this.logger = logger;
     this.events = new EventBus(); this.state = new GameState(this.events); this.sceneFlow = new SceneFlow(this.events);
     this.settings = new SettingsManager(); this.diagnostics = new Diagnostics();
-    this.input = new InputRouter(window); this.assets = new AssetManager({ logger }); this.audio = new AudioManager(this.settings, logger);
+    this.input = new InputRouter(window); this.assets = new AssetManager({ logger }); this.characterLoader = new CharacterModelLoader({ assetManager: this.assets, logger }); this.audio = new AudioManager(this.settings, logger);
     this.renderer = null; this.scene = null; this.camera = null; this.cameraDirector = null; this.world = null; this.lighting = null; this.hud = null; this.loop = null;
+    this.playerController = null; this.interactions = null; this.collisionWorld = null;
+    this.interactionRaycaster = new THREE.Raycaster(); this.interactionRayDirection = new THREE.Vector3(); this.interactionTargetPoint = new THREE.Vector3();
     this.disposed = false; this.paused = false; this._resize = this.resize.bind(this); this._keyDown = this.handleKeyDown.bind(this);
     this._runtimeError = (event) => { this.state.set('error', { message: event.detail?.message }); this.logger.error('runtime', event.detail); };
   }
 
   async start() {
-    this.state.set('loading');
-    this.logger.info('bootstrap', 'Starting THE LAST MONSOON development runtime.');
+    this.state.set('loading'); this.logger.info('bootstrap', 'Starting THE LAST MONSOON runtime.');
     this.renderer = createRenderer(this.canvas);
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0b1119);
-    this.scene.fog = new THREE.FogExp2(0x111923, 0.012);
+    this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1119); this.scene.fog = new THREE.FogExp2(0x111923, 0.012);
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 260);
-    this.camera.position.set(6, 4, 8);
     this.lighting = createLightingRig(this.scene);
-    this.world = await new TestWorld(this.scene, this.logger).build();
-    this.collisionWorld = new CollisionWorld({ bounds: 80, radius: 0.42 });
+    this.interactions = new InteractionSystem({ defaultRange: 3.25, minFacingDot: 0.28, logger: this.logger });
+    this.collisionWorld = new CollisionWorld({ bounds: 80, radius: 0.38, height: 1.9 });
+    this.world = await new TestWorld(this.scene, this.logger, this.interactions, this.collisionWorld).build();
     for (const collider of this.world.colliders) this.collisionWorld.addBox(collider);
+    this.playerController = new PlayerController({
+      player: this.world.player, collisionWorld: this.collisionWorld,
+      sampleGroundHeight: (x, z) => this.world.sampleGroundHeight(x, z),
+      animator: this.world.characterAnimator, logger: this.logger,
+    });
     this.cameraDirector = new CameraDirector(this.camera, this.settings);
-    this.cameraDirector.update(this.world.player.position, this.input, 0.016, this.world.cameraBlockers);
+    this.cameraDirector.update(this.world.player.position, this.input, 0.016, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
     this.debugVisible = Boolean(this.settings.get('showDebug'));
     this.hud = new HUDController(this.uiRoot, {
       audioManager: this.audio, settings: this.settings,
       onReset: () => this.resetPlayer(), onToggleDebug: () => this.toggleDebug(), onPause: (force) => this.togglePause(force),
     });
-    this.resize();
-    window.addEventListener('resize', this._resize);
-    window.addEventListener('keydown', this._keyDown);
+    this.resize(); window.addEventListener('resize', this._resize); window.addEventListener('keydown', this._keyDown);
     window.addEventListener('tlm:runtime-error', this._runtimeError);
     this.canvas.addEventListener('click', this.capturePointer = () => {
       if (!this.paused && document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
@@ -57,41 +62,67 @@ export class GameApplication {
     document.addEventListener('pointerlockchange', this.pointerLockChange = () => this.logger.info('input', document.pointerLockElement === this.canvas ? 'Pointer captured.' : 'Pointer released.'));
     const manifest = validateAssetCatalog();
     if (!manifest.valid) throw new Error(`Asset catalog invalid: ${manifest.errors.join('; ')}`);
-    this.sceneFlow.transition('test-world');
-    this.state.set('playing');
-    this.loop = new RenderLoop({ fixedUpdate: (stepDelta) => this.fixedUpdate(stepDelta), update: (timing) => this.update(timing), render: () => this.renderer.render(this.scene, this.camera), diagnostics: this.diagnostics, logger: this.logger });
+    this.sceneFlow.transition('test-world'); this.state.set('playing');
+    this.loop = new RenderLoop({
+      fixedUpdate: (stepDelta) => this.fixedUpdate(stepDelta),
+      update: (timing) => this.update(timing),
+      render: () => this.renderer.render(this.scene, this.camera),
+      diagnostics: this.diagnostics, logger: this.logger,
+    });
     this.loop.start();
-    this.logger.info('bootstrap', 'Runtime started.', { assetCatalogEntries: manifest.count, renderer: this.renderer.capabilities.isWebGL2 ? 'WebGL2' : 'unknown' });
+    this.logger.info('bootstrap', 'Runtime started.', { assetCatalogEntries: manifest.count, renderer: this.renderer.capabilities.isWebGL2 ? 'WebGL2' : 'unknown', interactables: this.interactions.diagnostics().registered });
     this.hud.toggleDebug(this.settings.get('showDebug'));
     return this;
   }
 
   fixedUpdate(stepDelta) {
-    if (!this.paused && this.state.is('playing')) this.updatePlayer(stepDelta);
+    if (this.paused || !this.state.is('playing')) return;
+    this.playerController.update(stepDelta, this.input, this.cameraDirector.yaw);
+    if (this.input.consumePressed('KeyE')) {
+      const result = this.interactions.interact();
+      if (result.ok) this.hud.showMessage(typeof result.result === 'string' ? result.result : `${result.target.label} interacted.`);
+      else if (result.reason === 'no-target') this.hud.showMessage('Nothing close enough to interact with.');
+    }
   }
 
   update({ delta }) {
-    this.cameraDirector.update(this.world.player.position, this.input, delta, this.world.cameraBlockers);
+    this.cameraDirector.update(this.world.player.position, this.input, delta, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
     if (!this.paused) this.world.update(delta);
+    const focused = this.interactions.update(this.world.player.position, this.cameraDirector.getViewDirection(), (item, point) => {
+      if (!item.object?.getWorldPosition) return true;
+      item.object.getWorldPosition(this.interactionTargetPoint);
+      this.interactionRayDirection.copy(this.interactionTargetPoint).sub(this.camera.position);
+      const distance = this.interactionRayDirection.length();
+      if (distance < 0.25) return true;
+      this.interactionRaycaster.set(this.camera.position, this.interactionRayDirection.normalize());
+      this.interactionRaycaster.near = 0.05; this.interactionRaycaster.far = Math.max(0.05, distance - 0.2);
+      const blockers = this.interactionRaycaster.intersectObjects(this.world.cameraBlockers, false);
+      return !blockers.some((hit) => !isDescendantOf(hit.object, item.object));
+    });
+    this.hud.setInteractionPrompt(focused);
     if (this.debugVisible) {
       const snapshot = this.diagnostics.snapshot(this.renderer, this.world.stats);
-      const entries = this.logger.snapshot(); this.hud.updateDiagnostics(snapshot, this.assets.diagnostics(), entries.at(-1));
+      const entries = this.logger.snapshot();
+      this.hud.updateDiagnostics(snapshot, this.assets.diagnostics(), entries.at(-1), this.playerController.snapshot(), this.interactions.diagnostics());
     }
   }
 
-  updatePlayer(delta) {
-    const axes = this.input.movement;
-    const movement = this.cameraDirector.getRightXZ().multiplyScalar(axes.x)
-      .add(this.cameraDirector.getForwardXZ().multiplyScalar(-axes.z));
-    if (movement.lengthSq() > 1) movement.normalize();
-    if (movement.lengthSq() > 0.0001) {
-      const sprint = this.input.isDown('ShiftLeft', 'ShiftRight');
-      const distance = (sprint ? 6.5 : 3.7) * Math.min(delta, 0.05);
-      const moved = this.collisionWorld.move(this.world.player.position, movement.x * distance, movement.z * distance);
-      this.world.player.position.x = moved.x;
-      this.world.player.position.z = moved.z;
-      this.world.player.rotation.y = Math.atan2(movement.x, movement.z);
-    }
+  async loadPlayableCharacter(slotId, url) {
+    if (!this.world || !this.playerController) throw new Error('Game runtime must be started before loading a playable character.');
+    const loaded = await this.characterLoader.load(slotId, url);
+    const previous = this.world.player;
+    loaded.root.position.copy(previous.position);
+    loaded.root.rotation.y = previous.rotation.y;
+    this.world.group.add(loaded.root);
+    this.world.group.remove(previous);
+    if (previous === this.world.placeholderPlayer) previous.traverse?.((object) => { object.geometry?.dispose?.(); if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose()); else object.material?.dispose?.(); });
+    this.world.player = loaded.root;
+    this.playerController.player = loaded.root;
+    this.playerController.animator = { update: (state, _speed, delta) => loaded.update(delta, state) };
+    this.activeCharacterModel?.dispose?.();
+    this.activeCharacterModel = loaded;
+    this.logger.info('characters', `Active playable character changed to ${slotId}.`);
+    return loaded;
   }
 
   resize() {
@@ -99,40 +130,39 @@ export class GameApplication {
     const width = Math.max(1, window.innerWidth); const height = Math.max(1, window.innerHeight);
     this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false);
   }
-
   handleKeyDown(event) {
     if (event.code === 'F3') { event.preventDefault(); this.toggleDebug(); }
     if (event.code === 'Escape') this.togglePause();
-    if (event.code === 'KeyR' && !this.paused) this.resetPlayer();
+    if (event.code === 'KeyR' && !this.paused && !event.repeat) this.resetPlayer();
   }
-
   toggleDebug(force) {
     this.debugVisible = force === undefined ? !this.debugVisible : Boolean(force);
-    this.hud?.toggleDebug(this.debugVisible);
-    this.settings.set('showDebug', this.debugVisible);
+    this.hud?.toggleDebug(this.debugVisible); this.settings.set('showDebug', this.debugVisible);
   }
-
   togglePause(force) {
-    const paused = force === undefined ? !this.paused : Boolean(force);
-    this.paused = paused;
-    if (paused) { this.state.set('paused'); if (this.sceneFlow.current === 'test-world') this.sceneFlow.transition('paused'); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
-    else { this.state.set('playing'); if (this.sceneFlow.current === 'paused') this.sceneFlow.transition('test-world'); }
-    this.hud?.setPaused(paused);
-    this.logger.info('state', paused ? 'Game paused.' : 'Game resumed.');
+    const paused = force === undefined ? !this.paused : Boolean(force); this.paused = paused;
+    if (paused) {
+      this.state.set('paused'); if (this.sceneFlow.current === 'test-world') this.sceneFlow.transition('paused');
+      if (document.pointerLockElement === this.canvas) document.exitPointerLock(); this.input.clear();
+    } else { this.state.set('playing'); if (this.sceneFlow.current === 'paused') this.sceneFlow.transition('test-world'); }
+    this.hud?.setPaused(paused); this.logger.info('state', paused ? 'Game paused.' : 'Game resumed.');
   }
-
   resetPlayer() {
-    if (!this.world?.player) return;
-    this.world.player.position.set(0, 0, 2); this.world.player.rotation.set(0, 0, 0);
-    this.cameraDirector.yaw = Math.PI * 0.18; this.cameraDirector.pitch = -0.12;
-    this.logger.info('gameplay', 'Player placeholder position reset.');
+    if (!this.playerController) return;
+    this.playerController.reset(); this.cameraDirector.yaw = Math.PI * 0.18; this.cameraDirector.pitch = 0.16;
+    this.logger.info('gameplay', 'Player position and movement state reset.');
   }
-
   async dispose() {
     if (this.disposed) return; this.disposed = true;
-    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.world?.dispose(); this.assets.clear(); this.hud?.dispose();
+    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.activeCharacterModel?.dispose?.(); this.world?.dispose(); this.assets.clear(); this.hud?.dispose();
     window.removeEventListener('resize', this._resize); window.removeEventListener('keydown', this._keyDown); window.removeEventListener('tlm:runtime-error', this._runtimeError);
     this.canvas.removeEventListener('click', this.capturePointer); document.removeEventListener('pointerlockchange', this.pointerLockChange);
     this.renderer?.dispose(); this.state.set('shutdown'); this.events.clear();
   }
+}
+
+function isDescendantOf(object, ancestor) {
+  let current = object;
+  while (current) { if (current === ancestor) return true; current = current.parent; }
+  return false;
 }

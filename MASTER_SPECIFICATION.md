@@ -402,9 +402,18 @@ Architecture proposal, environment/tool inspection, asset/licensing and performa
 
 Required outcomes: initialized repository; Vite project; Three.js renderer and scene; camera and render loop; procedural test world with terrain/objects/lighting; functional third-person movement and camera; basic collision; asset loading infrastructure; game state/scene flow/input/audio/UI/debug/settings modules; diagnostics/error logging; unit/source checks and production build evidence.
 
-### Phase 2 — Core production systems
+### Phase 2 — Third-person player controller and interaction foundation
 
-Physics integration (Rapier), navmesh/pathfinding (Recast/Detour), production player motor/animation, world chunking, interaction system, NPC framework, production asset workflows and first canon-backed level systems.
+Owner-confirmed Phase 2 scope (2026-12-27):
+
+- Third-person player locomotion: walking, running, sprinting, crouching, jumping, smoothed acceleration/deceleration, natural turning, grounded state, terrain-aware movement and explicit animation-state transitions.
+- Third-person orbit/follow camera: mouse rotation, interpolation, collision avoidance, configurable sensitivity, pitch limits and adjustable distance.
+- Reusable interaction registry and contextual HUD prompts for doors, pickups, containers, inspectable objects, environmental objects and NPC interaction points. Interaction requires proximity, facing and line-of-sight through known static blockers.
+- Static collision/grounding sufficient for the greybox: prevent walking through walls, terrain fall-through and camera obstruction; preserve sliding and crouch clearance.
+- Temporary animated player model and a loader/animation adapter for all eight roster slots. Creator models require approved identities, assets and rights; “Mytho” remains the only known short label.
+- Automated movement, collision, camera-math, interaction and roster tests plus a browser-based acceptance pass.
+
+The implementation may use a custom kinematic capsule-like controller for the static greybox. Rapier 3D remains an option for later dynamic rigid-body requirements; it is not a claim of current integration. Recast/Detour navigation and world streaming are separate technical work and are not silently substituted for the owner's Phase 2 scope.
 
 ### Phase 3 — Supernatural and narrative systems
 
@@ -434,7 +443,8 @@ The above phase sequencing is provisional until compared with the owner's full p
 | D-006 | Eight creator slots; preserve “Mytho” spelling | Confirmed | Available project context |
 | D-007 | Story, actual roster, setting, monster lore and chapter list are TBD | Confirmed gap | No canonical source supplied |
 | D-008 | Phase 1 uses a non-canonical procedural greybox | Provisional | Allows renderer, movement, camera and collision implementation without fabricating level canon |
-| D-009 | Phase 1 collision uses a small AABB facade; Rapier later | Provisional | Keeps Phase 1 runnable with a small dependency surface |
+| D-009 | Use a custom kinematic capsule-like controller with 3D AABB static collision for the current greybox; evaluate Rapier for dynamic rigid-body requirements | Provisional | Delivers the owner-defined controller/collision scope without another package dependency; not a production rigid-body solver |
+| D-010 | Owner-defined Phase 2 is the third-person player/camera/interaction foundation | Confirmed | User Phase 2 brief dated 2026-12-27 supersedes the earlier generic phase label |
 
 Change requests must identify the source/owner, requirement ID, affected modules/assets/tests, migration impact and approval status. Canonical story facts cannot be silently overwritten by implementation convenience.
 

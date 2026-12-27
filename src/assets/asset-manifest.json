@@ -12,20 +12,33 @@
       "rightsScope": "Project code only; not third-party content",
       "status": "prototype",
       "dependencies": [],
-      "verification": "Source generated; browser visual verification pending"
+      "verification": "Procedural world source and ground sampler implemented; browser visual verification pending"
     },
     {
-      "assetId": "CHAR-PLAYER-PROXY",
-      "displayName": "Generic player capsule proxy",
+      "assetId": "CHAR-TEMP-PLAYER-RIG",
+      "displayName": "Temporary procedural third-person character rig",
       "assetType": "character",
+      "sourceFile": "src/characters/ProceduralCharacter.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Generic non-canonical placeholder model only; not a creator likeness",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Procedural limb rig and locomotion state animation implemented; browser visual verification pending"
+    },
+    {
+      "assetId": "ENV-TEST-INTERACTION-PROPS",
+      "displayName": "Non-canonical interaction test props",
+      "assetType": "prop-set",
       "sourceFile": "src/world/TestWorld.js",
       "runtimeFile": null,
       "licenseId": "ORIGINAL-CODE",
       "rightsHolder": "Project source",
-      "rightsScope": "Non-canonical greybox proxy only",
-      "status": "placeholder",
+      "rightsScope": "Technical placeholder props only",
+      "status": "prototype",
       "dependencies": [],
-      "verification": "Source generated; browser visual verification pending"
+      "verification": "Door, pickup, container, inspectable marker, lantern and NPC point are registered in source; browser interaction verification pending"
     }
   ]
 }

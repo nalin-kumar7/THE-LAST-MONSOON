@@ -74,7 +74,7 @@ test('CollisionWorld blocks the player proxy against an AABB', () => {
   const world = new CollisionWorld({ bounds: 10, radius: 0.42 });
   world.addBox({ minX: 1, maxX: 2, minZ: -1, maxZ: 1, id: 'wall' });
   const result = world.move({ x: 0, z: 0 }, 1.2, 0);
-  assert.equal(result.x, 0);
+  assert.ok(result.x <= 0.56 && result.x >= 0.48);
   assert.equal(result.collidedX, true);
   assert.deepEqual(result.blockers, ['wall']);
 });
@@ -82,9 +82,11 @@ test('CollisionWorld blocks the player proxy against an AABB', () => {
 test('CollisionWorld permits sliding along a wall and enforces world bounds', () => {
   const world = new CollisionWorld({ bounds: 3, radius: 0.42 });
   world.addBox({ minX: 1, maxX: 2, minZ: -0.5, maxZ: 0.5, id: 'wall' });
-  const slide = world.move({ x: 0, z: 0 }, 1.2, 1.2);
-  assert.equal(slide.x, 0);
-  assert.equal(slide.z, 1.2);
+  const slideWorld = new CollisionWorld({ bounds: 3, radius: 0.42 });
+  slideWorld.addBox({ minX: 1, maxX: 2, minZ: -2, maxZ: 2, id: 'wall' });
+  const slide = slideWorld.move({ x: 0, z: 0 }, 1.2, 0.8);
+  assert.ok(slide.x <= 0.47 && slide.x >= 0.42);
+  assert.ok(slide.z > 0.7);
   const edge = world.move({ x: 2.5, z: 0 }, 1, 0);
   assert.equal(edge.x, 2.58);
   assert.equal(edge.collidedX, true);

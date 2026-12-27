@@ -7,7 +7,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const required = [
   'package.json', 'index.html', 'vite.config.js', 'MASTER_SPECIFICATION.md', 'DEVELOPMENT_STATUS.md',
   'src/main.js', 'src/app/GameApplication.js', 'src/core/GameClock.js', 'src/rendering/RendererFactory.js',
-  'src/rendering/CameraDirector.js', 'src/assets/AssetManager.js', 'src/world/TestWorld.js',
+  'src/rendering/CameraDirector.js', 'src/rendering/CameraOrbitModel.js', 'src/assets/AssetManager.js', 'src/world/TestWorld.js',
+  'src/player/PlayerController.js', 'src/interactions/InteractionSystem.js', 'src/characters/ProceduralCharacter.js', 'src/characters/CharacterRoster.js', 'src/characters/CharacterModelLoader.js',
 ];
 const missing = [];
 for (const file of required) {
@@ -29,13 +30,25 @@ async function walk(directory) {
   }
   return files;
 }
-const jsFiles = [...await walk(path.join(root, 'src')), ...await walk(path.join(root, 'scripts')), path.join(root, 'vite.config.js')];
+const jsFiles = [...await walk(path.join(root, 'src')), ...await walk(path.join(root, 'scripts')), ...await walk(path.join(root, 'tests')), path.join(root, 'vite.config.js')];
 for (const file of jsFiles) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) throw new Error(`Syntax check failed for ${path.relative(root, file)}\n${result.stderr || result.stdout}`);
 }
+const missingImports = [];
+for (const file of jsFiles) {
+  const source = await readFile(file, 'utf8');
+  const patterns = [/\bfrom\s*['\"](\.[^'\"]+)['\"]/g, /\bimport\s*['\"](\.[^'\"]+)['\"]/g];
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) {
+      const target = path.resolve(path.dirname(file), match[1]);
+      try { await stat(target); } catch { missingImports.push(`${path.relative(root, file)} -> ${match[1]}`); }
+    }
+  }
+}
+if (missingImports.length) throw new Error(`Missing relative imports: ${missingImports.join(', ')}`);
 const manifest = JSON.parse(await readFile(path.join(root, 'src/assets/asset-manifest.json'), 'utf8'));
 if (!Array.isArray(manifest.assets) || manifest.version !== 1) throw new Error('Asset manifest schema invalid.');
 const ids = manifest.assets.map((asset) => asset.assetId);
 if (new Set(ids).size !== ids.length) throw new Error('Asset manifest contains duplicate asset IDs.');
-console.log(`Project check passed: ${required.length} required files, ${jsFiles.length} JavaScript syntax checks, ${manifest.assets.length} asset manifest records.`);
+console.log(`Project check passed: ${required.length} required files, ${jsFiles.length} JavaScript syntax checks, all relative imports resolved, ${manifest.assets.length} asset manifest records.`);
