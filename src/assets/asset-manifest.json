@@ -102,18 +102,18 @@
     },
     {
       "assetId": "CHAR-DEVGAON-NPC-STANDINS",
-      "displayName": "Kamala, Raghu and Shankar temporary procedural NPC stand-ins",
+      "displayName": "Eleven named Devgaon residents plus four ordinary villager prototypes",
       "assetType": "character-set",
-      "sourceFile": "src/world/VillageSliceWorld.js",
+      "sourceFile": "src/world/VillagePopulation.js",
       "runtimeFile": null,
       "licenseId": "ORIGINAL-CODE",
       "rightsHolder": "Project source",
-      "rightsScope": "Generic temporary procedural characters; not based on real people",
+      "rightsScope": "Original generic procedural prototype residents; not based on real people or creator likenesses",
       "status": "prototype",
       "dependencies": [
         "three@0.180.0"
       ],
-      "verification": "Three registered NPC interaction/dialogue handlers and simple phase routines are implemented in source; in-browser interaction and animation not tested"
+      "verification": "Fifteen resident profiles, bilingual authored dialogue, routines, knowledge, trust, suspicion, bounded interaction memory and rupee trading covered by headless tests; browser visual and live interaction verification pending"
     },
     {
       "assetId": "CHAR-DEVGAON-MONSTER-PLACEHOLDER",
@@ -269,6 +269,21 @@
       "status": "prototype",
       "dependencies": [],
       "verification": "Audio zone routing implemented in source; browser autoplay unlock, actual playback and spatial transitions not tested"
+    },
+    {
+      "assetId": "SYS-DEVGAON-LIVING-POPULATION",
+      "displayName": "Devgaon living village population, authored bilingual dialogue and local economy",
+      "assetType": "npc-simulation",
+      "sourceFile": "src/world/VillagePopulation.js",
+      "runtimeFile": "src/world/VillageSliceWorld.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original fictional NPC profiles, dialogue and prototype visuals; no real-person likenesses or third-party voice assets",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Eleven named residents and four ordinary villagers; English/Hindi authored dialogue, schedules, knowledge, relationships, trust/suspicion, interaction memory and stock/rupee transactions pass Node unit tests; browser and human playtest pending"
     }
   ]
 }

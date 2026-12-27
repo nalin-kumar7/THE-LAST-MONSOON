@@ -11,7 +11,8 @@ The project is one continuous repository; phases are delivery gates, not separat
 | 4 | First genuinely playable Indian village slice | 15–20 minute chapter with village, NPC/shop dialogue, day/sunset/storm/night, monster, hiding, evidence and cliffhanger; complete browser playthrough | **Partially complete** — Devgaon source integrated and 41/41 headless tests pass; dependency install/dev server/build/browser playthrough are blocked or not tested. |
 | 5 | Eight-character survivor selection and gameplay identity | Exact eight-name roster, cinematic selection UI, distinct prototype models, balanced abilities, selected-character runtime integration and separate progression save slots | **Partially implemented** — source and headless checks pass; browser/runtime acceptance and approved creator likeness assets remain open. |
 | 6 | Expanded interconnected Devgaon world | 2.5 km × 2.5 km map, exactly ten connected regions, roads/trails, streamed terrain, regional content, interiors, world atlas, spatial partitioning, LOD and occlusion culling | **Partially implemented** — source/data/routes/atlas and headless map tests added; browser traversal/build/performance acceptance open. |
-| 7 | Optimization, accessibility, QA and release | Target hardware benchmarks, full regression playthrough, Windows packaging, rights audit and release QA | Not started. |
+| 7 | Living village population | Eleven named residents plus ordinary villagers, routines, navigation, bilingual authored dialogue, trust/knowledge/memory, character reactions and local economy | **Source implemented / partially complete** — 72 headless tests pass; browser/runtime acceptance pending. |
+| 8 | Optimization, accessibility, QA and release | Target hardware benchmarks, full regression playthrough, Windows packaging, rights audit and release QA | Not started. |
 
 ## Phase 6 expanded world plan
 
@@ -20,3 +21,8 @@ The current Phase 6 source extends the existing Devgaon starting village into th
 ## Phase 4 slice plan
 
 The first chapter is deliberately bounded to Devgaon: a south bus stop, single laterite road, five houses, tea and samosa stalls, a banyan and sealed well. Use procedural geometry and temporary stand-ins until art/character/audio assets are supplied. Do not expand the open world during this gate. See `PHASE4_VILLAGE_SLICE_REPORT.md` for requirement-by-requirement evidence and external validation instructions.
+
+
+## Phase 7 living population implementation
+
+`src/world/VillagePopulation.js` is the data-driven population source of truth. `VillageSliceWorld` creates the procedural resident stand-ins and registers interactions; `GameApplication` supplies the selected survivor and language controls; `HUDController` displays currency. All dialogue is authored and bilingual, with no online AI dependency. Shop stock, rupees and inventory are session-local prototypes. See `PHASE7_POPULATION_REPORT.md` for verification and remaining acceptance gates.

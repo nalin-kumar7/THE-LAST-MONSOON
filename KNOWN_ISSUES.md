@@ -81,3 +81,14 @@ Updated: 2026-12-27
 9. **Chapter systems remain local:** the Phase 4 monster and three NPCs have not received world-scale navmesh, schedules or spatial story triggers. The chapter rain/puddle detail set is still centred on the original village while rain particles re-anchor to the player.
 10. **Audio is synthesized:** region changes cross-fade generated noise/oscillator layers; this is not spatialized 3D positional audio or an authored field-recording mix.
 11. **World edge presentation:** collision bounds clamp player coordinates at ±1,250 m, but edge cliffs/fences/fog gates and seamless exterior transition are not authored.
+
+
+## Phase 7 living population issues and acceptance gates (2026-12-27)
+
+1. **Runtime acceptance pending:** Vite dependencies are not installed; browser-based NPC interaction, HUD currency updates, pointer interaction and 3D visual review have not been executed.
+2. **Prototype visuals:** all 15 residents use generic original procedural capsule/sphere bodies with distinct colour/accessory cues. They are not final realistic character models, facial rigs, lip-sync or motion-captured animations.
+3. **Navigation scope:** resident routines move between authored home/work points. Long transitions use the Devgaon region road/trail graph, but there is no navmesh, local obstacle avoidance, crowd simulation, collision response or dynamic traffic avoidance.
+4. **Schedule abstraction:** routines are phase-based (day/sunset/storm/night), not a fully continuous 24-hour calendar with per-minute events.
+5. **Economy persistence:** rupees, stock and inventory are held in the population manager for the current runtime session. They are not yet serialized into the character save slots or migrated across reloads.
+6. **Dialogue scope:** all dialogue is authored English/Hindi and deterministic. Optional AI free-text dialogue is not connected; this avoids hallucinated knowledge and provides an offline-first implementation.
+7. **Story canon:** Meera's deeper story revelations and some gossip are provisional authored content pending the full narrative specification.

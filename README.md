@@ -99,3 +99,15 @@ Phase 3 adds the procedural PBR/material factory, terrain blend and wet shaders,
 The existing playable village is now the starting region of a 2.5 km × 2.5 km world prototype with exactly ten connected regions: village centre, residential outskirts, rice fields, forbidden forest, ancient temple, riverside/cremation ground, ancestral mansion, underground temple network, hills and flooded settlement. The map includes regional procedural buildings/interiors, crops, tree species, grass and bushes, wildlife, static vehicle props, connected roads/trails, a river crossing, terrain tile streaming, spatial cells, vegetation LOD, coarse occlusion culling, region ambience and an in-game atlas. Press **M** while playing to open the world map.
 
 See `DEVGAON_WORLD_MAP.md` for region coordinates and routes, and `ASSET_MANIFEST.md` for source/rights/verification status. This is a dense procedural greybox, not final authored environment art. Vehicles are static, region props are generated at startup, and the route graph is not a navmesh. Browser traversal and performance profiling remain unverified because dependency installation is currently blocked by npm registry DNS.
+
+
+## Phase 7 — Living Devgaon population
+
+Devgaon now defines eleven named residents (Raghunath Kaka, Mohan, Ramesh, Bhola, Pappu, Sita, Shankar, Meera, Gopal Kaka, Kamla and Chhotu) plus four ordinary background villagers. Each profile has a role, appearance palette/accessory, personality, home/work points, day/sunset/night routine, knowledge, relationships, bilingual authored dialogue, trust/suspicion and bounded interaction memory.
+
+- Press **E** near a resident to talk. Dialogue topics progress through greetings, ordinary conversation, jokes, gossip, directions, investigation and story.
+- Press **L** to switch authored dialogue between English and Hindi.
+- Shopkeepers offer purchases on repeat interaction; purchases deduct rupees and add items to the player inventory. The HUD displays the current rupee balance.
+- NPC dialogue reacts to the selected survivor. Free-text generative dialogue is intentionally not enabled; authored dialogue is the reliable offline fallback.
+
+Phase 7 is source-implemented and headless-tested. Browser/runtime playtesting remains pending while Vite dependencies are unavailable.

@@ -2,7 +2,7 @@
 
 **Version:** 0.2.0 · **Updated:** 2026-12-27
 
-The machine-readable manifest is `src/assets/asset-manifest.json`. It includes the procedural render/material prototype and the Devgaon village slice, temporary player/NPC/monster stand-ins, interaction props and procedurally generated ambience. These are placeholders, not approved production assets.
+The machine-readable manifest is `src/assets/asset-manifest.json`. It includes the procedural render/material prototype and the Devgaon village slice, temporary player, fifteen NPC and monster stand-ins, interaction props and procedurally generated ambience. These are placeholders, not approved production assets.
 
 ## Playable character slots and rights ledger
 
@@ -21,7 +21,7 @@ The playable roster is exactly these eight owner-confirmed names and order. The 
 
 Obtain written rights covering likeness, name, voice/performance, branding and commercial distribution before using identifiable creator assets. Do not scrape photographs or clone faces/private voices.
 
-The Phase 4 slice adds three fictional village NPC stand-ins and one fictional monster placeholder; all are procedural source-generated geometry and are not final character assets. The runtime exposes `CharacterModelLoader` for any of the eight playable-character slots. It loads GLB scenes and animation clips, applies mesh shadow flags and maps common clip names to movement states. A generic procedural animated rig is used until the creator roster, licensed models and animation packages are approved. No creator is currently marked approved or integrated.
+The Phase 4 slice began with three fictional village NPC stand-ins and one fictional monster placeholder; Phase 7 expands this to fifteen resident stand-ins; all are procedural source-generated geometry and are not final character assets. The runtime exposes `CharacterModelLoader` for any of the eight playable-character slots. It loads GLB scenes and animation clips, applies mesh shadow flags and maps common clip names to movement states. A generic procedural animated rig is used until the creator roster, licensed models and animation packages are approved. No creator is currently marked approved or integrated.
 
 Obtain written rights covering likeness, name, voice/performance, branding and commercial distribution before using identifiable creator assets.
 
@@ -29,7 +29,7 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 
 | Category | Integrated production assets |
 |---|---:|
-| Characters | 0 production creator models; 8 temporary player prototypes, 3 NPC stand-ins and 1 monster placeholder |
+| Characters | 0 production creator models; 8 temporary player prototypes, 15 NPC stand-ins and 1 monster placeholder |
 | Environments | 0 production art environments; 1 procedural Devgaon vertical-slice blockout plus earlier test ground source |
 | Props | 0 production props; procedural village houses, stalls, interiors, well, street props and prior interaction test set |
 | Textures/material libraries | 0 supplied libraries |
@@ -49,7 +49,7 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 ## Phase 4 Devgaon slice inventory
 
 - `ENV-DEVGAON-VILLAGE-SLICE` — source-owned procedural geometry in `src/world/VillageSliceWorld.js`; five houses, road, two stalls, banyan/well, props and interiors. Prototype only; visual runtime verification pending.
-- `CHAR-DEVGAON-NPC-STANDINS` — procedural temporary Kamala, Raghu and Shankar meshes, no final likeness/assets.
+- `CHAR-DEVGAON-NPC-STANDINS` — fifteen original procedural resident stand-ins, no final likeness/assets.
 - `CHAR-DEVGAON-MONSTER-PLACEHOLDER` — procedural shrouded figure and emissive eyes; gameplay perception/pursuit logic is in `src/story/MonsterBrain.js`.
 - `AUDIO-DEVGAON-PROCEDURAL-SOUNDSCAPE` — generated Web Audio birds, insects, wind, rain, night drone and thunder in `src/audio/VillageSoundscape.js`; no external audio recordings.
 - `STORY-DEVGAON-CHAPTER` — provisional dialogue, objective, evidence flags, chapter pacing and ending in `src/story/VillageChapterDirector.js`.
@@ -77,3 +77,12 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 - `AUDIO-DEVGAON-SPATIAL-ZONES` — synthesized region-specific ambience gains in `src/audio/VillageSoundscape.js`, cross-faded on region changes.
 
 No third-party models, images, textures, sounds or maps were scraped or imported. The world is a source-generated blockout and all Phase 6 entries remain **prototype** pending in-browser traversal, visual review, performance profiling and replacement with final authored assets. See `DEVGAON_WORLD_MAP.md` for coordinates, regions and links.
+
+
+## Phase 7 — Living Devgaon population
+
+| Asset ID | Source | Type | Status | Notes |
+|---|---|---|---|---|
+| `SYS-DEVGAON-LIVING-POPULATION` | `src/world/VillagePopulation.js` | NPC simulation | Prototype | Eleven requested named residents plus four ordinary villagers; authored English/Hindi dialogue, daily routines, knowledge, relationships, trust/suspicion, interaction memory and local rupee trading. Visuals remain original generic procedural stand-ins. |
+
+All residents are fictional project characters. No real-person likenesses, scraped photographs, private voices or third-party recordings are used. Live browser interaction and animation verification remain pending.

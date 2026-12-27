@@ -514,3 +514,10 @@ Default pacing is 540 seconds to sunset when the three conversations are complet
 ### 18.4 Acceptance gates
 
 Source implementation and headless logic tests are not sufficient to accept this slice. Acceptance also requires an actual Vite launch, browser/WebGL play session, physical input, NPC/shop interactions, collision, day/sunset/storm/night transitions, monster sight/hearing/chase/hide/escape, evidence progression, ending and a timed 15–20 minute completion. Record real console errors and hardware performance. The first implementation status and unverified runtime limitations are in `DEVELOPMENT_STATUS.md` and `PHASE4_VILLAGE_SLICE_REPORT.md`.
+
+
+## Phase 7 — Living Devgaon population
+
+The village population consists of eleven named residents: Raghunath Kaka, Mohan, Ramesh, Bhola, Pappu, Sita, Shankar, Meera, Gopal Kaka, Kamla and Chhotu. Additional ordinary villagers may be added as background residents, but these named identities remain fixed. NPCs have individual appearance prototypes, personality, occupation, home/work locations, schedules, navigation targets, knowledge, relationship notes, bilingual authored dialogue, trust, suspicion and bounded interaction memory.
+
+The dialogue system supports greetings, ordinary conversation, jokes, gossip, directions, investigation and story topics in Hindi and English. Authored dialogue is the offline fallback and the only dialogue mode in this phase. Character-specific reactions are keyed to the canonical eight survivor IDs. Trading uses local rupees and finite shop stock; purchases deduct currency and update player inventory. The Phase 7 implementation is documented in `PHASE7_POPULATION_REPORT.md`; browser acceptance remains a release gate.

@@ -2,7 +2,7 @@
 
 **Updated:** 2026-12-27  
 **Repository:** Freshly initialized project at `THE_LAST_MONSOON/`  
-**Current phase:** Phase 6 — Expanded interconnected Devgaon world (source implementation in progress; acceptance blocked)
+**Current phase:** Phase 7 — Living Devgaon population (source implementation in progress; acceptance blocked)
 **Overall status:** **Phases 1–6 have substantial source implementations and headless tests, but none should be treated as fully accepted until the dependency-backed browser build and gameplay validation are completed. Phase 6 is partially implemented; full traversal and performance acceptance remain open.**
 
 ## 1. Execution summary
@@ -536,3 +536,37 @@ All eight character profiles currently have `authorization: temporary-prototype`
 - Local village puddles and chapter monster/NPC/weather story content remain chapter-scale; the world expansion does not make the full story chapter systemic across all regions.
 
 See `DEVGAON_WORLD_MAP.md` for authoritative region coordinates, route links, world systems and prototype limits.
+
+
+## Phase 7 — Complete living village population (2026-12-27)
+
+**Status: SOURCE IMPLEMENTED / PARTIALLY COMPLETE — NOT ACCEPTED.**
+
+### Implemented
+
+- Added `src/world/VillagePopulation.js` as the data-driven resident system. The population contains exactly the eleven requested named residents — Raghunath Kaka, Mohan, Ramesh, Bhola, Pappu, Sita, Shankar, Meera, Gopal Kaka, Kamla and Chhotu — plus four ordinary background villagers.
+- Every resident has a unique ID/name, distinct prototype colour/accessory appearance, occupation, personality traits, home/work coordinates, day/sunset/night routine, knowledge flags, relationship notes, authored English/Hindi dialogue topics, trust, suspicion, interaction memory and current AI state.
+- Added schedule-driven movement between home/work targets. The resident manager can request the Devgaon region navigation graph for longer transitions and follows its route waypoints; local movements interpolate toward their routine target. Children and school staff return home after the daytime period; shopkeepers and other residents return home at night; night-averse residents warn the player rather than continuing investigation dialogue.
+- Added seven authored conversation categories: greetings, ordinary conversation, jokes, gossip, directions, investigation and story. Dialogues are selected offline; free-text AI is intentionally deferred.
+- Added protagonist-specific first-contact reactions for all eight canonical playable survivor IDs.
+- Added local economy: 100 starting rupees, shop stock, purchases, inventory counts, rupee deductions and failure handling for insufficient funds, sold-out stock, closed shops and non-shopkeepers. Mohan, Ramesh, Pappu, Kamla and Chhotu have shop inventories. Repeat interaction at a shopkeeper completes a purchase.
+- Integrated the original chapter's legacy conversation flags for Mohan/Ramesh/Shankar so the existing Phase 4 story progression gate remains intact. Chai and samosa purchases are mirrored into chapter inventory.
+- Added HUD rupee balance and **L** language toggle; **E** remains the talk/shop interaction key.
+- Updated `ASSET_MANIFEST.md`, machine-readable asset manifest, README, roadmap and known issues.
+
+### Verification
+
+- `npm test`: **PASS — 74/74 tests**. New coverage includes the exact eleven named residents plus four background residents, complete bilingual profile validation, memory/trust, language selection, routines, night avoidance/suspicion, inventory/currency transactions, per-instance shop stock, insufficient funds/closed shops, selected-protagonist reactions and dialogue topic progression.
+- `npm run check`: **PASS — 34 required files, 53 JavaScript syntax checks, all relative imports resolved, 20 asset manifest records.**
+- First test pass exposed two test-fixture assumptions (dialogue cycling and wallet balance); both fixtures were corrected and the full suite rerun successfully.
+- Browser runtime and production build are not yet verified. This environment's Phase 1–6 issue remains: no installed Vite dependency and npm registry access has previously failed with `EAI_AGAIN`.
+
+### Remaining acceptance work
+
+1. Install dependencies and launch the browser build; verify every resident can be approached and interacted with across the map.
+2. Playtest schedules, long-distance route following, home/work transitions, nighttime avoidance and interaction availability at real game times.
+3. Verify each shop purchase updates HUD balance and inventory through the actual HUD, including closed/sold-out/insufficient-funds states.
+4. Review the prototype resident visuals and add authored character models/animation only when suitable original/authorized assets are available.
+5. Add persistent economy/inventory save integration if campaign persistence is required; current Phase 7 wallet/stock/inventory are session-local.
+
+**Acceptance decision: PHASE 7 IS NOT DONE.** The source population and systems are integrated and pass headless tests, but browser/runtime and human playtest acceptance remain outstanding.

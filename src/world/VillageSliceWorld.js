@@ -4,6 +4,7 @@ import { MonsterBrain, resolveMonsterMotion } from '../story/MonsterBrain.js';
 import { VillageSoundscape } from '../audio/VillageSoundscape.js';
 import { DevgaonWorldExpansion } from './DevgaonWorldExpansion.js';
 import { sampleDevgaonElevation, getDevgaonWorldSnapshot } from './DevgaonWorldMap.js';
+import { DEVGAON_NPCS, VillagePopulationSystem } from './VillagePopulation.js';
 
 const MAT = {
   earth: new THREE.MeshStandardMaterial({ color: 0x68533b, roughness: 1 }),
@@ -27,9 +28,9 @@ export class VillageSliceWorld {
     this.scene = scene; this.logger = logger; this.interactionSystem = interactionSystem; this.collisionWorld = collisionWorld; this.quality = quality; this.materials = materials; this.chapter = chapter;
     this.group = new THREE.Group(); this.group.name = 'Devgaon — Village Slice';
     this.colliders = []; this.cameraBlockers = []; this.wetMaterials = []; this.rain = null; this.splashes = null; this.puddles = []; this.ripples = [];
-    this.lamps = []; this.npcs = []; this.clock = 0; this.phase = 'day'; this.playerHidden = false; this.caughtHandled = false;
+    this.lamps = []; this.npcs = []; this.population = new VillagePopulationSystem(); this.clock = 0; this.phase = 'day'; this.playerHidden = false; this.caughtHandled = false;
     this.monsterBrain = new MonsterBrain(); this.monsterRoot = null; this.monsterOrigin = { x: 0.5, z: -39.5 }; this.monsterReleased = false;
-    this.soundscape = new VillageSoundscape(logger); this.stats = { instances: 0, objects: 0, spatialCells: 0, villageHouses: 5, npcCount: 3 };
+    this.soundscape = new VillageSoundscape(logger); this.stats = { instances: 0, objects: 0, spatialCells: 0, villageHouses: 5, npcCount: DEVGAON_NPCS.length };
     this.player = null; this.characterAnimator = null; this.currentLayer = 'surface'; this.expansion = null; this.playerController = null; this.surfaceCameraBlockers = null;
   }
 
@@ -263,29 +264,49 @@ export class VillageSliceWorld {
     this.stormFlash = new THREE.PointLight(0xc5ddff, 0, 75, 1.2); this.stormFlash.position.set(0, 24, -26); this.group.add(this.stormFlash);
   }
 
-  makeVillager({ id, name, x, z, color, home }) {
-    const root = new THREE.Group(); root.position.set(x, this.sampleGroundHeight(x, z), z); root.name = name; this.add(root);
-    const cloth = new THREE.MeshStandardMaterial({ color, roughness: 0.98 });
+  makeVillager(profile) {
+    const { id, name, appearance } = profile;
+    const x = profile.work.x; const z = profile.work.z;
+    const root = new THREE.Group(); root.position.set(x, this.sampleGroundHeight(x, z), z); root.name = `${name} — ${profile.title}`; this.add(root);
+    const cloth = new THREE.MeshStandardMaterial({ color: appearance.color, roughness: 0.98 });
+    const skin = new THREE.MeshStandardMaterial({ color: 0x986f58, roughness: 0.9 });
+    const accent = new THREE.MeshStandardMaterial({ color: appearance.accent, roughness: 0.92 });
     const body = this.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.29, 0.78, 4, 9), cloth), root, `${name} body`); body.position.y = 0.88; body.castShadow = true;
-    const head = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), new THREE.MeshStandardMaterial({ color: 0x986f58, roughness: 0.9 })), root, `${name} head`); head.position.y = 1.55;
-    const turban = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), new THREE.MeshStandardMaterial({ color: id === 'samosaSeller' ? 0x9b5b35 : 0x555b50, roughness: 0.95 })), root, `${name} headcloth`); turban.position.y = 1.73; turban.scale.y = 0.58;
-    const npc = { id, name, root, home, start: root.position.clone(), phase: 0, bob: Math.random() * 6, waypointIndex: 0 };
-    if (id === 'villager') npc.waypoints = [{ x, z }, { x: x + 1.5, z: z + 1.1 }, { x: x + 2.0, z: z - 0.8 }, { x: x - 0.8, z: z - 1.4 }];
+    const head = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), skin), root, `${name} head`); head.position.y = 1.55;
+    const hair = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.235, 12, 8), accent), root, `${name} ${appearance.accessory}`); hair.position.y = 1.72; hair.scale.set(1.08, 0.48, 1.08);
+    if (appearance.accessory === 'straw-hat' || appearance.accessory === 'cap') {
+      const brim = this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.055, 12), accent), root, `${name} hat brim`); brim.position.y = 1.72;
+    }
+    if (appearance.accessory === 'braid') {
+      const braid = this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.55, 7), accent), root, `${name} braid`); braid.position.set(0, 1.28, -0.2); braid.rotation.x = -0.25;
+    }
+    const npc = { id, name, root, home: { ...profile.home }, start: root.position.clone(), profile, bob: Math.random() * 6 };
     this.npcs.push(npc); return npc;
   }
 
   addNPCs() {
-    this.teaOwner = this.makeVillager({ id: 'teaOwner', name: 'Kamala — tea shop owner', x: -2.35, z: -7.15, color: 0x7b5644, home: { x: -8.1, z: -5.5 } });
-    this.samosaSeller = this.makeVillager({ id: 'samosaSeller', name: 'Raghu — samosa seller', x: 2.35, z: -15.15, color: 0xa66d43, home: { x: 8, z: -11 } });
-    this.villager = this.makeVillager({ id: 'villager', name: 'Shankar — villager', x: 2.6, z: -28.1, color: 0x4c6260, home: { x: 8.0, z: -27 } });
-    for (const npc of this.npcs) {
-      this.interactionSystem.register({ id: `talk-${npc.id}`, type: 'npc', label: npc.name, prompt: `E  TALK TO ${npc.name.split(' — ')[0].toUpperCase()}`, object: npc.root, position: () => { npc.interactionPoint ??= new THREE.Vector3(); npc.interactionOffset ??= new THREE.Vector3(0, 1.18, 0); return npc.root.getWorldPosition(npc.interactionPoint).add(npc.interactionOffset); }, range: 3.4, interact: () => {
-        const talkedBefore = this.chapter.talked.has(npc.id);
-        const response = this.chapter.talkTo(npc.id);
-        if (talkedBefore && npc.id === 'teaOwner' && !this.chapter.inventory.has('cutting-chai')) { const purchase = this.chapter.purchase('cutting-chai'); return { speaker: response.speaker, text: `${response.text} ${purchase.text}` }; }
-        if (talkedBefore && npc.id === 'samosaSeller' && !this.chapter.inventory.has('samosa')) { const purchase = this.chapter.purchase('samosa'); return { speaker: response.speaker, text: `${response.text} ${purchase.text}` }; }
-        return response;
-      } });
+    for (const profile of DEVGAON_NPCS) {
+      const npc = this.makeVillager(profile);
+      const legacyId = profile.legacyId;
+      this.interactionSystem.register({
+        id: `talk-${profile.id}`, type: 'npc', label: `${profile.name} · ${profile.title}`,
+        prompt: profile.shop ? `E  TALK / SHOP · ${profile.name.toUpperCase()}` : `E  TALK TO ${profile.name.toUpperCase()}`, object: npc.root,
+        position: () => { npc.interactionPoint ??= new THREE.Vector3(); npc.interactionOffset ??= new THREE.Vector3(0, 1.18, 0); return npc.root.getWorldPosition(npc.interactionPoint).add(npc.interactionOffset); },
+        range: 3.5,
+        interact: () => {
+          const previousVisits = this.population.get(profile.id)?.visits ?? 0;
+          const chapterResponse = legacyId && this.chapter && ['day', 'sunset'].includes(this.phase) ? this.chapter.talkTo(legacyId) : null;
+          const response = this.population.talk(profile.id, { phase: this.phase, protagonistId: this.population.protagonistId });
+          let text = response.text;
+          if (chapterResponse?.text && previousVisits === 0) text += ` ${chapterResponse.text}`;
+          if (profile.shop && previousVisits > 0) {
+            const purchase = this.population.purchase(profile.id);
+            text += ` ${purchase.text}`;
+            if (purchase.ok && this.chapter?.inventory) this.chapter.inventory.add(profile.shop.item);
+          }
+          return { speaker: response.speaker, text, objective: this.chapter?.objective, economy: this.population.snapshot(), knowledge: response.knowledge, trust: response.trust, suspicion: response.suspicion };
+        },
+      });
     }
   }
 
@@ -377,7 +398,7 @@ export class VillageSliceWorld {
     this.lamps.forEach((lamp) => { lamp.intensity = phase === 'day' ? 0 : 2.1; });
     this.shopLights?.forEach((light) => { light.intensity = phase === 'day' ? 0.7 : phase === 'sunset' ? 1.6 : 2.4; });
     this.interiorLamps?.forEach((light) => { light.intensity = phase === 'day' ? 0.0 : 0.8; });
-    this.npcs.forEach((npc) => { npc.target = phase === 'day' ? npc.start : npc.home; });
+    this.population.setPhase(phase);
     if (phase === 'night') this.monsterRoot.visible = true;
     if (phase === 'ending') this.monsterRoot.visible = false;
     this.soundscape.setPhase(phase);
@@ -393,18 +414,16 @@ export class VillageSliceWorld {
     }
     if (chapter && chapter.phase !== this.phase) this.setPhase(chapter.phase);
     if (chapter?.completed) { this.expansion?.update(camera, this.player.position, delta); return { caught: false, monster: this.monsterBrain.snapshot() }; }
-    // NPCs move toward their evening home positions and settle into shop/house routines.
+    // Population schedules, relationship state and movement are simulated from authored resident profiles.
+    this.population.update(delta, chapter?.phase ?? this.phase, this.expansion?.navigation, (x, z) => this.sampleGroundHeight(x, z));
     for (const npc of this.npcs) {
       npc.bob += delta * 2.2;
-      if (chapter?.phase === 'day' && npc.waypoints) {
-        const waypoint = npc.waypoints[npc.waypointIndex % npc.waypoints.length];
-        if (Math.hypot(waypoint.x - npc.root.position.x, waypoint.z - npc.root.position.z) < 0.22) npc.waypointIndex = (npc.waypointIndex + 1) % npc.waypoints.length;
-        npc.target = npc.waypoints[npc.waypointIndex];
-      }
-      const target = npc.target ?? npc.start; const dx = target.x - npc.root.position.x; const dz = target.z - npc.root.position.z;
-      const dist = Math.hypot(dx, dz); const pace = chapter?.phase === 'day' ? 0.22 : 0.7;
-      if (dist > 0.08) { const step = Math.min(dist, pace * delta); npc.root.position.x += dx / dist * step; npc.root.position.z += dz / dist * step; npc.root.rotation.y = Math.atan2(dx, dz); }
-      npc.root.position.y = this.sampleGroundHeight(npc.root.position.x, npc.root.position.z) + Math.sin(npc.bob) * 0.018;
+      const state = this.population.get(npc.id);
+      if (!state) continue;
+      const dx = state.position.x - npc.root.position.x; const dz = state.position.z - npc.root.position.z;
+      if (Math.hypot(dx, dz) > 0.04) npc.root.rotation.y = Math.atan2(dx, dz);
+      npc.root.position.set(state.position.x, state.position.y + Math.sin(npc.bob) * 0.018, state.position.z);
+      npc.root.userData.aiState = state.state;
     }
     // Wind reacts to rain and time. Wind uses gentle yaw/scale sway on the instanced crown group.
     if (this.group.children.length) {

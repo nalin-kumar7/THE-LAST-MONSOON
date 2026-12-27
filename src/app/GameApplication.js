@@ -95,6 +95,7 @@ export class GameApplication {
     this.logger.info('bootstrap', 'Runtime started.', { assetCatalogEntries: manifest.count, renderer: this.renderer.capabilities.isWebGL2 ? 'WebGL2' : 'unknown', interactables: this.interactions.diagnostics().registered });
     this.hud.toggleDebug(this.settings.get('showDebug'));
     this.hud.updateChapter(this.chapter.phase, this.chapter.objective);
+    this.hud.updateEconomy(this.world.population.snapshot());
     this.logger.info('characters', 'Character selection ready.', { roster: 8, saveSlots: 3, prototypeModels: true });
     return this;
   }
@@ -115,6 +116,7 @@ export class GameApplication {
         if (result.target.id === 'village-hide-spot') { this.playerController.velocity.x = 0; this.playerController.velocity.z = 0; this.playerController.verticalVelocity = 0; }
         if (value && typeof value === 'object' && value.text) {
           this.hud.showDialogue(value.speaker ?? result.target.label, value.text);
+          if (value.economy) this.hud.updateEconomy(value.economy);
           this.hud.updateChapter(this.chapter.phase, value.objective ?? this.chapter.objective);
           if (this.chapter.completed) {
             this.hud.showEnding(value.text);
@@ -174,6 +176,7 @@ export class GameApplication {
     if (!character) throw new RangeError(`Unknown playable character: ${characterId}`);
     if (!this.state.is('menu')) throw new Error('Character selection is not currently active.');
     this.saveManager.selectSlot(slotId);
+    this.world.population.protagonistId = characterId;
     this.input.clear();
     await this.loadPlayableCharacter(characterId, character.modelAsset);
     this.saveManager.saveSelection(characterId, slotId);
@@ -236,6 +239,7 @@ export class GameApplication {
     this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false); this.pipeline?.resize(width, height);
   }
   handleKeyDown(event) {
+    if (event.code === 'KeyL' && this.state.is('playing') && !event.repeat) { const next = this.world.population.language === 'en' ? 'hi' : 'en'; this.world.population.setLanguage(next); this.hud.showMessage(`Dialogue language: ${next === 'hi' ? 'हिन्दी' : 'English'}`); }
     if (event.code === 'KeyM' && this.state.is('playing') && !event.repeat) { event.preventDefault(); this.hud?.toggleWorldMap(); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
     if (event.code === 'F3') { event.preventDefault(); this.toggleDebug(); }
     if (event.code === 'Escape' && (this.state.is('playing') || this.state.is('paused'))) this.togglePause();
