@@ -2,8 +2,8 @@
 
 **Updated:** 2026-12-27  
 **Repository:** Freshly initialized project at `THE_LAST_MONSOON/`  
-**Current phase:** Phase 4 — Devgaon playable village slice (in progress)
-**Overall status:** **Phases 1–4 remain open. Phase 4 has a playable-slice implementation and headless gameplay logic tests, but the game cannot be launched in this environment because npm dependency installation is blocked.**
+**Current phase:** Phase 6 — Expanded interconnected Devgaon world (source implementation in progress; acceptance blocked)
+**Overall status:** **Phases 1–6 have substantial source implementations and headless tests, but none should be treated as fully accepted until the dependency-backed browser build and gameplay validation are completed. Phase 6 is partially implemented; full traversal and performance acceptance remain open.**
 
 ## 1. Execution summary
 
@@ -498,3 +498,41 @@ All eight character profiles currently have `authorization: temporary-prototype`
 5. Check disposal/context behaviour for the preview renderer and confirm desktop/mobile resolution layouts in a real browser.
 
 **Acceptance decision: PHASE 5 IS NOT DONE.** The requested source implementation is integrated and passes headless checks; required runtime/browser acceptance and authorized final creator models are still outstanding.
+
+
+## Phase 6 — Expanded interconnected Devgaon world (2026-12-27)
+
+**Status: SOURCE IMPLEMENTED / PARTIALLY COMPLETE — NOT ACCEPTED.**
+
+### Implemented
+
+- Replaced the original village-only 80 m collision bound with a 1,250 m half-extent (2.5 km × 2.5 km total) world boundary.
+- Added exactly ten named region records and twelve bidirectional road/trail connections in `src/world/DevgaonWorldMap.js`; the old Devgaon village remains the starting region.
+- Added deterministic continuous elevation sampling, streamed 256 m terrain tiles (5 × 5 local neighbourhood), dense near-field mesh tessellation and disposal of old tiles.
+- Added 128 m region-scoped spatial cells, camera distance/frustum checks, coarse AABB segment occlusion and oversized-cluster bounds. Vegetation has high/low InstancedMesh LOD sets.
+- Added regional greybox content for homes/courtyards, kirana, school, clinic, panchayat, vegetable market, temple, wells, hand pump, water tower, fences, roads/bridge/trails, rice fields, forest, river/ghats, mansion, hills and flooded settlement.
+- Added instanced banyan/neem/mango/banana/bamboo and rice crop prototypes; generated birds, dogs, goats, deer and cows.
+- Added static auto, motorcycle, scooter, tractor, bicycle, jeep and local bus props. They are scenery and are not drivable.
+- Added reusable regional door interactions. Opening a door removes the door-panel collider, swings it open and hides the roof so the player/camera can see the interior.
+- Added surface-to-underground temple transition, separate cave colliders and camera blockers, and return interaction.
+- Added region-based synthesized ambience crossfades and the in-game ten-region atlas (M).
+- Added shortest route queries through `VillageSliceWorld.findRouteToRegion(targetRegionId)`.
+- Updated `DEVGAON_WORLD_MAP.md`, `ASSET_MANIFEST.md` and `src/assets/asset-manifest.json`.
+
+### Automated verification
+
+- `npm test`: **58 tests passed, 0 failed** (includes exact ten-region map/bounds, graph connectivity, region lookup, deterministic terrain, world bounds, and route query regressions).
+- `npm run check`: source syntax, import resolution, required project files and asset manifest checks. Record exact latest output before handoff.
+- `git diff --check`: run before commit.
+- Vite build/dev and browser/Three.js/WebGL playtest: previously blocked by npm registry DNS (`EAI_AGAIN`, leaving `vite`/`three` unavailable). Re-attempt and record the actual result for this phase; do not claim runtime acceptance.
+
+### Not yet verified / limitations
+
+- Full traversal, indoor camera/door movement, portal transitions, map UI and route visual continuity require a live browser playthrough.
+- Terrain tile seams, vegetation LOD popping, culling false positives, frame time, draw calls and GPU memory have no measurements.
+- Terrain tiles are streamed; regional prop groups are generated once at startup and visibility-culled rather than unloaded/reloaded as asset bundles.
+- Navigation is a connected region graph, not a Recast/Detour navmesh. NPC/monster routefinding is not expanded to the full 2.5 km world.
+- Vehicles are static props; animals are static placeholder meshes. No final authored buildings, vegetation, animal rigs, transport models, decals, signage or texture sets supplied.
+- Local village puddles and chapter monster/NPC/weather story content remain chapter-scale; the world expansion does not make the full story chapter systemic across all regions.
+
+See `DEVGAON_WORLD_MAP.md` for authoritative region coordinates, route links, world systems and prototype limits.

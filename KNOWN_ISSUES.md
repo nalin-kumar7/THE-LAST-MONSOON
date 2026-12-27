@@ -66,3 +66,18 @@ Updated: 2026-12-27
 4. **Preview uses a second WebGL renderer/context:** source creates a dedicated preview renderer on the character-selection canvas. This has not been checked in the target browser/GPU for context limits, GPU memory pressure, resize correctness or frame-time impact.
 5. **Ability balance is provisional:** all eight ability effects and cooldowns are source-wired and logic-level tested, but no human gameplay balance session has measured their usefulness or impact across the village chapter.
 6. **Persistence is browser-local:** three save slots use localStorage, with an in-memory fallback if storage is unavailable. Cloud sync, external backup, encryption and save migration from future schemas are not implemented.
+
+
+## Phase 6 expanded-world issues and validation gates (2026-12-27)
+
+1. **Runtime acceptance still blocked:** npm registry DNS has previously failed with `EAI_AGAIN`, so Three.js/Vite dependencies may be absent. The full world has not been launched for visual testing or player traversal.
+2. **No measured performance budget:** terrain stream cost, culling effectiveness, vegetation LOD, shadows, post-processing, GPU memory and minimum/average frame rate are not measured. Instanced counts and source-side diagnostic counters are not benchmark results.
+3. **Regional assets are generated eagerly:** terrain tiles are streamed dynamically; all regional architecture, vegetation clusters, wildlife and transport are created at startup, then hidden with spatial culling. If loading time or memory is excessive, add asynchronous region-level asset activation/unload while preserving interactable registration and save state.
+4. **Navigation is graph-level:** `DevgaonNavigation` computes shortest region routes along authored road/trail links. There is no navmesh, local obstacle avoidance, NPC schedule pathing, vehicle navigation or route ribbon on the ground.
+5. **Collision is incomplete by design:** player collision is still kinematic capsule-like movement against registered AABBs. Some vegetation, fences, rocks, water banks and small props do not have physical colliders. Terrain elevation is a smooth procedural field, not a hand-authored road/field/temple elevation sculpt.
+6. **Building interiors are prototype shells:** doors and door-panel collision work in source; roof visibility toggles on open. Interior geometry, door clearances and camera visibility require real movement testing.
+7. **Underground network is a greybox layer:** room/corridor connectivity, step traversal and exit placement need live collision and camera validation.
+8. **Environmental assets are not final art:** houses, temple, mansion, bridge, cremation platforms, wells, market, wildlife, vehicles and foliage use simple procedural primitive geometry and shared prototype materials. Vehicles cannot be driven; wildlife does not animate.
+9. **Chapter systems remain local:** the Phase 4 monster and three NPCs have not received world-scale navmesh, schedules or spatial story triggers. The chapter rain/puddle detail set is still centred on the original village while rain particles re-anchor to the player.
+10. **Audio is synthesized:** region changes cross-fade generated noise/oscillator layers; this is not spatialized 3D positional audio or an authored field-recording mix.
+11. **World edge presentation:** collision bounds clamp player coordinates at ±1,250 m, but edge cliffs/fences/fog gates and seamless exterior transition are not authored.

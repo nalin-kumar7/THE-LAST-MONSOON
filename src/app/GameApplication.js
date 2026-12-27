@@ -48,11 +48,11 @@ export class GameApplication {
     this.state.set('loading'); this.logger.info('bootstrap', 'Starting THE LAST MONSOON runtime.');
     this.renderer = createRenderer(this.canvas, this.qualityProfile.name); this.diagnostics.attachRenderer(this.renderer);
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1119); this.scene.fog = new THREE.FogExp2(0x111923, 0.012);
-    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 260);
+    this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 900);
     this.lighting = createLightingRig(this.scene, { shadowMapSize: this.qualityProfile.shadowMapSize, shadows: this.qualityProfile.shadows });
     this.materials = new MaterialFactory({ assetManager: this.assets, logger: this.logger });
     this.interactions = new InteractionSystem({ defaultRange: 3.25, minFacingDot: 0.28, logger: this.logger });
-    this.collisionWorld = new CollisionWorld({ bounds: 80, radius: 0.38, height: 1.9 });
+    this.collisionWorld = new CollisionWorld({ bounds: 1250, radius: 0.38, height: 1.9 });
     this.world = await new VillageSliceWorld(this.scene, this.logger, this.interactions, this.collisionWorld, { quality: this.qualityProfile, materials: this.materials, chapter: this.chapter }).build();
     try { this.environmentProbe = createSceneEnvironmentProbe(this.renderer, this.scene, this.logger); this.scene.environmentIntensity = 0.42; }
     catch (error) { this.logger.warn('environment', `Reflection probe unavailable: ${error.message}`); }
@@ -136,7 +136,7 @@ export class GameApplication {
     const chapterEvents = simulationDelta > 0 ? this.chapter.update(simulationDelta) : [];
     for (const event of chapterEvents) if (event.type === 'phase') this.hud.showPhaseBanner(event.message);
     this.cameraDirector.update(this.world.player.position, this.input, delta, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
-    const encounter = this.world.update(simulationDelta, this.camera.position, this.chapter, this.playerController);
+    const encounter = this.world.update(simulationDelta, this.camera, this.chapter, this.playerController);
     if (encounter?.caught) {
       this.chapter.recordCaught(); this.playerController.reset(); this.world.player.visible = true; this.world.playerHidden = false; this.world.resetMonster();
       this.hud.showDialogue('THE FIGURE', 'A cold hand closes around your shoulder. You wake at the village entrance, rain in your mouth. It has gone back to the well.');
@@ -149,6 +149,7 @@ export class GameApplication {
     if (this.scene.fog?.isFogExp2) this.scene.fog.density += (atmosphere.fog - this.scene.fog.density) * (1 - Math.exp(-Math.max(simulationDelta, 0) * 0.12));
     this.lighting.update(simulationDelta, { rainIntensity: this.chapter.phase === 'storm' || this.chapter.phase === 'night' ? 0.92 : 0.02, cycleTime: 0 });
     this.hud.updateChapter(this.chapter.phase, this.chapter.objective);
+    this.hud.updateWorldMap(this.world.getWorldSnapshot());
     const focused = this.world.playerHidden ? null : this.interactions.update(this.world.player.position, this.cameraDirector.getViewDirection(), (item, point) => {
       if (!item.object?.getWorldPosition) return true;
       item.object.getWorldPosition(this.interactionTargetPoint);
@@ -235,6 +236,7 @@ export class GameApplication {
     this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderer.setSize(width, height, false); this.pipeline?.resize(width, height);
   }
   handleKeyDown(event) {
+    if (event.code === 'KeyM' && this.state.is('playing') && !event.repeat) { event.preventDefault(); this.hud?.toggleWorldMap(); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
     if (event.code === 'F3') { event.preventDefault(); this.toggleDebug(); }
     if (event.code === 'Escape' && (this.state.is('playing') || this.state.is('paused'))) this.togglePause();
     if (event.code === 'KeyR' && this.state.is('playing') && !this.paused && !event.repeat) this.resetPlayer();
@@ -253,6 +255,7 @@ export class GameApplication {
   }
   resetPlayer() {
     if (!this.playerController) return;
+    if (this.world?.currentLayer === 'underground') this.world.exitUnderground();
     if (this.world?.playerHidden) this.world.exitHiding();
     this.playerController.reset(); this.cameraDirector.yaw = Math.PI * 0.18; this.cameraDirector.pitch = 0.16;
     this.logger.info('gameplay', 'Player position and movement state reset.');

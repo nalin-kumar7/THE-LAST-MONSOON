@@ -9,7 +9,19 @@ export class VillageSoundscape {
     this.gains.wind = this.makeNoise({ lowpass: 390, highpass: 40, volume: 0.0001 });
     this.gains.rain = this.makeNoise({ lowpass: 7200, highpass: 500, volume: 0.0001 });
     this.gains.night = this.makeDrone({ type: 'triangle', frequency: 62, detune: -4, volume: 0.0001 });
-    this.setPhase(this.phase);
+    this.zoneGains = {
+      village: this.makeNoise({ lowpass: 3000, highpass: 350, volume: 0.0001 }),
+      residential: this.makeNoise({ lowpass: 2200, highpass: 250, volume: 0.0001 }),
+      fields: this.makeNoise({ lowpass: 5600, highpass: 1100, volume: 0.0001 }),
+      forest: this.makeNoise({ lowpass: 4200, highpass: 850, volume: 0.0001 }),
+      temple: this.makeDrone({ type: 'sine', frequency: 84, detune: -7, volume: 0.0001 }),
+      river: this.makeNoise({ lowpass: 2100, highpass: 90, volume: 0.0001 }),
+      ruins: this.makeNoise({ lowpass: 1000, highpass: 70, volume: 0.0001 }),
+      underground: this.makeDrone({ type: 'triangle', frequency: 46, detune: -12, volume: 0.0001 }),
+      hills: this.makeNoise({ lowpass: 1800, highpass: 180, volume: 0.0001 }),
+      wetlands: this.makeNoise({ lowpass: 3600, highpass: 250, volume: 0.0001 }),
+    };
+    this.setPhase(this.phase); this.setSpatialZone('village');
     this.logger?.info('audio', 'Procedural village soundscape connected.');
     return true;
   }
@@ -35,6 +47,14 @@ export class VillageSoundscape {
     fade(this.gains.wind, phase === 'storm' || phase === 'night' ? 0.045 : phase === 'sunset' ? 0.012 : 0.002);
     fade(this.gains.rain, phase === 'storm' || phase === 'night' ? 0.052 : 0.0001);
     fade(this.gains.night, phase === 'night' ? 0.012 : 0.0001);
+  }
+  setSpatialZone(zone) {
+    this.spatialZone = zone; if (!this.context || !this.zoneGains) return;
+    const now = this.context.currentTime;
+    for (const [name, gain] of Object.entries(this.zoneGains)) {
+      const target = name === zone ? (name === 'underground' ? 0.016 : name === 'river' || name === 'forest' || name === 'wetlands' ? 0.012 : 0.0075) : 0.0001;
+      gain.gain.setTargetAtTime(target, now, 2.2);
+    }
   }
   update(delta) {
     this.thunderCooldown = Math.max(0, this.thunderCooldown - delta);

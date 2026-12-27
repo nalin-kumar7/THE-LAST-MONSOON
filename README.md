@@ -92,3 +92,10 @@ Phase 3 adds the procedural PBR/material factory, terrain blend and wet shaders,
 ## Phase 4 validation
 
 `npm test` and `npm run check` pass headlessly. The Vite app has not yet been launched because the current environment cannot resolve `registry.npmjs.org` (`EAI_AGAIN`); `npm run dev` and `npm run build` consequently fail with `vite: not found`. Do not treat the source/test results as a browser playthrough. See `PHASE4_VILLAGE_SLICE_REPORT.md` and `DEVELOPMENT_STATUS.md`.
+
+
+## Phase 6 — expanded Devgaon world
+
+The existing playable village is now the starting region of a 2.5 km × 2.5 km world prototype with exactly ten connected regions: village centre, residential outskirts, rice fields, forbidden forest, ancient temple, riverside/cremation ground, ancestral mansion, underground temple network, hills and flooded settlement. The map includes regional procedural buildings/interiors, crops, tree species, grass and bushes, wildlife, static vehicle props, connected roads/trails, a river crossing, terrain tile streaming, spatial cells, vegetation LOD, coarse occlusion culling, region ambience and an in-game atlas. Press **M** while playing to open the world map.
+
+See `DEVGAON_WORLD_MAP.md` for region coordinates and routes, and `ASSET_MANIFEST.md` for source/rights/verification status. This is a dense procedural greybox, not final authored environment art. Vehicles are static, region props are generated at startup, and the route graph is not a navmesh. Browser traversal and performance profiling remain unverified because dependency installation is currently blocked by npm registry DNS.

@@ -414,7 +414,7 @@ Owner-confirmed Phase 2 scope (2026-12-27):
 - Third-person orbit/follow camera: mouse rotation, interpolation, collision avoidance, configurable sensitivity, pitch limits and adjustable distance.
 - Reusable interaction registry and contextual HUD prompts for doors, pickups, containers, inspectable objects, environmental objects and NPC interaction points. Interaction requires proximity, facing and line-of-sight through known static blockers.
 - Static collision/grounding sufficient for the greybox: prevent walking through walls, terrain fall-through and camera obstruction; preserve sliding and crouch clearance.
-- Temporary animated player model and a loader/animation adapter for all eight roster slots. Creator models require approved identities, assets and rights; “Mytho” remains the only known short label.
+- Temporary animated player model and a loader/animation adapter for all eight roster slots. Creator models require approved identities, assets and rights; The owner-confirmed eight-name roster is documented in Section 3 and must not be expanded.
 - Automated movement, collision, camera-math, interaction and roster tests plus a browser-based acceptance pass.
 
 The implementation may use a custom kinematic capsule-like controller for the static greybox. Rapier 3D remains an option for later dynamic rigid-body requirements; it is not a claim of current integration. Recast/Detour navigation and world streaming are separate technical work and are not silently substituted for the owner's Phase 2 scope.
@@ -427,13 +427,17 @@ Implement PBR materials, terrain blending, wet surfaces, procedural environment 
 
 Build one contained, genuinely playable Indian village chapter using the existing renderer, player controller, camera, collision and interaction systems. Include the main road, houses/interiors, tea and samosa stalls, three NPCs with dialogue and shop interactions, daytime/sunset/supernatural night progression, weather and procedural ambience, one monster encounter with perception/chase/hiding/escape logic, one evidence discovery, an investigation objective and a cliffhanger ending. The 15–20 minute target must be timed in an actual playthrough; source timers and unit tests alone do not satisfy acceptance. Devgaon is provisional slice content, not final global story canon.
 
-### Phase 5 — Broader content production
+### Phase 5 — Eight-character selection and gameplay identity
 
-Expand content only after the first slice is accepted: approved creator assets, final environments, additional chapters, side quests, cinematics, dialogue, localization, character animation and authored audio production.
+Owner-confirmed scope: exactly Carry, Techno, Fleet, Mytho, BBS, Ajju Bhai, Live Insaan and Smarty. Provide selection UI, temporary distinct full-body prototypes, character abilities, selected model/animation integration and separate save slots. Real creator likeness assets remain gated on approved references and rights.
 
-### Phase 6 — Optimization, QA and release
+### Phase 6 — Expanded interconnected Devgaon world (owner-directed scope, 2026-12-27)
 
-Performance budgets, accessibility QA, full playthrough/regression, Windows packaging, platform integration, creator/legal clearance and release readiness.
+Expand the starting village into a dense 2.5 km × 2.5 km interconnected world with exactly ten regions: main village centre, residential outskirts, agricultural/rice fields, forbidden forest, ancient temple complex, riverside/cremation ground, abandoned ancestral mansion, underground temple network, hills/hidden pathways, and flooded outskirts/abandoned settlement. Include region-appropriate Indian village architecture, household/street props, banyan/neem/mango/banana/bamboo/rice crops, vegetation/wildlife and auto/motorcycle/scooter/tractor/bicycle/jeep/local-bus props. Roads and pathways must connect. Implement continuous elevation, world boundaries, interior/exterior transitions, regional audio zones, terrain asset streaming, LOD, procedural instancing, spatial partitioning and visibility/occlusion culling. The in-game world atlas and `DEVGAON_WORLD_MAP.md` are part of this phase. Prototype geometry is not final production art.
+
+### Phase 7 — Optimization, QA and release
+
+Performance budgets, accessibility QA, full playthrough/regression, Windows packaging, platform integration, creator/legal clearance and release readiness. Runtime measurements and a full traversal must precede acceptance.
 
 The above phase sequencing is provisional until compared with the owner's full phase brief; any owner-provided gate ordering supersedes this plan.
 

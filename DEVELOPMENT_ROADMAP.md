@@ -10,8 +10,12 @@ The project is one continuous repository; phases are delivery gates, not separat
 | 3 | Visual identity and rendering pipeline | PBR materials, procedural vegetation/LOD, lighting/weather/reflections/post FX, quality profiles, visual and performance benchmarks | **Partially complete** — source and logic checks exist; shader compilation, visual QA and hardware benchmarks remain open. |
 | 4 | First genuinely playable Indian village slice | 15–20 minute chapter with village, NPC/shop dialogue, day/sunset/storm/night, monster, hiding, evidence and cliffhanger; complete browser playthrough | **Partially complete** — Devgaon source integrated and 41/41 headless tests pass; dependency install/dev server/build/browser playthrough are blocked or not tested. |
 | 5 | Eight-character survivor selection and gameplay identity | Exact eight-name roster, cinematic selection UI, distinct prototype models, balanced abilities, selected-character runtime integration and separate progression save slots | **Partially implemented** — source and headless checks pass; browser/runtime acceptance and approved creator likeness assets remain open. |
-| 6 | Broader content production | Canonical story bible, further environments, chapters, side quests, cinematics, authored audio and licensed final creator assets | Not started. |
+| 6 | Expanded interconnected Devgaon world | 2.5 km × 2.5 km map, exactly ten connected regions, roads/trails, streamed terrain, regional content, interiors, world atlas, spatial partitioning, LOD and occlusion culling | **Partially implemented** — source/data/routes/atlas and headless map tests added; browser traversal/build/performance acceptance open. |
 | 7 | Optimization, accessibility, QA and release | Target hardware benchmarks, full regression playthrough, Windows packaging, rights audit and release QA | Not started. |
+
+## Phase 6 expanded world plan
+
+The current Phase 6 source extends the existing Devgaon starting village into the ten-region map. `DEVGAON_WORLD_MAP.md` is the authoritative coordinates/route overview; `src/world/DevgaonWorldMap.js` is the machine-readable source of truth. Terrain is dynamically streamed in 256 m tiles, while regional procedural props are spatially culled rather than unloaded. The road graph supports shortest-route queries but is not an obstacle-aware navmesh. Phase 6 cannot be accepted until a live browser traversal and target-hardware performance measurements are completed.
 
 ## Phase 4 slice plan
 

@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { createProceduralCharacter, ProceduralCharacterAnimator } from '../characters/ProceduralCharacter.js';
 import { MonsterBrain, resolveMonsterMotion } from '../story/MonsterBrain.js';
 import { VillageSoundscape } from '../audio/VillageSoundscape.js';
+import { DevgaonWorldExpansion } from './DevgaonWorldExpansion.js';
+import { sampleDevgaonElevation, getDevgaonWorldSnapshot } from './DevgaonWorldMap.js';
 
 const MAT = {
   earth: new THREE.MeshStandardMaterial({ color: 0x68533b, roughness: 1 }),
@@ -28,18 +30,47 @@ export class VillageSliceWorld {
     this.lamps = []; this.npcs = []; this.clock = 0; this.phase = 'day'; this.playerHidden = false; this.caughtHandled = false;
     this.monsterBrain = new MonsterBrain(); this.monsterRoot = null; this.monsterOrigin = { x: 0.5, z: -39.5 }; this.monsterReleased = false;
     this.soundscape = new VillageSoundscape(logger); this.stats = { instances: 0, objects: 0, spatialCells: 0, villageHouses: 5, npcCount: 3 };
-    this.player = null; this.characterAnimator = null;
+    this.player = null; this.characterAnimator = null; this.currentLayer = 'surface'; this.expansion = null; this.playerController = null; this.surfaceCameraBlockers = null;
   }
 
   async build() {
     this.addTerrainAndRoad(); this.addVillageHouses(); this.addShops(); this.addTreesAndStreetProps(); this.addLightingProps();
     this.addNPCs(); this.addWellAndEvidence(); this.addHidingPlace(); this.addVillageGate(); this.addPlayer(); this.addWeather(); this.addMonster();
     this.scene.add(this.group);
+    this.expansion = new DevgaonWorldExpansion(this.scene, this, { collisionWorld: this.collisionWorld, interactionSystem: this.interactionSystem, logger: this.logger, quality: this.quality }).build();
     this.logger?.info('village', 'Devgaon village chapter generated.', { houses: 5, npcs: this.npcs.length, interactions: this.interactionSystem?.diagnostics().registered ?? 0 });
     return this;
   }
 
-  sampleGroundHeight(x, z) { return Math.sin(x * 0.095) * 0.035 + Math.cos(z * 0.073) * 0.045 + Math.sin((x + z) * 0.041) * 0.025; }
+  sampleGroundHeight(x, z) { return this.currentLayer === 'underground' ? -40 : sampleDevgaonElevation(x, z); }
+  getWorldSnapshot() { return getDevgaonWorldSnapshot(this.player?.position.x ?? 0, this.player?.position.z ?? 0, this.currentLayer); }
+  findRouteToRegion(targetRegionId) {
+    if (!this.expansion?.navigation || !this.player) return null;
+    return this.expansion.navigation.findRouteFromPosition(this.player.position.x, this.player.position.z, targetRegionId);
+  }
+
+  enterUnderground() {
+    if (this.currentLayer === 'underground' || !this.expansion || !this.player) return 'The stair is already below the surface.';
+    this.surfaceReturn = { x: this.player.position.x, z: this.player.position.z, rotation: this.player.rotation.y };
+    this.player.removeFromParent(); this.expansion.undergroundRoot.add(this.player);
+    this.player.position.set(this.expansion.undergroundEntry.x, -40, this.expansion.undergroundEntry.z + 6);
+    this.player.rotation.y = 0; this.group.visible = false; this.currentLayer = 'underground'; this.expansion.setLayer('underground');
+    this.cameraBlockers = this.expansion.undergroundCameraBlockers ?? [];
+    if (this.playerController) { this.playerController.velocity.x = 0; this.playerController.velocity.z = 0; this.playerController.verticalVelocity = 0; this.playerController.grounded = true; }
+    this.soundscape.setSpatialZone('underground');
+    return { speaker: 'STONE STAIR', text: 'The stair descends beneath the temple. The air grows cold, and water moves somewhere beyond the carved pillars.' };
+  }
+
+  exitUnderground() {
+    if (this.currentLayer !== 'underground' || !this.player || !this.expansion) return 'You are already outside.';
+    this.player.removeFromParent(); this.group.add(this.player); this.group.visible = true;
+    const x = this.expansion.undergroundEntry.x; const z = this.expansion.undergroundEntry.z + 8;
+    this.player.position.set(x, sampleDevgaonElevation(x, z), z); this.player.rotation.y = Math.PI;
+    this.currentLayer = 'surface'; this.expansion.setLayer('surface'); this.cameraBlockers = this.surfaceCameraBlockers ?? [];
+    if (this.playerController) { this.playerController.velocity.x = 0; this.playerController.velocity.z = 0; this.playerController.verticalVelocity = 0; this.playerController.grounded = true; }
+    this.soundscape.setSpatialZone('temple');
+    return { speaker: 'TEMPLE STAIR', text: 'You climb back into the open air. The old temple stands silent above you.' };
+  }
   add(mesh, parent = this.group, name = '') { if (name) mesh.name = name; parent.add(mesh); this.stats.objects += 1; return mesh; }
   box(parent, name, size, position, material, rotationY = 0, castShadow = true) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material); mesh.position.set(...position); mesh.rotation.y = rotationY; mesh.castShadow = castShadow; mesh.receiveShadow = true; return this.add(mesh, parent, name);
@@ -54,6 +85,7 @@ export class VillageSliceWorld {
     for (let i = 0; i < pos.count; i += 1) pos.setZ(i, this.sampleGroundHeight(pos.getX(i), -pos.getY(i)));
     geometry.computeVertexNormals(); this.materials?.applyGeometryPBR(geometry);
     const ground = this.add(new THREE.Mesh(geometry, this.materials?.createTerrainMaterial() ?? MAT.earth), this.group, 'Laterite earth and grass terrain');
+    this.localGround ??= []; this.localGround.push(ground);
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true;
     const roadGeo = new THREE.PlaneGeometry(5.8, 83, 14, 100);
     const roadPositions = roadGeo.attributes.position;
@@ -72,7 +104,7 @@ export class VillageSliceWorld {
     const vergeGeo = new THREE.PlaneGeometry(30, 83, 40, 100); const vergePos = vergeGeo.attributes.position;
     for (let i = 0; i < vergePos.count; i += 1) vergePos.setZ(i, this.sampleGroundHeight(vergePos.getX(i), -14 - vergePos.getY(i)) - 0.018);
     vergePos.needsUpdate = true; vergeGeo.computeVertexNormals();
-    const verge = new THREE.Mesh(vergeGeo, MAT.earth); verge.rotation.x = -Math.PI / 2; verge.position.set(0, 0, -14); this.add(verge);
+    const verge = new THREE.Mesh(vergeGeo, MAT.earth); this.localGround.push(verge); verge.rotation.x = -Math.PI / 2; verge.position.set(0, 0, -14); this.add(verge);
     this.addPuddles();
   }
 
@@ -308,7 +340,7 @@ export class VillageSliceWorld {
 
   addWeather() {
     const count = this.quality.rainCount ?? 620; const positions = new Float32Array(count * 3); let seed = 0x7a31;
-    for (let i = 0; i < count; i += 1) { seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3] = ((seed / 4294967296) - 0.5) * 54; seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3 + 1] = (seed / 4294967296) * 22; seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3 + 2] = ((seed / 4294967296) - 0.5) * 76 - 12; }
+    for (let i = 0; i < count; i += 1) { seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3] = this.player.position.x + ((seed / 4294967296) - 0.5) * 54; seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3 + 1] = (seed / 4294967296) * 22; seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3 + 2] = this.player.position.z + ((seed / 4294967296) - 0.5) * 76; }
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const rainMat = new THREE.PointsMaterial({ color: 0xaec4d4, size: 0.055, transparent: true, opacity: 0.38, depthWrite: false });
     this.rain = this.add(new THREE.Points(geometry, rainMat), this.group, 'Supernatural storm rain field'); this.rain.visible = false;
@@ -316,7 +348,7 @@ export class VillageSliceWorld {
     for (let i = 0; i < splashCount; i += 1) splashPositions[i * 3 + 1] = -100;
     const splashGeom = new THREE.BufferGeometry(); splashGeom.setAttribute('position', new THREE.BufferAttribute(splashPositions, 3));
     this.splashes = this.add(new THREE.Points(splashGeom, new THREE.PointsMaterial({ color: 0xd0dde5, size: 0.07, transparent: true, opacity: 0.5, depthWrite: false })), this.group, 'Rain splash particles'); this.splashes.visible = false;
-    this.splashAges = new Float32Array(splashCount); this.splashAges.fill(999);
+    this.splashAges = new Float32Array(splashCount); this.splashAges.fill(999); this.weatherAnchor = { x: this.player.position.x, z: this.player.position.z };
   }
 
   addMonster() {
@@ -351,11 +383,16 @@ export class VillageSliceWorld {
     this.soundscape.setPhase(phase);
   }
 
-  update(delta, cameraPosition, chapter = this.chapter, playerController = null) {
+  update(delta, camera, chapter = this.chapter, playerController = null) {
     if (!Number.isFinite(delta) || delta <= 0) return { caught: false, monster: this.monsterBrain.snapshot() };
+    this.playerController = playerController ?? this.playerController;
     this.clock += delta; this.soundscape.update(delta);
+    if (this.currentLayer === 'underground') {
+      this.expansion?.update(camera, this.player.position, delta);
+      return { caught: false, monster: this.monsterBrain.snapshot() };
+    }
     if (chapter && chapter.phase !== this.phase) this.setPhase(chapter.phase);
-    if (chapter?.completed) return { caught: false, monster: this.monsterBrain.snapshot() };
+    if (chapter?.completed) { this.expansion?.update(camera, this.player.position, delta); return { caught: false, monster: this.monsterBrain.snapshot() }; }
     // NPCs move toward their evening home positions and settle into shop/house routines.
     for (const npc of this.npcs) {
       npc.bob += delta * 2.2;
@@ -375,11 +412,19 @@ export class VillageSliceWorld {
     }
     const storm = chapter?.phase === 'storm' || chapter?.phase === 'night';
     if (storm && this.rain) {
+      const anchorDx = this.player.position.x - this.weatherAnchor.x; const anchorDz = this.player.position.z - this.weatherAnchor.z;
+      if (Math.hypot(anchorDx, anchorDz) > 6) {
+        const rainPositions = this.rain.geometry.attributes.position; const splashPositions = this.splashes.geometry.attributes.position;
+        for (let i = 0; i < rainPositions.count; i += 1) { rainPositions.setX(i, rainPositions.getX(i) + anchorDx); rainPositions.setZ(i, rainPositions.getZ(i) + anchorDz); }
+        for (let i = 0; i < splashPositions.count; i += 1) { splashPositions.setX(i, splashPositions.getX(i) + anchorDx); splashPositions.setZ(i, splashPositions.getZ(i) + anchorDz); }
+        rainPositions.needsUpdate = true; splashPositions.needsUpdate = true; this.weatherAnchor = { x: this.player.position.x, z: this.player.position.z };
+      }
       const positions = this.rain.geometry.attributes.position;
       for (let i = 0; i < positions.count; i += 1) {
         let y = positions.getY(i) - delta * 15.5; let x = positions.getX(i) + delta * 1.7; let z = positions.getZ(i) + delta * 0.55;
         if (y < 0) { y = 21 + (i % 13) * 0.08; const idx = i % this.splashAges.length; this.splashAges[idx] = 0; const splash = this.splashes.geometry.attributes.position; splash.setXYZ(idx, x, this.sampleGroundHeight(x, z) + 0.07, z); }
-        if (x > 28) x = -28; if (z > 28) z = -52;
+        if (x > this.player.position.x + 28) x = this.player.position.x - 28; if (x < this.player.position.x - 28) x = this.player.position.x + 28;
+        if (z > this.player.position.z + 38) z = this.player.position.z - 38; if (z < this.player.position.z - 38) z = this.player.position.z + 38;
         positions.setXYZ(i, x, y, z);
       }
       positions.needsUpdate = true; const splashes = this.splashes.geometry.attributes.position;
@@ -418,10 +463,13 @@ export class VillageSliceWorld {
       if (result.caught && !this.caughtHandled) { this.caughtHandled = true; return { caught: true, monster: result }; }
       if (!result.caught) this.caughtHandled = false;
     }
+    this.expansion?.update(camera, this.player.position, delta);
+    this.stats.terrainTiles = this.expansion?.stats.terrainTiles ?? 0; this.stats.spatialCells = this.expansion?.stats.spatialCells ?? 0; this.stats.visibleCells = this.expansion?.stats.visibleCells ?? 0; this.stats.occludedCells = this.expansion?.stats.occludedCells ?? 0;
+    this.stats.regions = this.expansion?.stats.regions ?? 1; this.stats.roads = this.expansion?.stats.roads ?? 0; this.stats.buildings = this.expansion?.stats.buildings ?? 0; this.stats.vehicleCount = this.expansion?.stats.vehicleCount ?? 0;
     return { caught: false, monster: this.monsterBrain.snapshot() };
   }
 
   resetMonster() { this.monsterBrain.reset(this.monsterOrigin); this.monsterRoot.position.set(this.monsterOrigin.x, this.sampleGroundHeight(this.monsterOrigin.x, this.monsterOrigin.z), this.monsterOrigin.z); this.caughtHandled = false; }
   async enableAudio(audioManager) { await audioManager.unlock(); this.soundscape.connect(audioManager.context, audioManager.master); }
-  dispose() { this.interactionSystem?.clear(); this.soundscape.dispose(); this.group.traverse((object) => { object.geometry?.dispose?.(); if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose()); else object.material?.dispose?.(); }); this.scene.remove(this.group); }
+  dispose() { this.interactionSystem?.clear(); this.expansion?.dispose(); this.soundscape.dispose(); this.group.traverse((object) => { object.geometry?.dispose?.(); if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose()); else object.material?.dispose?.(); }); this.scene.remove(this.group); }
 }

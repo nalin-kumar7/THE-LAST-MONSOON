@@ -64,3 +64,16 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 - `src/characters/CharacterSaveManager.js` — three independent browser-local save slots and per-character progression.
 - `src/ui/CharacterSelectionController.js` — cinematic selection screen, full-body Three.js preview, rotation/zoom/intro, character details, save selection and entry confirmation.
 - Final creator GLB likeness, skin/wardrobe, face-expression and authored animation assets remain unprovided and uncleared.
+
+
+## Phase 6 expanded Devgaon world inventory
+
+- `ENV-DEVGAON-2500-WORLD` — canonical 2,500 m × 2,500 m source map and ten region definitions in `src/world/DevgaonWorldMap.js`; procedural 3D layout in `src/world/DevgaonWorldExpansion.js`.
+- `ENV-DEVGAON-REGIONAL-SET` — regional building shells/interiors, village infrastructure, temple complex, riverside, mansion, fields, vegetation and static transport/wildlife prototypes in `src/world/DevgaonWorldExpansion.js`. All are original procedural geometry; no external asset packs were used.
+- `SYS-DEVGAON-TERRAIN-STREAMING` — continuous terrain sampler and 256 m tile streaming around the active player.
+- `SYS-DEVGAON-SPATIAL-LOD-CULLING` — 128 m region-scoped cells, frustum/distance/coarse occlusion culling and vegetation high/low LOD sets. Browser/GPU frame-time profiling remains open.
+- `SYS-DEVGAON-ROAD-NAVIGATION` — twelve bidirectional road/trail links and shortest-route graph query. Not a production navmesh or obstacle-aware movement solver.
+- `UI-DEVGAON-WORLD-ATLAS` — in-game canvas map with ten numbered regions, route lines and current-position marker; press M.
+- `AUDIO-DEVGAON-SPATIAL-ZONES` — synthesized region-specific ambience gains in `src/audio/VillageSoundscape.js`, cross-faded on region changes.
+
+No third-party models, images, textures, sounds or maps were scraped or imported. The world is a source-generated blockout and all Phase 6 entries remain **prototype** pending in-browser traversal, visual review, performance profiling and replacement with final authored assets. See `DEVGAON_WORLD_MAP.md` for coordinates, regions and links.

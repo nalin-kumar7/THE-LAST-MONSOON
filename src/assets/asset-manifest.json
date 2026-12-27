@@ -170,6 +170,105 @@
         "three@0.180.0"
       ],
       "verification": "Eight profile-driven distinct prototype appearances and procedural locomotion/interaction state animation wired in source; browser visual and animation verification pending; approved final models not supplied"
+    },
+    {
+      "assetId": "ENV-DEVGAON-2500-WORLD",
+      "displayName": "Devgaon 2.5 km by 2.5 km interconnected world map and ten regions",
+      "assetType": "environment",
+      "sourceFile": "src/world/DevgaonWorldMap.js",
+      "runtimeFile": "src/world/DevgaonWorldExpansion.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Deterministic source-generated world layout and procedural greybox environment; no third-party world assets",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Ten-region layout, 12 connecting route segments, map bounds and terrain sampler covered by Node tests; live browser navigation and visual validation pending"
+    },
+    {
+      "assetId": "ENV-DEVGAON-REGIONAL-SET",
+      "displayName": "Procedural regional buildings, temples, village infrastructure, vegetation and transport props",
+      "assetType": "environment-set",
+      "sourceFile": "src/world/DevgaonWorldExpansion.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Generated primitive/procedural geometry and project material assignments only; not final authored production art",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Ten regional procedural builders and reusable building-door/interior interactions implemented in source; runtime visuals and human exploration not verified"
+    },
+    {
+      "assetId": "SYS-DEVGAON-TERRAIN-STREAMING",
+      "displayName": "Continuous elevation sampler and 256 metre terrain tile streaming",
+      "assetType": "world-system",
+      "sourceFile": "src/world/DevgaonWorldMap.js",
+      "runtimeFile": "src/world/DevgaonWorldExpansion.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original procedural runtime code",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Elevation determinism/continuity and world bounds covered by unit tests; terrain mesh seams, streaming frame cost and GPU memory not browser-tested"
+    },
+    {
+      "assetId": "SYS-DEVGAON-SPATIAL-LOD-CULLING",
+      "displayName": "128 metre spatial cells, frustum/distance/occlusion culling and vegetation LOD",
+      "assetType": "world-system",
+      "sourceFile": "src/world/WorldSpatialIndex.js",
+      "runtimeFile": "src/world/DevgaonWorldExpansion.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original spatial partitioning and visibility code",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Source integration and project syntax/import checks passed; Three.js frustum behaviour, false occlusion, LOD pop and frame-time impact need browser profiling"
+    },
+    {
+      "assetId": "SYS-DEVGAON-ROAD-NAVIGATION",
+      "displayName": "Connected road/trail region graph and shortest-route query system",
+      "assetType": "navigation-system",
+      "sourceFile": "src/world/DevgaonNavigation.js",
+      "runtimeFile": "src/world/DevgaonWorldMap.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original route graph and path query logic",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Node tests verify all ten regions are connected to the village centre and route queries return ordered connected paths; obstacle-aware navmesh and live path guidance not implemented"
+    },
+    {
+      "assetId": "UI-DEVGAON-WORLD-ATLAS",
+      "displayName": "In-game 2D top-down Devgaon ten-region world atlas",
+      "assetType": "user-interface",
+      "sourceFile": "src/ui/HUDController.js",
+      "runtimeFile": "src/styles.css",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original canvas-drawn map UI",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Map render and M toggle implemented in source; canvas output and pointer-lock interaction require browser verification"
+    },
+    {
+      "assetId": "AUDIO-DEVGAON-SPATIAL-ZONES",
+      "displayName": "Cross-faded synthesized ambience zones for the ten world regions",
+      "assetType": "audio-system",
+      "sourceFile": "src/audio/VillageSoundscape.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Web Audio procedural noise and oscillator ambience only; no field recordings or third-party clips",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Audio zone routing implemented in source; browser autoplay unlock, actual playback and spatial transitions not tested"
     }
   ]
 }
