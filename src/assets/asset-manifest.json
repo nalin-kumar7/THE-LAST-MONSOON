@@ -84,6 +84,77 @@
         "three@0.180.0"
       ],
       "verification": "Pipeline, optional effects and quality configuration implemented; build and browser/GPU validation pending"
+    },
+    {
+      "assetId": "ENV-DEVGAON-VILLAGE-SLICE",
+      "displayName": "Devgaon procedural Indian village chapter blockout",
+      "assetType": "environment",
+      "sourceFile": "src/world/VillageSliceWorld.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Source-generated procedural geometry/material assignments; no third-party or final production art assets",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Village layout, five houses, stalls, interiors, props, terrain and phase-driven weather are implemented in source; browser visual/runtime verification pending"
+    },
+    {
+      "assetId": "CHAR-DEVGAON-NPC-STANDINS",
+      "displayName": "Kamala, Raghu and Shankar temporary procedural NPC stand-ins",
+      "assetType": "character-set",
+      "sourceFile": "src/world/VillageSliceWorld.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Generic temporary procedural characters; not based on real people",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Three registered NPC interaction/dialogue handlers and simple phase routines are implemented in source; in-browser interaction and animation not tested"
+    },
+    {
+      "assetId": "CHAR-DEVGAON-MONSTER-PLACEHOLDER",
+      "displayName": "The Figure temporary monster placeholder",
+      "assetType": "character",
+      "sourceFile": "src/world/VillageSliceWorld.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Generic fictional procedural horror placeholder only",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Vision/hearing/chase/search/hide/escape state machine is unit-tested; 3D collision and visual runtime not browser-tested"
+    },
+    {
+      "assetId": "AUDIO-DEVGAON-PROCEDURAL-SOUNDSCAPE",
+      "displayName": "Devgaon procedurally generated Web Audio ambience",
+      "assetType": "audio-system",
+      "sourceFile": "src/audio/VillageSoundscape.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Synthesized oscillators/noise only; no third-party recordings",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Soundscape node creation and phase routing implemented in source; browser autoplay unlock and speaker output not tested"
+    },
+    {
+      "assetId": "STORY-DEVGAON-CHAPTER",
+      "displayName": "Devgaon chapter dialogue, objective, evidence, phase and ending state machine",
+      "assetType": "story-content",
+      "sourceFile": "src/story/VillageChapterDirector.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Provisional original first-slice dialogue/story content; not final global canon",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Dialogue, shop purchase, phase gates, evidence, monster escape requirement and ending guard covered by Node unit tests"
     }
   ]
 }

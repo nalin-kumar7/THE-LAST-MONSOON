@@ -1,10 +1,11 @@
 /** Validates high-level application scene transitions independently of Three.js. */
 const TRANSITIONS = {
-  boot: new Set(['menu', 'test-world', 'error']),
-  menu: new Set(['test-world', 'settings', 'error']),
+  boot: new Set(['menu', 'test-world', 'village-chapter', 'error']),
+  menu: new Set(['test-world', 'village-chapter', 'settings', 'error']),
   settings: new Set(['menu']),
   'test-world': new Set(['menu', 'paused', 'error']),
-  paused: new Set(['test-world', 'menu']),
+  'village-chapter': new Set(['menu', 'paused', 'error']),
+  paused: new Set(['village-chapter', 'test-world', 'menu']),
   error: new Set(['menu']),
 };
 

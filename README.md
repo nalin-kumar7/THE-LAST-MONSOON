@@ -13,7 +13,11 @@ npm run dev
 
 Open the local URL printed by Vite. Click the game canvas to capture the mouse.
 
-## Phase 2 test controls
+## Current playable slice — Phase 4 Devgaon
+
+The active application scene is now the compact Devgaon village chapter: five village houses, Kamala's tea stall, Raghu's samosa cart, Shankar the villager, a sealed well, optional investigation clues, a sunset/storm/night progression and a monster encounter with a tea-stall storeroom hiding point. Story and characters are provisional first-slice content, not the final global story bible. The target 15–20 minute duration has not been measured in a full playthrough.
+
+## Controls
 
 - `W A S D` / arrow keys — camera-relative movement
 - No modifier — walk
@@ -28,7 +32,7 @@ Open the local URL printed by Vite. Click the game canvas to capture the mouse.
 - `R` — reset player position
 - Click **ENABLE AUDIO** to unlock Web Audio
 
-The test world contains explicitly non-canonical examples of a door, pickup, container, inspectable marker, environmental lantern and an unassigned NPC interaction point.
+Interact with Kamala, Raghu and Shankar; repeat shop interactions for cutting chai and samosas. Examine the old house photograph, bell rope and bus ledger. Search beneath the sealed well stone, hide in the tea-stall storeroom when the figure is alerted, then return to the bus stop after escaping.
 
 ## Checks
 
@@ -46,7 +50,7 @@ npm run build
 src/
   app/           application lifecycle and composition
   assets/        asset manifest validation and GLTF/texture loading
-  audio/         Web Audio facade
+  audio/         Web Audio facade and generated village soundscape
   characters/    eight-slot roster, GLB/animation loader, temporary rig
   core/          event bus, clock, state, diagnostics, logging
   input/         keyboard/pointer input
@@ -54,8 +58,9 @@ src/
   player/        kinematic third-person motor and movement state machine
   rendering/     renderer, camera, lighting, render loop
   settings/      persisted runtime settings
+  story/         chapter state machine and monster perception/pursuit logic
   ui/            HUD, interaction feedback, pause and diagnostics
-  world/         procedural greybox, terrain sampling and collision facade
+  world/         legacy test ground and Devgaon procedural village slice
 scripts/         project structure, syntax and local-import checks
 tests/           Node unit tests
 ```
@@ -63,7 +68,7 @@ tests/           Node unit tests
 ## Project rules
 
 - `MASTER_SPECIFICATION.md` is the working requirements baseline. Facts are labeled confirmed, provisional or TBD.
-- The Phase 1/2 test world is a non-canonical technical greybox, not a final story location.
+- The legacy Phase 1/2 test world is retained as a non-canonical technical greybox; the active Devgaon Phase 4 slice is provisional story content, not the final global setting.
 - Keep modules focused; do not introduce gameplay rules into renderer code.
 - Every asset needs source, license/rights and verification metadata before production approval.
 - Never mark creator identity/likeness assets cleared without written permissions.
@@ -77,3 +82,8 @@ The environment used for this handoff cannot resolve `registry.npmjs.org` (`EAI_
 ## Phase 3 rendering foundation
 
 Phase 3 adds the procedural PBR/material factory, terrain blend and wet shaders, instanced spatial-cell vegetation with LOD, dynamic day/night and lightning lighting, PMREM environment capture, selective planar water reflection, profile-driven post-processing, rain/splashes/ripples/wind prototypes and expanded CPU/GPU/render telemetry. See `PHASE3_RENDERING_REPORT.md` for exact feature status and limitations. These systems are source-implemented but not yet shader/browser/performance-verified because npm registry DNS is currently blocked in the development environment.
+
+
+## Phase 4 validation
+
+`npm test` and `npm run check` pass headlessly. The Vite app has not yet been launched because the current environment cannot resolve `registry.npmjs.org` (`EAI_AGAIN`); `npm run dev` and `npm run build` consequently fail with `vite: not found`. Do not treat the source/test results as a browser playthrough. See `PHASE4_VILLAGE_SLICE_REPORT.md` and `DEVELOPMENT_STATUS.md`.

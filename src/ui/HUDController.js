@@ -1,22 +1,25 @@
 export class HUDController {
-  constructor(root, { audioManager, settings, onReset, onToggleDebug, onPause } = {}) {
+  constructor(root, { audioManager, settings, onReset, onToggleDebug, onPause, onAudioUnlocked } = {}) {
     this.root = root; this.audioManager = audioManager; this.settings = settings;
-    this.onReset = onReset; this.onToggleDebug = onToggleDebug; this.onPause = onPause;
+    this.onReset = onReset; this.onToggleDebug = onToggleDebug; this.onPause = onPause; this.onAudioUnlocked = onAudioUnlocked;
     this.metricsNode = null; this.debugNode = null; this.pauseNode = null; this.promptNode = null; this.toastNode = null; this.toastTimer = null;
     this.mount();
   }
   mount() {
     this.root.innerHTML = `
-      <header class="hud-header"><div class="brand-lockup"><span class="brand-mark">T</span><div><strong>THE LAST MONSOON</strong><small>DEVELOPMENT BUILD <i></i></small></div></div><div class="header-actions"><span class="status-chip"><b></b> TEST ENVIRONMENT</span><button class="icon-button" data-action="debug" title="Toggle diagnostics (F3)" aria-label="Toggle diagnostics">⌘</button><button class="icon-button" data-action="pause" title="Pause (Escape)" aria-label="Pause">Ⅱ</button></div></header>
-      <aside class="scene-card"><span class="eyebrow">CURRENT SCENE</span><strong>MONSOON TEST GROUND</strong><p>Procedural environment · Temporary character rig</p><div class="scene-rule"></div><span class="scene-note">Technical test scene. No story canon is asserted.</span></aside>
+      <header class="hud-header"><div class="brand-lockup"><span class="brand-mark">T</span><div><strong>THE LAST MONSOON</strong><small>DEVELOPMENT BUILD <i></i></small></div></div><div class="header-actions"><span class="status-chip"><b></b> DEVGAON · VILLAGE CHAPTER</span><button class="icon-button" data-action="debug" title="Toggle diagnostics (F3)" aria-label="Toggle diagnostics">⌘</button><button class="icon-button" data-action="pause" title="Pause (Escape)" aria-label="Pause">Ⅱ</button></div></header>
+      <aside class="scene-card"><span class="eyebrow">CURRENT SCENE</span><strong>DEVGAON · ONE LAST EVENING</strong><p>A quiet village at the edge of the monsoon</p><div class="scene-rule"></div><span class="scene-note">Talk to the stall owners. Follow the road when the light begins to fade.</span></aside>
+      <aside class="chapter-objective"><span class="eyebrow" data-phase>DAYTIME · DEVGAON</span><strong data-objective>Visit the tea stall and samosa cart. Ask about the old well.</strong></aside>
+      <section class="phase-banner" data-phase-banner hidden></section><section class="dialogue-panel" data-dialogue hidden><span class="eyebrow" data-speaker></span><p data-dialogue-text></p></section><section class="ending-panel" data-ending hidden><span class="eyebrow">THE LAST MONSOON</span><h1>THE ROAD REMEMBERS</h1><p data-ending-text></p><small>CHAPTER ONE · END</small></section>
       <section class="crosshair" aria-hidden="true"><span></span><span></span></section>
       <section class="interaction-prompt" data-interaction hidden aria-live="polite"></section><section class="interaction-toast" data-toast hidden aria-live="polite"></section>
       <footer class="hud-footer"><div class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SHIFT</kbd><span>RUN</span><kbd>ALT</kbd><span>SPRINT</span><i></i><kbd>C</kbd><span>CROUCH</span><kbd>SPACE</kbd><span>JUMP</span><i></i><kbd>E</kbd><span>INTERACT</span></div><div class="footer-right"><span class="audio-state">AUDIO LOCKED</span><button class="text-button" data-action="audio">ENABLE AUDIO</button><button class="text-button" data-action="reset">RESET POSITION</button></div></footer>
       <section class="debug-panel" hidden><div class="panel-heading"><span>RUNTIME TELEMETRY</span><button data-action="debug-close" aria-label="Close diagnostics">×</button></div><div class="metrics-grid" data-metrics></div><div class="asset-diagnostics" data-assets>Asset catalog: checking…</div><div class="log-diagnostics" data-log>Runtime log: no errors reported.</div></section>
-      <section class="pause-panel" hidden><div class="pause-card"><span class="eyebrow">SYSTEM PAUSED</span><h1>Take a breath.</h1><p>The test environment is paused. No progress is lost.</p><button class="primary-button" data-action="resume">RESUME</button><label class="setting-line">MASTER VOLUME <input data-volume type="range" min="0" max="1" step="0.01" value="${this.settings.get('masterVolume')}"></label><label class="setting-line">CAMERA DISTANCE <input data-distance type="range" min="3.5" max="13" step="0.25" value="${this.settings.get('cameraDistance')}"></label><label class="setting-line">MOUSE SENSITIVITY <input data-sensitivity type="range" min="0.0005" max="0.006" step="0.0001" value="${this.settings.get('mouseSensitivity')}"></label><label class="setting-line">GRAPHICS QUALITY <select data-quality><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select><small>Applies after restarting the game.</small></label></div></section>`;
+      <section class="pause-panel" hidden><div class="pause-card"><span class="eyebrow">SYSTEM PAUSED</span><h1>Take a breath.</h1><p>The village is paused. No progress is lost.</p><button class="primary-button" data-action="resume">RESUME</button><label class="setting-line">MASTER VOLUME <input data-volume type="range" min="0" max="1" step="0.01" value="${this.settings.get('masterVolume')}"></label><label class="setting-line">CAMERA DISTANCE <input data-distance type="range" min="3.5" max="13" step="0.25" value="${this.settings.get('cameraDistance')}"></label><label class="setting-line">MOUSE SENSITIVITY <input data-sensitivity type="range" min="0.0005" max="0.006" step="0.0001" value="${this.settings.get('mouseSensitivity')}"></label><label class="setting-line">GRAPHICS QUALITY <select data-quality><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select><small>Applies after restarting the game.</small></label></div></section>`;
     this.metricsNode = this.root.querySelector('[data-metrics]'); this.debugNode = this.root.querySelector('.debug-panel'); this.pauseNode = this.root.querySelector('.pause-panel');
     this.assetNode = this.root.querySelector('[data-assets]'); this.logNode = this.root.querySelector('[data-log]');
     this.promptNode = this.root.querySelector('[data-interaction]'); this.toastNode = this.root.querySelector('[data-toast]');
+    this.phaseNode = this.root.querySelector('[data-phase]'); this.objectiveNode = this.root.querySelector('[data-objective]'); this.bannerNode = this.root.querySelector('[data-phase-banner]'); this.dialogueNode = this.root.querySelector('[data-dialogue]'); this.speakerNode = this.root.querySelector('[data-speaker]'); this.dialogueTextNode = this.root.querySelector('[data-dialogue-text]'); this.endingNode = this.root.querySelector('[data-ending]'); this.endingTextNode = this.root.querySelector('[data-ending-text]');
     this.root.addEventListener('click', (event) => {
       const action = event.target.closest('[data-action]')?.dataset.action; if (!action) return;
       if (action === 'debug' || action === 'debug-close') this.onToggleDebug?.();
@@ -33,6 +36,7 @@ export class HUDController {
     await this.audioManager?.unlock(); this.audioManager?.playUiTone(520, 0.11);
     this.root.querySelector('.audio-state').textContent = this.audioManager?.context ? 'AUDIO ENABLED' : 'AUDIO UNAVAILABLE';
     this.root.querySelector('[data-action="audio"]').textContent = 'AUDIO READY';
+    this.onAudioUnlocked?.();
   }
   setInteractionPrompt(target) {
     if (!this.promptNode) return;
@@ -43,6 +47,25 @@ export class HUDController {
     if (!this.toastNode || !message) return;
     this.toastNode.textContent = message; this.toastNode.hidden = false;
     clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => { this.toastNode.hidden = true; }, 2600);
+  }
+
+  updateChapter(phase, objective) {
+    if (this.phaseNode) this.phaseNode.textContent = `${String(phase).toUpperCase()} · DEVGAON`;
+    if (this.objectiveNode) this.objectiveNode.textContent = objective ?? '';
+  }
+  showPhaseBanner(message) {
+    if (!this.bannerNode || !message) return;
+    this.bannerNode.textContent = message; this.bannerNode.hidden = false;
+    clearTimeout(this.bannerTimer); this.bannerTimer = setTimeout(() => { this.bannerNode.hidden = true; }, 5200);
+  }
+  showDialogue(speaker, text) {
+    if (!this.dialogueNode) return;
+    this.speakerNode.textContent = speaker ?? 'DEVGAON'; this.dialogueTextNode.textContent = text ?? ''; this.dialogueNode.hidden = false;
+    clearTimeout(this.dialogueTimer); this.dialogueTimer = setTimeout(() => { this.dialogueNode.hidden = true; }, Math.min(12500, Math.max(5200, String(text ?? '').length * 44)));
+  }
+  showEnding(text) {
+    if (!this.endingNode) return; this.endingTextNode.textContent = text ?? ''; this.endingNode.hidden = false;
+    this.dialogueNode.hidden = true; this.bannerNode.hidden = true;
   }
   toggleDebug(force) { this.debugNode.hidden = force === undefined ? !this.debugNode.hidden : !force; }
   setPaused(paused) { this.pauseNode.hidden = !paused; }
@@ -57,5 +80,5 @@ export class HUDController {
     this.assetNode.textContent = `ASSETS · ${assets.cachedAssets} cached · ${assets.totalRequested} requested · ${assets.pendingOrLoaded} loaded · GPU timer ${snapshot.gpuTimerAvailable ? 'available' : 'unavailable'}`;
     if (latestLog) this.logNode.textContent = `${latestLog.level.toUpperCase()} · ${latestLog.scope} · ${latestLog.message}`;
   }
-  dispose() { clearTimeout(this.toastTimer); this.root.replaceChildren(); }
+  dispose() { clearTimeout(this.toastTimer); clearTimeout(this.bannerTimer); clearTimeout(this.dialogueTimer); this.root.replaceChildren(); }
 }

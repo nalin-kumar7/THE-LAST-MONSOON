@@ -2,12 +2,12 @@
 
 **Updated:** 2026-12-27  
 **Repository:** Freshly initialized project at `THE_LAST_MONSOON/`  
-**Current phase:** Phase 3 — visual identity and rendering pipeline (in progress)
-**Overall Phase 1 status:** **PARTIALLY IMPLEMENTED — source and unit checks present; dependency-backed build and browser/WebGL acceptance still unverified.**
+**Current phase:** Phase 4 — Devgaon playable village slice (in progress)
+**Overall status:** **Phases 1–4 remain open. Phase 4 has a playable-slice implementation and headless gameplay logic tests, but the game cannot be launched in this environment because npm dependency installation is blocked.**
 
 ## 1. Execution summary
 
-The project is being created from scratch as explicitly requested. No original repository is required. A new Vite + JavaScript ES module + Three.js project has been initialized. `MASTER_SPECIFICATION.md` consolidates confirmed project requirements and a complete subsystem structure. Missing narrative/content facts are marked TBD; provisional technical decisions are documented. Phase 1 source code, test scene, input, camera, greybox movement/collision, assets, audio, settings, UI, diagnostics and logging modules have been created.
+The project is being created from scratch as explicitly requested. No original repository is required. A new Vite + JavaScript ES module + Three.js project has been initialized. `MASTER_SPECIFICATION.md` consolidates confirmed project requirements and a complete subsystem structure. Missing narrative/content facts are marked TBD; provisional technical decisions are documented. Phase 1 source code, input, camera, movement/collision, assets, audio, settings, UI, diagnostics and logging modules have been created. The active application now boots into the Devgaon Phase 4 slice; `TestWorld.js` remains as a legacy technical reference, not the active scene.
 
 The current environment cannot resolve `registry.npmjs.org` (`EAI_AGAIN`). Therefore, the pinned Vite and Three.js dependencies have not been installed. The browser-based Three.js scene and production build cannot be run here. This is an environment validation blocker, not a reason to stop Phase 1 source implementation.
 
@@ -303,7 +303,7 @@ See `PHASE3_RENDERING_REPORT.md` for the complete requirement-by-requirement mat
 | Check | Result | Evidence |
 |---|---|---|
 | `npm test` | **PASS — 31/31** | 31 Node unit/logic tests, 0 failures. Includes the Phase 3 quality-profile tests. |
-| `npm run check` | **PASS** | 23 required files, 36 JS syntax checks, all relative imports resolved, 6 asset-manifest records. |
+| `npm run check` | **PASS** | 28 required files, 36 JS syntax checks, all relative imports resolved, 6 asset-manifest records. |
 | `node --check` on core Phase 3 modules | **PASS** | `MaterialFactory.js`, `TestWorld.js`, `GameApplication.js` and other JS are covered by project checker. |
 | `git diff --check` | **PASS** | No whitespace errors in the current Phase 3 changes. |
 | `npm install --no-audit --no-fund --fetch-retries=0 --fetch-timeout=15000` | **BLOCKED** | Actual output: `npm error code EAI_AGAIN`, `getaddrinfo`, request to `https://registry.npmjs.org/three`. |
@@ -338,11 +338,96 @@ Fresh command results:
 
 - `npm install --no-audit --no-fund --fetch-retries=0 --fetch-timeout=15000`: failed with `npm error code EAI_AGAIN`, `getaddrinfo`, request to `https://registry.npmjs.org/three`.
 - `npm test`: **PASS — 31/31** (0 failures).
-- `npm run check`: **PASS** — 23 required files, 36 JavaScript syntax checks, all relative imports resolved, 6 asset-manifest records.
+- `npm run check`: **PASS** — 28 required files, 36 JavaScript syntax checks, all relative imports resolved, 6 asset-manifest records.
 - `npm run build`: **BLOCKED**, exit 127, `sh: 1: vite: not found`.
 - `npm run dev -- --host 127.0.0.1`: **BLOCKED**, exit 127, `sh: 1: vite: not found`.
 - `git diff --check`: **PASS**, no whitespace errors.
 
 No successful install, Vite dev server, production build, browser test, shader compilation, or hardware benchmark has occurred. The limitation remains an external registry DNS/network failure plus unavailable local browser/WebGL execution, not a verified code-build failure.
 
-**Phase 3 is not complete and no Phase 4 work has started.**
+**Historical note:** when this Phase 3 entry was first recorded, Phase 4 had not started. The current Phase 4 implementation and acceptance ledger are in Section 10 below; Phase 3 still remains open.
+
+## 10. Phase 4 — Devgaon first playable village slice (2026-12-27)
+
+**Status: PARTIALLY IMPLEMENTED — source-integrated village chapter and headless gameplay checks pass; launch, Three.js runtime, browser playthrough and the 15–20 minute duration are NOT TESTED.** Phase 2/3 systems were reused; no new standalone project was created. The former `TestWorld` is no longer used by the application bootstrap for the active game scene.
+
+### 10.1 Implemented content in source
+
+- **Village layout:** `src/world/VillageSliceWorld.js` builds the compact Devgaon slice: a laterite main road, five mud/plaster/brick village homes with clay-tile roofs and open-front interiors, verandahs, charpai/trunks/brass pots, Kamala's tea stall, Raghu's samosa cart, banyan and sealed well, roadside trees, hand-pump, bicycle, clay pots, street lamps and bus stop/exit gate. Terrain, road/ruts/verge are height-sampled and deformed to the same ground function. The road mesh's Z sampling was corrected during review.
+- **Walkable start and obstacle layout:** the Phase 2 `PlayerController`, `CameraDirector`, `CollisionWorld` and `InteractionSystem` are composed by `GameApplication`. House walls and shop counters register static blockers; the monster uses the same collision resolver. Shopkeeper interaction points were moved outside the stall counters and elevated to the character torso for focus/raycast alignment.
+- **Temporary characters:** three procedural NPC stand-ins are generated: Kamala (tea shop owner), Raghu (samosa seller) and Shankar (villager). Shankar follows a small daytime waypoint loop; all three move toward home positions as sunset begins. Dialogue state is data-driven in `VillageChapterDirector.js`; repeated shop interactions purchase cutting chai and samosas once, then dialogue continues.
+- **Interiors and investigation:** the first west house has a 1998 photograph clue; the well has a bell rope and evidence interaction; the village gate has the bus ledger; the tea-stall storeroom is a hiding point. Interactions are registered through the existing proximity/facing/line-of-sight system.
+- **Day → sunset → storm → night:** the chapter state machine tracks three NPC conversations, timed sunset, well evidence, a storm hold and night reveal. `GameApplication` blends sky colour and exponential fog density; the existing `LightingRig` changes sun/moon intensity and colour; `VillageSliceWorld` turns on shop/interior/street lights, changes NPC routines, rain/splash/puddle/ripple visibility, wetness and procedural ambience.
+- **Weather and audio:** bounded rain and splash particles are recycled, puddles and expanding ripple rings animate, wet material uniforms are driven by chapter phase, wind moves the instanced canopy, and lightning/thunder are generated. `VillageSoundscape.js` generates bird chirps, insects, wind, rain, low night drone and thunder via Web Audio after the player enables audio. No external sound assets are included.
+- **Monster encounter:** `MonsterBrain.js` uses a vision cone, sight distance, wall line-of-sight raycast supplied by the world, speed-dependent hearing, last-known-position memory, chase/search states and contact detection. Movement is resolved against the static capsule/AABB collision world. Hiding in the storeroom prevents visual/hearing detection; remaining hidden for seven seconds after alert breaks pursuit. The player can also escape when the monster loses the trail after a visual chase.
+- **Revelation and chapter ending:** collecting the brass anklet/photo at the sealed well triggers the investigation/storm sequence. The monster encounter must be registered and escaped before the player can leave through the bus stop. The ending reveals the photograph in the player's handwriting and a second figure aboard a bus whose destination changes to `YOUR HOME`.
+- **Pacing:** default authored timers are 540 seconds to sunset after speaking with all three NPCs (600-second fallback), 240 seconds of sunset investigation/storm build-up after evidence, then a 22-second storm reveal. This supports a 15–20 minute *design target* when combined with conversations, shop visits, clue exploration, travel and the encounter. Actual play duration has not been measured; these timings remain tunable.
+- **Pause correctness:** pause now freezes chapter time, NPC routines, weather, the monster and lighting simulation; the camera/UI may still render.
+
+### 10.2 Requirement traceability
+
+| Requirement | Status | Evidence / remaining validation |
+|---|---|---|
+| Main village road, Indian village houses, mud/brick walls and tiled roofs | **Implemented in source** | Procedural meshes in `VillageSliceWorld.js`; visual proportions/material quality not browser-checked. |
+| Trees, vegetation, tea stall, samosa stall and street props | **Implemented in source** | Procedural props, instanced tree trunks/canopies, shop set dressing and street props. |
+| Basic house interiors | **Implemented in source** | Open doorway, floor, charpai, trunk, brass pot, lamp and a photograph interaction. |
+| Environmental audio | **Implemented in source** | Procedural Web Audio soundscape; audio unlock/browser speaker output not tested. |
+| Existing third-person controller integration | **Implemented in source** | `GameApplication` creates the existing player motor, camera director and collision world for the village spawn; runtime control feel not tested. |
+| Three NPCs and actual dialogue/shop interactions | **Implemented in source; logic tested** | Three registered NPC callbacks, dialogue progression and one-time chai/samosa purchase flags; real in-scene prompt/interaction not browser-tested. |
+| Peaceful daytime / gradual sunset / NPC and streetlight changes | **Implemented in source** | Chapter phase machine, NPC targets, lamp intensities, interpolated key lighting and sky/fog blending; visual interpolation not tested. |
+| Supernatural rain, puddles, wetness, water ripples, fog, lightning and night ambience | **Implemented in source** | Recycled particle buffers, ring ripple animation, PBR wetness hooks, FogExp2 transition, lights and audio; shader/visual fidelity not tested. |
+| Monster detects player through gameplay logic | **Implemented in source; logic tested** | FOV/range/LOS and running/sprinting hearing, chase/search memory and contact state; world raycasts and runtime encounter not tested. |
+| Hiding or escape opportunity | **Implemented in source; logic tested** | Storeroom hide spot plus 7-second hidden escape and search-distance escape; physical accessibility not browser-tested. |
+| Evidence and investigation objective | **Implemented in source; logic tested** | Well evidence and optional family photo, bell-rope and bus-ledger clues; in-scene sequencing not runtime-tested. |
+| Revelation and cliffhanger | **Implemented in source; logic tested** | Gate completion guard and ending text tested through chapter state machine; HUD/ending presentation not browser-tested. |
+| 15–20 minute playable duration | **Partially implemented / Not Tested** | Long-form target timers and activities authored; no complete timed playthrough was possible. |
+| Launch game, complete playable browser chapter | **Blocked / Not Tested** | npm install returns `EAI_AGAIN`; `npm run dev` and `npm run build` stop at `vite: not found`; browser/WebGL playthrough not available. |
+
+### 10.3 Checks actually run for Phase 4
+
+| Command/check | Result | Evidence |
+|---|---|---|
+| `npm test` | **PASS — 41 tests, 0 failures** | Node suite covers chapter phase progression, evidence gating, NPC dialogue/purchases, ending guard, monster FOV/LOS/hearing/hiding, monster collision resolver plus prior player/camera/interaction/material/quality helpers. |
+| `npm run check` | **PASS** | `Project check passed: 28 required files, 41 JavaScript syntax checks, all relative imports resolved, 11 asset manifest records.` |
+| `git diff --check` | **PASS** | No whitespace errors. |
+| `npm install --ignore-scripts --no-audit --no-fund --fetch-retries=0 --loglevel=error` | **BLOCKED** | Actual: `npm error code EAI_AGAIN`, `getaddrinfo`, `request to https://registry.npmjs.org/three failed`. |
+| `npm run dev -- --host 127.0.0.1` | **BLOCKED**, exit 127 | Actual: `sh: 1: vite: not found`. |
+| `npm run build` | **BLOCKED**, exit 127 | Actual: `sh: 1: vite: not found`. |
+| Browser/WebGL/complete playthrough | **NOT TESTED** | No installed Three.js/Vite runtime; previous managed browser local navigation returned `net::ERR_BLOCKED_BY_ADMINISTRATOR`. |
+
+### 10.4 Remaining limitations
+
+1. The game has not been launched. Three.js `VillageSliceWorld` meshes, post-processing, GLSL materials and audio nodes are source-written but not runtime-verified. No visual correctness, stability or playable completion claim is made.
+2. NPCs and the monster use procedural placeholder meshes, not final character art, facial animation, motion-captured locomotion or creator likenesses. The monster uses kinematic pursuit, not navmesh pathfinding; it can get stuck on complex geometry even though static AABB collision prevents direct wall-crossing.
+3. Collision covers registered static house/shop blockers and world bounds, not every prop/tree, arbitrary mesh collision, dynamic rigid bodies or navmesh navigation. NPC routines are simple waypoints/return targets rather than a full schedule simulation.
+4. Rain, splashes and ripples are stylized point/ring systems. Puddles do not physically accumulate; flowing water is not a fluid simulation. Ambient audio is generated procedurally and is not a final authored mix or recorded village field ambience.
+5. Story/setting “Devgaon”, character names, 1998 mystery and ending are provisional chapter content introduced for this vertical slice. They do not silently replace the still-TBD global story bible or the unknown eight-creator roster.
+6. The 15–20 minute duration is an authored target based on timers and available interactions, not a measured end-to-end playthrough. Tune timings after first human playtest.
+7. Phases 1–3 remain open because their previous dependency-backed build/browser/WebGL acceptance gates are unresolved. Phase 4 does not retroactively close earlier gates.
+
+### 10.5 Windows manual acceptance procedure
+
+On Windows with Node.js >=20.19 and working access to the npm registry, extract the Phase 4 ZIP and run from the project root:
+
+```powershell
+node --version
+npm install
+npm test
+npm run check
+npm run dev
+```
+
+Open the URL printed by Vite (normally `http://localhost:5173/`). Click the canvas to capture the mouse. Click **ENABLE AUDIO** once. Controls: WASD/arrows to walk, Shift to run, Shift+Alt to sprint, C/Ctrl to crouch, Space to jump, mouse to orbit, E to interact, Escape to pause, F3 for diagnostics, R to reset.
+
+Suggested first-playthrough route:
+
+1. Speak with Kamala at the tea stall, interact again to buy cutting chai, then speak with Raghu and Shankar. Speak to all three to unlock the sunset evidence phase.
+2. Walk the road, visit the first west house and examine the dated family photo; inspect the bus ledger at the south gate if desired.
+3. At sunset, go beneath the banyan to the sealed well. Examine the bell rope and search beneath the loose stone for the anklet/photo evidence.
+4. As the storm gathers and the figure appears, move away from the well. Do not sprint nearby unless you want to risk attracting it.
+5. Use the `E` hide prompt at the tea-stall storeroom and remain concealed for seven seconds after it is alerted, then press E to leave; alternatively break its pursuit through distance after it has visually chased you.
+6. Return to the bus stop/gate and use E to trigger the revelation ending.
+
+Then complete a timed 15–20 minute playthrough and verify prompts, collision, NPC positions, visual phase changes, rain/wetness, thunder timing, monster pursuit/hiding/escape and the ending. Record browser console errors, actual duration, GPU/CPU/frame-time telemetry and any navigation deadlocks. Finally run `npm run build` and `npm run preview`.
+
+**Phase 4 remains open. No Phase 5 work has started.**

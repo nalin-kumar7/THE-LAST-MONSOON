@@ -10,6 +10,7 @@ const required = [
   'src/rendering/CameraDirector.js', 'src/rendering/CameraOrbitModel.js', 'src/assets/AssetManager.js', 'src/world/TestWorld.js',
   'src/player/PlayerController.js', 'src/interactions/InteractionSystem.js', 'src/characters/ProceduralCharacter.js', 'src/characters/CharacterRoster.js', 'src/characters/CharacterModelLoader.js',
   'src/rendering/QualityProfiles.js', 'src/rendering/ProceduralTextureMaps.js', 'src/rendering/MaterialFactory.js', 'src/rendering/PostProcessingPipeline.js', 'src/rendering/EnvironmentProbe.js',
+  'src/world/VillageSliceWorld.js', 'src/story/VillageChapterDirector.js', 'src/story/MonsterBrain.js', 'src/audio/VillageSoundscape.js', 'PHASE4_VILLAGE_SLICE_REPORT.md',
 ];
 const missing = [];
 for (const file of required) {

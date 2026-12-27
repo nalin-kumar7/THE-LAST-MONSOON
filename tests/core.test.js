@@ -61,6 +61,14 @@ test('GameState emits transitions and rejects unknown states', () => {
   assert.throws(() => state.set('flying'), /Unknown game state/);
 });
 
+test('SceneFlow supports the actual Devgaon village chapter and pause loop', () => {
+  const flow = new SceneFlow(new EventBus());
+  flow.transition('village-chapter');
+  flow.transition('paused');
+  flow.transition('village-chapter');
+  assert.equal(flow.current, 'village-chapter');
+});
+
 test('SceneFlow allows the test-world and pause loop and rejects illegal transitions', () => {
   const flow = new SceneFlow(new EventBus());
   flow.transition('test-world');

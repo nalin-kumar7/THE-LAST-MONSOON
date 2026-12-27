@@ -1,12 +1,17 @@
 # Development Roadmap
 
-The project is one continuous repository; phases are delivery gates, not separate projects. The owner's canonical phase requirements supersede this provisional sequence.
+The project is one continuous repository; phases are delivery gates, not separate projects. Owner-supplied requirements supersede provisional planning. Earlier phase gates remain open until dependency-backed builds and browser/hardware acceptance are evidenced.
 
 | Phase | Focus | Exit evidence | Current status |
 |---|---|---|---|
-| 0 | Technical direction, tool/environment review, architecture, assets/licensing and performance plan | Phase 0 handoff docs and feasibility tests | Documentation and source-level utility tests created; GPU/browser verification pending |
-| 1 | Project foundation and playable greybox | Vite project, Three.js scene, camera, movement/collision, assets, UI/audio/settings/debug, checks/build | Source foundation and 12 baseline unit tests exist; still externally blocked by npm DNS and browser policy, not formally accepted |
-| 2 | Third-person player controller, camera, interactions, collision and character animation foundation | Walk/run/sprint/crouch/jump; smooth motor and turning; ground-aware capsule collision; collision-safe camera; reusable typed interactions; animated temporary model; eight character slots; tests and manual browser evidence | **IN PROGRESS** — player motor, camera update, 3D AABB/capsule approximation, six interaction types, temporary procedural rig, GLB/clip loader and automated logic tests implemented; browser rendering remains unverified |
-| 3 | Supernatural and narrative systems | Approved monster AI, objectives, side quests, progression, checkpoints and cinematics | Not started; story/monster canon TBD |
-| 4 | Full content production | Approved eight-character roster, levels, cinematics, animation, dialogue and audio | Not started; creator rights and content TBD |
-| 5 | Optimization, accessibility, QA and release | Windows performance, full playthrough, installer, legal clearance and release QA | Not started |
+| 0 | Technical direction, tool/environment review, architecture, licensing and feasibility | Architecture handoff and bounded prototypes | **Partially complete** — docs/utility tests exist; GPU feasibility remains unverified. |
+| 1 | Project foundation and 3D runtime | Vite/Three.js scene, camera, stable loop, asset loader, UI/audio/settings/debug, production build and browser evidence | **Partially complete** — source and headless tests exist; npm registry DNS and browser execution block runtime acceptance. |
+| 2 | Third-person player controller and interaction foundation | Walk/run/sprint/crouch/jump, camera, collision, six interaction classes, temporary animated rig, eight-slot loader and browser acceptance | **Partially complete** — source and logic tests exist; Three.js runtime/browser acceptance remains open. |
+| 3 | Visual identity and rendering pipeline | PBR materials, procedural vegetation/LOD, lighting/weather/reflections/post FX, quality profiles, visual and performance benchmarks | **Partially complete** — source and logic checks exist; shader compilation, visual QA and hardware benchmarks remain open. |
+| 4 | First genuinely playable Indian village slice | 15–20 minute chapter with village, NPC/shop dialogue, day/sunset/storm/night, monster, hiding, evidence and cliffhanger; complete browser playthrough | **Partially complete** — Devgaon source integrated and 41/41 headless tests pass; dependency install/dev server/build/browser playthrough are blocked or not tested. |
+| 5 | Broader content production | Canonical story bible, approved creator roster/assets, further environments, chapters, side quests, cinematics and authored audio | Not started. |
+| 6 | Optimization, accessibility, QA and release | Target hardware benchmarks, full regression playthrough, Windows packaging, rights audit and release QA | Not started. |
+
+## Phase 4 slice plan
+
+The first chapter is deliberately bounded to Devgaon: a south bus stop, single laterite road, five houses, tea and samosa stalls, a banyan and sealed well. Use procedural geometry and temporary stand-ins until art/character/audio assets are supplied. Do not expand the open world during this gate. See `PHASE4_VILLAGE_SLICE_REPORT.md` for requirement-by-requirement evidence and external validation instructions.

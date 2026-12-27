@@ -419,13 +419,13 @@ The implementation may use a custom kinematic capsule-like controller for the st
 
 Implement PBR materials, terrain blending, wet surfaces, procedural environment instancing, foliage density and LOD, lighting/time-of-day/dynamic shadows, SSAO, fog approximations, selective reflections, post-processing, rain/water/wind effects, graphics profiles and measurable runtime performance. See `PHASE3_RENDERING_REPORT.md` for the detailed implementation and validation ledger.
 
-### Phase 4 — Supernatural and narrative systems
+### Phase 4 — First playable village vertical slice
 
-Implement approved monster AI, supernatural rules, objective/quest progression, encounter state machines, save/checkpoints, story flags and cinematic triggers.
+Build one contained, genuinely playable Indian village chapter using the existing renderer, player controller, camera, collision and interaction systems. Include the main road, houses/interiors, tea and samosa stalls, three NPCs with dialogue and shop interactions, daytime/sunset/supernatural night progression, weather and procedural ambience, one monster encounter with perception/chase/hiding/escape logic, one evidence discovery, an investigation objective and a cliffhanger ending. The 15–20 minute target must be timed in an actual playthrough; source timers and unit tests alone do not satisfy acceptance. Devgaon is provisional slice content, not final global story canon.
 
-### Phase 5 — Full content production
+### Phase 5 — Broader content production
 
-Approved creator assets, final environments, chapters, side quests, cinematics, dialogue, localization, animation and audio production.
+Expand content only after the first slice is accepted: approved creator assets, final environments, additional chapters, side quests, cinematics, dialogue, localization, character animation and authored audio production.
 
 ### Phase 6 — Optimization, QA and release
 
@@ -471,3 +471,38 @@ Lighting requirements include dynamic directional shadows, time-of-day interpola
 Post-processing tiers may include HDR bloom, a controlled cinematic grade, tone mapping, SSAO, depth of field and restrained grain. Motion blur requires a velocity-aware implementation and must remain disabled until validated. Weather prototypes include bounded rain, impacts/splashes, puddle ripple response, wetness, stylized flowing-water motion, foliage wind and atmospheric fog.
 
 Graphics profiles are Low, Medium, High and Ultra. Their settings must map to real renderer/world options and must be performance-tested on target hardware; profile names alone are not performance guarantees.
+
+
+## 18. Phase 4 first playable vertical slice — Devgaon (provisional content)
+
+**Owner-directed scope:** build one small, genuinely playable Indian village section instead of expanding the entire world. This slice uses the existing Vite/Three.js renderer, player motor, camera director, collision world, interaction registry, lighting/material/weather systems and audio facade. It is not a separate project.
+
+**Provisional content label:** Devgaon — One Last Evening. The village, named NPCs, 1998 mystery, monster and ending are first-slice content written to satisfy the Phase 4 production brief. They are not yet the global story bible or final regional setting. Cultural/art direction should be reviewed before final production.
+
+### 18.1 Environment blockout
+
+A compact laterite road runs from the south bus stop through five modest mud/plaster/brick houses toward a banyan and sealed well. Houses have pitched clay-tile roof forms, verandah steps, open front entries and simple interiors (floor, charpai, trunk, brass pot and lamp). Kamala's tea stall and Raghu's samosa cart sit directly along the road. Street dressing includes a hand pump, bicycle, pots, benches/poles and warm street lamps. Procedural geometry is a temporary, source-owned art blockout, not final photogrammetry or authored production assets.
+
+### 18.2 Slice cast and interaction contract
+
+- **Kamala — tea shop owner:** sequential dialogue about the monsoon and the sealed well; a repeated shop interaction grants one cutting chai.
+- **Raghu — samosa seller:** dialogue about the bus and old well; a repeated shop interaction grants one samosa.
+- **Shankar — villager:** daytime waypoint routine and escalating warnings about the banyan, the missing girl and voices in the rain.
+- **The figure:** a procedural non-canonical monster placeholder. Gameplay perception uses a facing cone, distance, static-wall line of sight and movement noise; chase/search memory and collision-resolved motion are explicit. Hiding in the tea-stall storeroom breaks an alert after seven continuous hidden seconds; a separated player may also escape after the monster searches the last known location.
+
+All NPC content must remain data-driven and eventually localized. Temporary procedural character geometry must not be interpreted as approved creator likeness assets.
+
+### 18.3 Slice objective and pacing
+
+1. Explore the daytime village and speak with all three NPCs; optional repeat interactions purchase chai/samosas.
+2. Examine the 1998 family photo, bus ledger and (after sunset) the old bell rope as optional investigation clues.
+3. Travel to the sealed well beneath the banyan and search beneath the loose stone to discover a brass anklet and photograph showing the player at the well on 17 July 1998.
+4. The sunset investigation interval builds toward supernatural rain; fog, sky, wetness, puddles/ripples, wind, lightning, thunder and night ambience activate in stages.
+5. The figure emerges from the well. It can visually detect the player or hear running/sprinting, pursue the last known location, collide against registered static obstacles and catch the player at contact distance. The tea-stall storeroom provides a hiding route.
+6. After a successful encounter escape, return to the bus stop. The photo's reverse contains the player's handwriting (“I came back to close it. If you are reading this, I failed.”); another figure boards a bus marked “YOUR HOME”.
+
+Default pacing is 540 seconds to sunset when the three conversations are complete (600-second fallback), 240 seconds for post-evidence investigation/sunset build-up, and 22 seconds from storm onset to the night reveal. Total target is 15–20 minutes after exploration, conversations, clue collection and pursuit are included; this is not a measured playtime claim until a full human playtest exists.
+
+### 18.4 Acceptance gates
+
+Source implementation and headless logic tests are not sufficient to accept this slice. Acceptance also requires an actual Vite launch, browser/WebGL play session, physical input, NPC/shop interactions, collision, day/sunset/storm/night transitions, monster sight/hearing/chase/hide/escape, evidence progression, ending and a timed 15–20 minute completion. Record real console errors and hardware performance. The first implementation status and unverified runtime limitations are in `DEVELOPMENT_STATUS.md` and `PHASE4_VILLAGE_SLICE_REPORT.md`.
