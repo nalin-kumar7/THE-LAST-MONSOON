@@ -12,3 +12,10 @@ Updated: 2026-12-27
 8. **Windows packaging/device QA pending:** Electron shell, controller, Windows audio devices, installer and signed build are future work.
 9. **Remote font import:** current CSS requests Google Fonts. Offline use falls back to local system font stacks; for a fully self-contained distribution, package properly licensed font files or remove the remote import.
 10. **Collision is greybox-only:** axis-separated AABB collision uses a planar capsule approximation and is not suitable as final physics for complex slopes, stairs, moving bodies or dynamic objects.
+
+## Verification blockers confirmed 2026-12-27
+
+- **NPM registry DNS failure:** `npm view vite@7.1.7 version --fetch-retries=0 --loglevel=verbose` returns `EAI_AGAIN getaddrinfo registry.npmjs.org`. `npm install` cannot fetch pinned dependencies.
+- **Vite unavailable:** `npm run dev` and `npm run build` both exit 127 with `sh: 1: vite: not found`.
+- **Managed browser navigation blocked:** Playwright Chromium navigation to both `file:///mnt/data/THE_LAST_MONSOON/index.html` and `http://127.0.0.1:8765/` returns `net::ERR_BLOCKED_BY_ADMINISTRATOR`. No real app browser test was achieved.
+- Consequence: do not claim the Three.js renderer, scene, camera, lighting, render loop, player controls, real asset loading or live diagnostics have passed runtime acceptance. See the manual Windows procedure in `DEVELOPMENT_STATUS.md`.
