@@ -1,122 +1,88 @@
 # THE LAST MONSOON
 
-A modular Three.js / Vite / JavaScript ES module foundation for a cinematic Indian supernatural horror game.
+**Cinematic Indian supernatural horror adventure — integrated source project**
 
-## Quick start
+This repository contains the Phase 0–12 source implementation on the `full-game-development` branch and the Phase 13 release-readiness work. It is built with JavaScript ES modules, Three.js and Vite.
 
-Requirements: Node.js `>=20.19.0` and npm.
+> **Release status: NOT READY.** The Node test suite and source checks pass, but npm cannot resolve `registry.npmjs.org` in the current development container. Vite and Three.js are not installed, the production build has not been generated, browser gameplay has not been verified, and no Windows executable or installer exists. Do not treat this repository or its source ZIP as a finished Windows game.
+
+## Project branches
+
+- `phase-0-7-baseline` and `phase-0-7-checkpoint` preserve the Phase 0–7 recovery point at commit `e48321ba2966944af8d1f7af8e4fa627116705f8`.
+- `full-game-development` contains the continuing Phase 8–12 implementation and Phase 13 release QA work.
+- Keep all development on `full-game-development`. Do not reset, rewrite, or delete the baseline branch or tag.
+
+## Included systems
+
+- Eight temporary survivor prototypes: Carry, Techno, Fleet, Mytho, BBS, Ajju Bhai, Live Insaan and Smarty.
+- Third-person movement, camera, collision and reusable interactions.
+- Procedural interconnected Devgaon world, ten regions, terrain/vegetation systems and NPC routines/dialogue/economy.
+- Inventory, investigation notebook, main campaign missions, optional quests, evidence and three ending conditions.
+- The Rain-Bound prototype, state-based perception/chase/search/attack logic, hiding and horror event triggers.
+- In-engine camera-rail cinematics, generated Web Audio cues, audio buses, graphics settings and accessibility controls.
+- Three browser-local save slots and persisted settings.
+
+Many art, character, audio and environment assets remain procedural prototypes. The Rain-Bound is not a final production sculpt/rig; character models are not creator likenesses; music and ambience are synthesized rather than recorded/licensed performances.
+
+## Requirements
+
+- Node.js `>=20.19.0` (the last tested CLI runtime here was Node `v22.16.0`).
+- npm.
+- A current WebGL 2-capable browser and compatible graphics driver for runtime use.
+- Network access to `https://registry.npmjs.org/` for first-time installation, or an administrator-approved offline npm cache/proxy.
+
+## Install and run
+
+There is currently no `package-lock.json`. On a connected machine, from the repository root:
 
 ```powershell
+node --version
+npm --version
+npm config get registry
+npm ping
 npm install
-npm run dev
+npm test
+npm run check
+npm run build
+npm run preview
 ```
 
-Open the local URL printed by Vite. Click the game canvas to capture the mouse.
+For development mode, use `npm run dev` instead of `npm run preview`. Vite prints the local URL. Open it in Chrome or Edge, click the canvas to capture the pointer and click **ENABLE AUDIO**.
 
-## Current playable slice — Phase 4 Devgaon
+After a reviewed lockfile is generated and committed, use `npm ci` for reproducible clean installations.
 
-The active application scene is now the compact Devgaon village chapter: five village houses, Kamala's tea stall, Raghu's samosa cart, Shankar the villager, a sealed well, optional investigation clues, a sunset/storm/night progression and a monster encounter with a tea-stall storeroom hiding point. Story and characters are provisional first-slice content, not the final global story bible. The target 15–20 minute duration has not been measured in a full playthrough.
-
-## Phase 5 — survivor selection
-
-The game now opens on an eight-slot survivor archive before entering Devgaon. Choose a survivor, inspect the temporary full-body 3D prototype, review the signature ability and confirm to enter the existing village chapter. Three independent browser-local campaign slots store the selected survivor and that survivor's progression. Final creator likeness models remain gated on approved references, assets and permissions. See `CHARACTER_SELECTION_REPORT.md` for implementation and acceptance status.
+See [WINDOWS_INSTALL.md](WINDOWS_INSTALL.md) for PowerShell setup and troubleshooting. No desktop packaging configuration is present; Electron is only a proposal in the architecture documentation.
 
 ## Controls
 
-- `W A S D` / arrow keys — camera-relative movement
-- No modifier — walk
-- `Shift` — run
-- `Shift + Alt` — sprint
-- `C` / `Ctrl` — crouch
-- `Space` — jump
-- Mouse — orbit camera while pointer is captured
-- `E` — interact with the focused object
-- `Q` — activate the selected survivor's signature ability
-- `I` — open/close inventory
-- `J` — open/close investigation notebook
-- `Tab` — open/close current mission objectives
-- `Escape` — pause/resume and release pointer
-- `F3` — toggle diagnostics
-- `R` — reset player position
-- Click **ENABLE AUDIO** to unlock Web Audio
-
-Interact with Kamala, Raghu and Shankar; repeat shop interactions for cutting chai and samosas. Examine the old house photograph, bell rope and bus ledger. Search beneath the sealed well stone, hide in the tea-stall storeroom when the figure is alerted, then return to the bus stop after escaping.
+See [CONTROLS.md](CONTROLS.md) for the current in-source control mapping. Main inputs include WASD/arrow keys to move, Shift to run, Shift+Alt to sprint, C/Ctrl to crouch, Space to jump, E to interact, Q for the selected ability, I for inventory, J for notebook, Tab for objectives, M for map, L to switch dialogue language, Escape to pause, F3 for diagnostics and R to reset position.
 
 ## Checks
 
 ```powershell
 npm test
 npm run check
+npm run release:preflight
 npm run build
 ```
 
-`npm test` and `npm run check` use Node's built-in APIs. `npm run build` requires the pinned Vite dependency, and runtime rendering requires Three.js plus a WebGL 2-capable browser/GPU.
+`npm test` and `npm run check` run using Node's built-in APIs. `npm run release:preflight` verifies Git preservation, required release documentation, manifest paths and installed/build prerequisites. It intentionally exits non-zero while release blockers remain. `npm run build` requires Vite.
 
-## Project layout
+## Saves
 
-```text
-src/
-  app/           application lifecycle and composition
-  assets/        asset manifest validation and GLTF/texture loading
-  audio/         Web Audio facade and generated village soundscape
-  characters/    eight-slot roster, GLB/animation loader, temporary rig
-  core/          event bus, clock, state, diagnostics, logging
-  input/         keyboard/pointer input
-  interactions/  reusable proximity, facing, line-of-sight and action registry
-  gameplay/      inventory, investigation notebook, missions and save-transform validation
-  player/        kinematic third-person motor and movement state machine
-  rendering/     renderer, camera, lighting, render loop
-  settings/      persisted runtime settings
-  story/         chapter state machine and monster perception/pursuit logic
-  ui/            HUD, interaction feedback, pause and diagnostics
-  world/         legacy test ground and Devgaon procedural village slice
-scripts/         project structure, syntax and local-import checks
-tests/           Node unit tests
-```
+Campaign save slots and settings currently use browser `localStorage`. They are tied to the browser profile and application origin; clearing browser site data or changing profiles/origins can make those saves unavailable. Cloud saves and a tested export/import path are not implemented.
 
-## Project rules
+## Documentation
 
-- `MASTER_SPECIFICATION.md` is the working requirements baseline. Facts are labeled confirmed, provisional or TBD.
-- The legacy Phase 1/2 test world is retained as a non-canonical technical greybox; the active Devgaon Phase 4 slice is provisional story content, not the final global setting.
-- Keep modules focused; do not introduce gameplay rules into renderer code.
-- Every asset needs source, license/rights and verification metadata before production approval.
-- Never mark creator identity/likeness assets cleared without written permissions.
-- Update `DEVELOPMENT_STATUS.md`, `ASSET_MANIFEST.md` and `KNOWN_ISSUES.md` when implementation changes.
+- `MASTER_SPECIFICATION.md` — working product and technical specification.
+- `DEVELOPMENT_STATUS.md` — phase-by-phase implementation and verification status.
+- `DEVELOPMENT_ROADMAP.md` — phase plan and acceptance gates.
+- `KNOWN_ISSUES.md` — active bugs and release blockers.
+- `ASSET_MANIFEST.md` and `src/assets/asset-manifest.json` — asset provenance/status records.
+- `RELEASE_QA_MATRIX.md` — actual verification results and open release gates.
+- `PHASE13_FINAL_QA_REPORT.md` — current final QA report.
+- `WINDOWS_INSTALL.md` — source setup/run procedure; not an executable installer.
+- `CONTROLS.md` — key mapping.
+- `RELEASE_NOTES.md` — included development scope and distribution caveats.
 
-## Current caveats
-
-The environment used for this handoff cannot resolve `registry.npmjs.org` (`EAI_AGAIN`); dependencies are not installed. Source-level and pure-logic tests can run, but the Vite build, Three.js browser runtime, pointer-lock, WebGL2 rendering and visual asset checks remain unverified here. See `DEVELOPMENT_STATUS.md` for the exact evidence and manual acceptance procedure.
-
-
-## Phase 3 rendering foundation
-
-Phase 3 adds the procedural PBR/material factory, terrain blend and wet shaders, instanced spatial-cell vegetation with LOD, dynamic day/night and lightning lighting, PMREM environment capture, selective planar water reflection, profile-driven post-processing, rain/splashes/ripples/wind prototypes and expanded CPU/GPU/render telemetry. See `PHASE3_RENDERING_REPORT.md` for exact feature status and limitations. These systems are source-implemented but not yet shader/browser/performance-verified because npm registry DNS is currently blocked in the development environment.
-
-
-## Phase 4 validation
-
-`npm test` and `npm run check` pass headlessly. The Vite app has not yet been launched because the current environment cannot resolve `registry.npmjs.org` (`EAI_AGAIN`); `npm run dev` and `npm run build` consequently fail with `vite: not found`. Do not treat the source/test results as a browser playthrough. See `PHASE4_VILLAGE_SLICE_REPORT.md` and `DEVELOPMENT_STATUS.md`.
-
-
-## Phase 6 — expanded Devgaon world
-
-The existing playable village is now the starting region of a 2.5 km × 2.5 km world prototype with exactly ten connected regions: village centre, residential outskirts, rice fields, forbidden forest, ancient temple, riverside/cremation ground, ancestral mansion, underground temple network, hills and flooded settlement. The map includes regional procedural buildings/interiors, crops, tree species, grass and bushes, wildlife, static vehicle props, connected roads/trails, a river crossing, terrain tile streaming, spatial cells, vegetation LOD, coarse occlusion culling, region ambience and an in-game atlas. Press **M** while playing to open the world map.
-
-See `DEVGAON_WORLD_MAP.md` for region coordinates and routes, and `ASSET_MANIFEST.md` for source/rights/verification status. This is a dense procedural greybox, not final authored environment art. Vehicles are static, region props are generated at startup, and the route graph is not a navmesh. Browser traversal and performance profiling remain unverified because dependency installation is currently blocked by npm registry DNS.
-
-
-## Phase 7 — Living Devgaon population
-
-Devgaon now defines eleven named residents (Raghunath Kaka, Mohan, Ramesh, Bhola, Pappu, Sita, Shankar, Meera, Gopal Kaka, Kamla and Chhotu) plus four ordinary background villagers. Each profile has a role, appearance palette/accessory, personality, home/work points, day/sunset/night routine, knowledge, relationships, bilingual authored dialogue, trust/suspicion and bounded interaction memory.
-
-- Press **E** near a resident to talk. Dialogue topics progress through greetings, ordinary conversation, jokes, gossip, directions, investigation and story.
-- Press **L** to switch authored dialogue between English and Hindi.
-- Shopkeepers offer purchases on repeat interaction; purchases deduct rupees and add items to the player inventory. The HUD displays the current rupee balance.
-- NPC dialogue reacts to the selected survivor. Free-text generative dialogue is intentionally not enabled; authored dialogue is the reliable offline fallback.
-
-Phase 7 is source-implemented and headless-tested. Browser/runtime playtesting remains pending while Vite dependencies are unavailable.
-
-
-## Phase 8 — gameplay and investigation foundation
-
-The existing Devgaon slice now has contextual door interactions, a sealed-letter pickup, an oil-lantern pickup, item inventory, an investigation notebook, chapter objectives and per-character save/load. Open the BAG with **I**, the notebook with **J**, and objectives with **Tab**. Use an eligible item from its inventory card. Press **Escape** for the pause menu, then choose **SAVE GAME** or **LOAD SAVE**. Progress is also autosaved every 25 seconds while playing. These source features pass the Node headless suite but have not yet been verified in a running browser because Vite/Three.js dependencies cannot currently be installed in this environment. See `PHASE8_GAMEPLAY_FOUNDATION_REPORT.md`.
+Do not claim runtime, WebGL, audio-device, performance, or Windows compatibility based only on source presence or passing Node tests.

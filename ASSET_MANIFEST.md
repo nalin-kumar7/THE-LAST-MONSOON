@@ -147,3 +147,8 @@ The Mahadev Temple discovery includes a respectful weathered Nandi representatio
 | `SYS-PHASE12-ACCESSIBILITY-CONTROLS` | `src/settings/SettingsManager.js`, `src/ui/HUDController.js`, `src/rendering/CameraDirector.js` | Accessibility/camera | Prototype | Persisted subtitle enable/size/background, mouse sensitivity and configurable impact camera shake. Key remapping and motion blur are not included. |
 
 Phase 12 adds no third-party audio or visual files. Music and ambience are synthesized with the Web Audio API; no original commissioned soundtrack, recorded village ambiences, dialogue performances, creator voices, authored texture sets or animation clips were supplied. Existing PBR, instancing, spatial culling, rain, fog, reflections and post-processing remain in use. Browser audio, shader, display, and GPU performance validation remains pending.
+
+
+## Phase 13 release audit (2026-12-28)
+
+No production art, audio, model or texture files were added in Phase 13. The machine-readable manifest contains 41 records. A filesystem audit confirmed that every non-null `sourceFile` and `runtimeFile` path exists in this checkout (0 missing paths). This does not validate browser loading, shader compilation, visual appearance or runtime performance. Procedural/prototype status and rights notes above remain unchanged; no prototype is promoted to production-ready by this audit.

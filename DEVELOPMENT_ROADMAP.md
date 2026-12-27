@@ -17,7 +17,7 @@ The project is one continuous repository; phases are delivery gates, not separat
 | 10 | Main story and cinematic experience | Eight mission campaign, 110-second opening, seven in-engine sequences, NPC/evidence/temple progression, final Rain-Bound escape and ending | **Source implemented / runtime acceptance pending** — targeted logic/cinematic data tests pass; browser campaign and build blocked by unavailable Vite/Three dependencies. |
 | 11 | Eight optional Devgaon quests, hidden discoveries, evidence-driven endings | Eight ordered quest chains with rewards, NPC follow-up, discovered-only map markers, three ending thresholds, save/load and cinematics | **Source implemented / runtime acceptance pending** — Phase 11 tests and full Node suite pass; Vite/browser/build remain blocked. |
 | 12 | Audio, visual polish, accessibility and performance controls | Independent audio buses and contextual cues; live graphics profiles/render scale/FPS cap; post-FX lifecycle, subtitle and camera comfort controls; full regression/build/runtime evidence | **Source implemented / runtime acceptance pending** — 10 targeted tests and 148 full regression tests pass; Vite/browser/audio/GPU/performance validation remains blocked. |
-| 13 | TBD — owner specification required | Await the owner-authored Phase 13 brief; final integration/release scope must be confirmed | Not specified; do not start. |
+| 13 | Final QA, integration and Windows delivery | Integrated release candidate, complete gameplay/runtime test evidence, performance measurements and Windows package | **In progress / release blocked** — offline source QA passes; dependencies, Vite build, browser playthrough, target-hardware measurement and Windows packaging remain unavailable.
 
 ## Phase 6 expanded world plan
 
@@ -43,7 +43,7 @@ Phase 9 uses one entity, **The Rain-Bound**, provisionally tied to the sealed we
 
 Implementation is source-complete for this scope but **not runtime-accepted**: Vite is not installed, so the Three.js model, actual movement, browser audio spatialization, event visuals, encounter saves and production build remain unverified. See `PHASE9_MONSTER_AI_REPORT.md`.
 
-Phase 12 now has a source implementation and headless regression coverage; runtime acceptance remains open. Phase 13 remains TBD until its owner-authored specification is supplied. Phases 8–12 require browser/runtime and production-build acceptance before the final integration gate can close.
+Phase 12 has a source implementation and headless regression coverage; runtime acceptance remains open. The owner supplied Phase 13 on 2026-12-28. Phase 13 release QA is underway; npm registry DNS, missing Vite/Three.js dependencies, absent production build, browser runtime and Windows packaging remain blocking release gates.
 
 
 ## Phase 10 implementation gate

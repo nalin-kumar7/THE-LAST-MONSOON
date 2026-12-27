@@ -455,9 +455,13 @@ Expose live Low/Medium/High/Ultra graphics profiles, render scale, frame-rate ta
 
 **Phase 12 implementation status:** source systems and headless tests are recorded in `PHASE12_AUDIO_VISUAL_PERFORMANCE_REPORT.md`. The current synthesis/renderer settings are prototypes. Browser audio playback, visual shader compilation, UI rendering, hardware performance, FPS/CPU/GPU/memory, animation polish and Windows compatibility remain unverified. Runtime acceptance requires a working Vite/browser/WebGL environment and measured target-hardware sessions.
 
-### Phase 13 — TBD
+### Phase 13 — Final quality assurance, integration and Windows delivery (owner-directed scope, 2026-12-28)
 
-No owner-authored Phase 13 scope is present in the current specification. Do not invent its requirements. The owner must supply that phase before implementation. Final integration, complete-game testing and Windows delivery remain dependent on the Phase 13 brief and all outstanding runtime acceptance gates.
+The owner supplied the Phase 13 brief. The goal is to audit and integrate Phases 0–12 into one release candidate, preserve all prior content, fix evidence-backed defects, validate assets/settings/save flows, run the complete automated and production test suite, measure performance on target Windows hardware, and prepare Windows delivery documentation/package only when a build can actually be produced.
+
+Required acceptance includes: a clean integrated application boot; full main-campaign and optional-quest playthroughs; all three endings; NPC, economy, inventory, notebook, monster, weather, audio and save/load checks; WebGL shader/material/effect review; FPS/frame-time/memory/draw-call/loading measurements in representative scenes; graphics/accessibility settings validation; Windows 10/11 launch and package/uninstall tests; and a rights/asset audit. Source checks and headless tests are necessary but do not substitute for browser, GPU, audio-device, human playthrough or Windows evidence.
+
+**Current Phase 13 result:** release QA and preflight documentation are source-implemented. Current container evidence is 148 passing Node tests, the source checker passing with 57 required files and 72 syntax checks, and 41 manifest records whose non-null local paths exist. npm registry DNS still fails with `EAI_AGAIN`; `three@0.180.0` and `vite@7.1.7` are missing; no npm lockfile or production `dist/` exists; Vite dev/build commands exit 127. No full browser playthrough, GPU/audio-device benchmark, Windows build, installer or executable has been produced. The project is **not accepted for release**. See `RELEASE_QA_MATRIX.md`, `WINDOWS_INSTALL.md` and `PHASE13_FINAL_QA_REPORT.md`.
 
 The phase ordering above follows the owner-supplied Phase 0–12 work. Any later owner-provided full phase brief supersedes provisional sequencing.
 

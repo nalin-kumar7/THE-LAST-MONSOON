@@ -156,3 +156,16 @@ Updated: 2026-12-28
 6. **Environment/animation polish:** Phase 12 reuses existing PBR fallbacks, procedural foliage/instancing, LOD, spatial culling, terrain streaming and character/creature prototype animation; it does not add final authored textures, new model assets, skinned/IK animation, lip sync, motion matching or production-grade animation clips.
 7. **Accessibility scope:** subtitle visibility/size/background, mouse sensitivity and impact camera shake scale are implemented in source. Key remapping, gamepad remapping and motion blur toggle are not implemented. No screen reader or full color-blindness audit has been performed.
 8. **Frame limiter scope:** 30/60/120/unlimited controls cap the requestAnimationFrame update/render cadence. A 120 target cannot exceed the display refresh rate or device/GPU capability; this is not an adaptive performance controller.
+
+
+## Phase 13 — final release blockers (2026-12-28)
+
+13. **P0 — npm/network dependency access:** `npm ping --fetch-retries=0 --fetch-timeout=8000` fails with `EAI_AGAIN` for `registry.npmjs.org`; unrelated `example.com` DNS lookup also fails. `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` are unset. This container's DNS/egress must be restored or an approved proxy/offline npm cache provided.
+14. **P0 — development server and production build unavailable:** `node_modules` is absent; `npm ls --depth=0` reports unmet `three@0.180.0` and `vite@7.1.7`. `npm run dev -- --host 127.0.0.1` and `npm run build` both exit 127 with `vite: not found`. No production `dist/` exists.
+15. **P0 — no end-to-end runtime acceptance:** complete campaign, optional quest, monster, cinematic, save/load, audio and graphics flows have only source/headless coverage. No browser playthrough has been completed in this environment.
+16. **P1 — no Windows delivery shell:** there is no Electron/Tauri integration, standalone executable, installer, signing, update or uninstaller path. Windows 10/11 compatibility has not been tested.
+17. **P1 — performance not measured:** no target hardware, WebGL runtime or running game was available, so FPS, 1% lows, CPU/GPU frame time, memory, loading time, draw-call and thermal measurements do not exist. The Low/Medium/High/Ultra profiles are provisional.
+18. **P1 — production content still uses prototypes:** playable survivors, NPCs, The Rain-Bound, village/temple/forest assets and much environmental audio are procedural prototypes. Recorded dialogue, commissioned soundtrack, authored final textures/models/animation and final likeness-rights approvals are not supplied.
+19. **P1 — title/menu and input gaps:** the boot flow enters the character-selection menu, not a separate title screen with New Game / Continue / Options. Key remapping and gamepad/controller support are not implemented.
+20. **P2 — save portability:** save slots/settings use browser `localStorage`; saves are tied to browser profile and origin. Cloud save, external backup/import and tested migration/export for desktop distribution are not implemented.
+21. **P2 — remote typography:** CSS requests Google Fonts; offline fallback font stacks exist, but fully self-contained distribution should package appropriately licensed fonts or remove the remote request.

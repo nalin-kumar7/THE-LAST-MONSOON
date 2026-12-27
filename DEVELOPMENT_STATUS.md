@@ -10,7 +10,7 @@
 
 **Current phase:** Phase 12 — Audio, visual polish and performance optimization (source implemented; runtime acceptance pending)
 
-**Overall status:** **Phase 0–7 remains preserved as an exact Git baseline. Phases 8–12 have source implementations on `full-game-development`; none are runtime-accepted because Vite/browser/WebGL and production-build validation remain blocked by the development environment network/dependency issue. Phases 11–12 have headless regression coverage. Phase 13 remains unspecified and not started.**
+**Overall status:** **Phase 0–7 remains preserved as an exact Git baseline. Phases 8–12 have source implementations on `full-game-development`; none are runtime-accepted because Vite/browser/WebGL and production-build validation remain blocked by the development environment network/dependency issue. Phase 13 final QA is now underway; release documentation and preflight tooling are implemented, but runtime/build/Windows release gates remain open.**
 
 ## 1. Execution summary
 
@@ -690,7 +690,7 @@ The npm registry previously failed DNS lookup with `EAI_AGAIN registry.npmjs.org
 
 ## Future phase specification status
 
-The owner has supplied Phase 9–12 specifications and their source implementations are recorded below. Phase 13 remains **TBD / NOT STARTED** until its owner-authored specification is supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
+At the time this historical status note was written, the owner had supplied Phase 9–12 specifications and Phase 13 was not yet specified. The owner subsequently supplied Phase 13 on 2026-12-28; current Phase 13 work and release gates are recorded in the final section below.
 
 
 ## Phase 9 — Monster AI and supernatural horror (2026-12-27)
@@ -874,7 +874,7 @@ New: `tests/phase12-polish.test.js`, `PHASE12_AUDIO_VISUAL_PERFORMANCE_REPORT.md
 |---|---|
 | `node --test tests/phase12-polish.test.js` | **PASS — 10/10** audio/settings/frame-cap/profile regression tests using fake Web Audio nodes where relevant. |
 | `node --test tests/*.test.js` | **PASS — 148/148**, zero failures, zero skipped. |
-| `npm run check` | **PASS — 57 required files, 72 JavaScript syntax checks, all relative imports resolved, 41 asset manifest records.** |
+| `npm run check` | **PASS — 63 required files, 73 JavaScript syntax checks, all relative imports resolved, 41 asset manifest records.** |
 | `git diff --check` | **PASS.** |
 
 ### Runtime, visual and performance limitations
@@ -882,3 +882,56 @@ New: `tests/phase12-polish.test.js`, `PHASE12_AUDIO_VISUAL_PERFORMANCE_REPORT.md
 `node_modules` remains absent and the existing npm registry DNS/outbound restriction remains unresolved. Vite development server, Three.js renderer, browser UI, actual audio playback, Web Audio HRTF/spatialization, shader compilation, quality switching on a GPU, fullscreen behaviour and save/load in a running game have not been tested. A production build attempt fails with `vite: not found` (exit 127). No FPS, frame-time, GPU/CPU load, memory, thermal or target-hardware performance measurements have been collected; all four profiles remain provisional. No external recorded ambience, sound-effect library, original commissioned music or voice assets were supplied. Character/NPC/monster animation rigs and cinematics are reused; no new authored motion-capture, facial animation or IK content was added.
 
 **Acceptance decision:** Phase 12 source implementation is committed on `full-game-development`; available automated tests and source validation pass. Phase 12 is **not runtime-accepted** until Vite launches, browser audio/visual/settings are verified, a full regression/browser session is completed, and target-hardware performance measurements are recorded. Phase 13 has not started.
+
+
+## Phase 13 — Final QA, integration and Windows delivery (2026-12-28)
+
+**Branch:** `full-game-development`
+**Baseline:** `phase-0-7-baseline` and `phase-0-7-checkpoint` remain at `e48321ba2966944af8d1f7af8e4fa627116705f8`.
+**Status:** **PARTIAL / NOT ACCEPTED FOR RELEASE.**
+
+### Integration audit
+
+- Reviewed the master specification, roadmap, phase reports, status/issue trackers, application composition, world/character/story/audio/rendering/settings/save interfaces, project manifest and tests.
+- Confirmed the active `GameApplication` composes the existing renderer, player, collision, Devgaon world, character saves, inventory, notebook, mission/campaign, Phase 11 side-quest director, cinematics, monster, audio, HUD and settings systems. No full-system rewrite was justified.
+- Confirmed the canonical roster remains exactly Carry, Techno, Fleet, Mytho, BBS, Ajju Bhai, Live Insaan and Smarty.
+- Audited all 41 asset manifest entries; all non-null local source/runtime paths exist. Existing asset entries remain prototypes where documented.
+- Added repeatable `npm run release:preflight`, `RELEASE_QA_MATRIX.md`, `WINDOWS_INSTALL.md`, `CONTROLS.md`, `RELEASE_NOTES.md` and this Phase 13 report. Updated the README, master specification, roadmap, asset ledger and issue tracker.
+- The current boot flow enters the survivor character-selection menu; a separate production title screen with New Game / Continue / Options is not implemented.
+- No Electron/Tauri package, Windows installer, executable, signing configuration or uninstaller exists.
+
+### Actual verification
+
+| Check | Result |
+|---|---|
+| `node --version` | `v22.16.0` |
+| `npm --version` | `10.9.2` |
+| `npm test` | **PASS — 148 passed, 0 failed, 0 skipped** |
+| `npm run check` | **PASS — 63 required files, 73 JavaScript syntax checks, all relative imports resolved, 41 asset records** |
+| Asset path audit | **PASS — 41 entries, zero missing non-null source/runtime paths** |
+| `npm ls --depth=0` | **BLOCKED — missing `three@0.180.0` and `vite@7.1.7`** |
+| `npm ping --fetch-retries=0 --fetch-timeout=8000` | **BLOCKED — `EAI_AGAIN` resolving `registry.npmjs.org`** |
+| Node DNS lookup | **BLOCKED — both `registry.npmjs.org` and `example.com` return `EAI_AGAIN`** |
+| `npm run dev -- --host 127.0.0.1` | **BLOCKED — exit 127, `vite: not found`** |
+| `npm run build` | **BLOCKED — exit 127, `vite: not found`** |
+| Production output | **NOT AVAILABLE — no `dist/index.html`** |
+| Windows launch/package | **NOT TESTED / NOT BUILT** |
+| Browser full playthrough | **NOT TESTED** |
+| FPS/CPU/GPU/memory/load-time benchmark | **NOT MEASURED** |
+
+No dependency installation was attempted after the failed DNS probe. No package version was changed and no lockfile was generated. The npm registry URL is correct; proxy environment variables are unset and no approved proxy endpoint is available.
+
+### Release blockers and unfinished work
+
+1. Restore DNS/HTTPS access to `registry.npmjs.org` or provide an approved proxy/offline package cache.
+2. Run `npm install` because this checkout has no `package-lock.json`; review and commit the generated lockfile. Use `npm ci` after the lockfile exists.
+3. Launch Vite, produce a production build and run `npm run preview`; fix any actual module/API/bundling defects.
+4. Perform browser/WebGL 2 testing for boot, selection, player movement/collision, NPCs/schedules/shops, inventory/notebook/quests, monster encounters, cinematics, all side quests, all three endings, settings, audio and save/load.
+5. Validate sound on actual output devices and inspect shader/material/effect/animation/camera visuals.
+6. Measure FPS averages/1% lows, frame-time consistency, draw calls, memory, asset loading and representative CPU/GPU behaviour on target Windows hardware. Do not certify quality presets without these measurements.
+7. Decide and implement a secure desktop packaging technology; Electron remains a proposal, not an installed project dependency. Build and test Windows launch, save paths, installer, update and uninstall.
+8. Close critical gameplay, save, asset-rights and accessibility issues; only then create the final release commit/tag.
+
+### Acceptance decision
+
+**THE LAST MONSOON IS NOT READY FOR RELEASE.** Source integration review and headless QA passed, but no production build, browser playthrough, audio-device/GPU validation, full three-ending playthrough or Windows package exists. See `PHASE13_FINAL_QA_REPORT.md` and `RELEASE_QA_MATRIX.md`.
