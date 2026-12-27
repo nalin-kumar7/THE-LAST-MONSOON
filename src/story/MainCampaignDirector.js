@@ -79,7 +79,7 @@ const CAMPAIGN = Object.freeze([
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const TRACKED_EVENTS = new Set(CAMPAIGN.flatMap((mission) => mission.objectives.map((objective) => objective.event)));
-const CINEMATIC_IDS = ['opening', 'first-supernatural-incident', 'first-monster-reveal', 'meera-revelation', 'temple-discovery', 'final-confrontation', 'ending'];
+const CINEMATIC_IDS = ['opening', 'first-supernatural-incident', 'first-monster-reveal', 'meera-revelation', 'temple-discovery', 'final-confrontation', 'ending', 'sidequest-resolution', 'sidequest-discovery', 'ending-forgotten', 'ending-truth', 'ending-revelation'];
 const CHARACTER_INTROS = Object.freeze({
   'CHAR-CARRY': { en: 'The road is quiet. Too quiet for a place with so many people.', hi: 'सड़क कुछ ज़्यादा ही शांत है। इतने लोगों वाले गाँव में इतनी ख़ामोशी ठीक नहीं।' },
   'CHAR-TECHNO': { en: 'That bell has no moving parts. So why did it ring?', hi: 'इस घंटी का कोई हिस्सा हिल नहीं रहा। फिर आवाज़ कैसे आई?' },

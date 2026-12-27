@@ -35,6 +35,7 @@ import { resolveSavedPlayerTransform } from '../gameplay/PlayerSaveTransform.js'
 import { PlayerVitals } from '../gameplay/PlayerVitals.js';
 import { MainCampaignDirector } from '../story/MainCampaignDirector.js';
 import { CinematicDirector } from '../story/CinematicDirector.js';
+import { Phase11Director } from '../story/Phase11Director.js';
 
 export class GameApplication {
   constructor({ canvas, uiRoot, logger }) {
@@ -45,7 +46,7 @@ export class GameApplication {
     this.input = new InputRouter(window); this.assets = new AssetManager({ logger }); this.characterLoader = new CharacterModelLoader({ assetManager: this.assets, logger }); this.audio = new AudioManager(this.settings, logger);
     this.saveManager = new CharacterSaveManager(); this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); this.playerVitals = new PlayerVitals(); this.activeSaveSlotId = this.saveManager.activeSlotId; this.autosaveElapsed = 0; this.overlayPaused = false; this.selection = null; this.abilitySystem = null; this.selectedCharacterId = null; this.activeProceduralAnimator = null; this.chapterProgressRecorded = false;
     this.renderer = null; this.scene = null; this.camera = null; this.cameraDirector = null; this.world = null; this.lighting = null; this.hud = null; this.loop = null;
-    this.playerController = null; this.interactions = null; this.collisionWorld = null; this.chapter = new VillageChapterDirector(); this.campaign = new MainCampaignDirector(); this.cinematics = null; this.lastCampaignRegion = null; this.horrorEventCount = 0; this.visualHour = 14.8;
+    this.playerController = null; this.interactions = null; this.collisionWorld = null; this.chapter = new VillageChapterDirector(); this.campaign = new MainCampaignDirector(); this.phase11 = new Phase11Director(); this.cinematics = null; this.lastCampaignRegion = null; this.horrorEventCount = 0; this.visualHour = 14.8;
     this.interactionRaycaster = new THREE.Raycaster(); this.interactionRayDirection = new THREE.Vector3(); this.interactionTargetPoint = new THREE.Vector3();
     this.disposed = false; this.paused = false; this._resize = this.resize.bind(this); this._keyDown = this.handleKeyDown.bind(this);
     this._runtimeError = (event) => { this.state.set('error', { message: event.detail?.message }); this.logger.error('runtime', event.detail); };
@@ -61,6 +62,9 @@ export class GameApplication {
     this.interactions = new InteractionSystem({ defaultRange: 3.25, minFacingDot: 0.28, logger: this.logger });
     this.collisionWorld = new CollisionWorld({ bounds: 1250, radius: 0.38, height: 1.9 });
     this.world = await new VillageSliceWorld(this.scene, this.logger, this.interactions, this.collisionWorld, { quality: this.qualityProfile, materials: this.materials, chapter: this.chapter, campaign: this.campaign }).build();
+    this.world.phase11Director = this.phase11;
+    this.registerPhase11Interactables();
+    this.syncPhase11WorldState();
     try { this.environmentProbe = createSceneEnvironmentProbe(this.renderer, this.scene, this.logger); this.scene.environmentIntensity = 0.42; }
     catch (error) { this.logger.warn('environment', `Reflection probe unavailable: ${error.message}`); }
     for (const collider of this.world.colliders) this.collisionWorld.addBox(collider);
@@ -81,6 +85,7 @@ export class GameApplication {
       onSaveGame: () => this.saveGame(), onLoadGame: () => this.loadGame(),
       onPanelToggle: (panel) => this.setGameplayPanelOpen(Boolean(panel)), onUseItem: (itemId) => this.useInventoryItem(itemId),
       onSkipCinematic: () => this.cinematics?.skip(),
+      onReplayEnding: (endingId) => this.replayEnding(endingId),
     });
     this.cinematics = new CinematicDirector({ camera: this.camera, hud: this.hud, world: this.world,
       onShot: (shot) => { this.world.setCinematicAction(shot.action); if (shot.action === 'warning-note') this.discoverArrivalWarning(); },
@@ -239,9 +244,11 @@ export class GameApplication {
       this.inventory.restore(savedGameplay.inventory); this.notebook.restore(savedGameplay.notebook); this.missions.restore(savedGameplay.missions);
       this.chapter.restore(savedGameplay.chapter); if (savedGameplay.vitals) this.playerVitals.restore(savedGameplay.vitals); else this.playerVitals = new PlayerVitals();
       if (!savedGameplay.campaign || !this.campaign.restore(savedGameplay.campaign)) this.campaign = new MainCampaignDirector();
+      if (!savedGameplay.phase11 || !this.phase11.restore(savedGameplay.phase11)) this.phase11 = new Phase11Director();
       if (savedGameplay.monster) this.world.restoreMonsterState(savedGameplay.monster);
-    } else { this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); this.playerVitals = new PlayerVitals(); this.campaign = new MainCampaignDirector(); }
-    this.world.campaign = this.campaign;
+    } else { this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); this.playerVitals = new PlayerVitals(); this.campaign = new MainCampaignDirector(); this.phase11 = new Phase11Director(); }
+    this.world.campaign = this.campaign; this.world.phase11Director = this.phase11;
+    this.syncPhase11WorldState();
     this.inventory.syncEconomy(this.world.population.snapshot());
     this.world.population.setPersistenceHandler((villageState, reason) => {
       const saved = this.saveManager.saveVillageState(villageState, slotId);
@@ -351,8 +358,18 @@ export class GameApplication {
       this.recordStoryEvent('monster:seen');
     }
     if (id === 'ending') {
-      const ending = this.chapter.completed ? 'At the bus stop, the photograph turns in your hand. Your own handwriting waits on the back: “I came back to close it. If you are reading this, I failed.” The destination board changes to YOUR HOME. The morning arrives, but the village has not explained what the rain remembers.' : 'The rain falls quiet. Devgaon remains behind you, its last secret still unanswered.';
-      this.hud?.showEnding(ending);
+      const selected = this.phase11.selectEnding(Boolean(this.campaign?.isComplete));
+      const sequenceId = this.phase11.endingCinematicId(selected);
+      if (sequenceId && this.startCinematic(sequenceId)) {
+        this.hud?.showMessage(`ENDING UNLOCKED · ${selected.replaceAll('-', ' ').toUpperCase()}`);
+      } else {
+        this.hud?.showEnding(this.phase11.endingText(selected), this.phase11.snapshot().completedEndings, selected);
+      }
+    } else if (id.startsWith('ending-')) {
+      const selected = ({ 'ending-forgotten': 'forgotten', 'ending-truth': 'truth', 'ending-revelation': 'complete-revelation' })[id];
+      this.phase11.completeEnding(selected);
+      this.hud?.showEnding(this.phase11.endingText(selected), this.phase11.snapshot().completedEndings, selected);
+      this.saveGame({ silent: true });
     }
     this.hud?.showMessage(skipped ? 'CINEMATIC SKIPPED' : `CINEMATIC COMPLETE · ${id.replaceAll('-', ' ').toUpperCase()}`);
     this.saveGame({ silent: true });
@@ -372,6 +389,168 @@ export class GameApplication {
     if (event.code === 'Escape' && (this.state.is('playing') || this.state.is('paused'))) this.togglePause();
     if (event.code === 'KeyR' && this.state.is('playing') && !this.paused && !event.repeat) this.resetPlayer();
   }
+  processPhase11Event(eventId, options = {}) {
+    if (!this.phase11) return false;
+    const result = this.phase11.recordEvent(eventId, options);
+    if (!result.accepted || result.duplicate) return false;
+    for (const transition of result.transitions ?? []) {
+      if (transition.type === 'started') this.hud?.showMessage(`SIDE QUEST DISCOVERED · ${transition.title.toUpperCase()}`);
+      else if (transition.type === 'objective') this.hud?.showMessage(`SIDE OBJECTIVE · ${transition.title}`);
+      else if (transition.type === 'completed') this.hud?.showMessage(`SIDE QUEST COMPLETE · ${transition.title.toUpperCase()}`);
+    }
+    for (const reward of result.rewards ?? []) {
+      if (reward.rupees) {
+        const payout = this.world.population.awardRupees(reward.rupees, reward.questId);
+        if (payout.ok) this.hud?.showMessage(`REWARD · ₹${payout.awarded}`);
+      }
+      for (const itemId of reward.items ?? []) {
+        const added = this.inventory.add(itemId);
+        if (added.ok) this.hud?.showMessage(`ITEM RECEIVED · ${added.item.name}`);
+      }
+      if (reward.clue) {
+        const discovered = this.notebook.discover(reward.clue);
+        if (discovered.added) this.hud?.showMessage(`NOTEBOOK UPDATED · ${reward.clue.title}`);
+      }
+    }
+    for (const cinematic of result.cinematics ?? []) this.startCinematic(cinematic);
+    this.syncPhase11WorldState();
+    this.hud?.updateEconomy(this.world.population.snapshot());
+    this.refreshGameplayUI();
+    this.saveGame({ silent: true });
+    return true;
+  }
+
+  discoverPhase11Location(locationId) {
+    if (this.phase11?.discoverLocation(locationId)) {
+      const location = this.phase11.snapshot().discoveredLocations.find((entry) => entry.id === locationId);
+      if (location) this.hud?.showMessage(`LOCATION DISCOVERED · ${location.name.toUpperCase()}`);
+      this.syncPhase11WorldState();
+      this.refreshGameplayUI();
+      this.saveGame({ silent: true });
+      return true;
+    }
+    return false;
+  }
+
+  registerPhase11Interactables() {
+    const root = this.world?.expansion?.surfaceRoot ?? this.world?.group;
+    if (!root || !this.interactions) return;
+    this.phase11Props = [];
+    const childEntity = new THREE.Group(); childEntity.name = 'Missing child · safe in pump shelter'; childEntity.position.set(-300, this.world.sampleGroundHeight(-300, -170), -170); childEntity.visible = false;
+    const childCloth = new THREE.MeshStandardMaterial({ color: 0x7891a0, roughness: 0.96 });
+    const childSkin = new THREE.MeshStandardMaterial({ color: 0x976e54, roughness: 0.9 });
+    const childBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.43, 3, 7), childCloth); childBody.position.y = 0.48; childEntity.add(childBody);
+    const childHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 9, 7), childSkin); childHead.position.y = 0.91; childEntity.add(childHead);
+    root.add(childEntity); this.phase11Child = childEntity;
+    const entries = [
+      ['ramesh-route', 'side:ramesh:route', 'Delivery route marker', 'E  EXAMINE DELIVERY ROUTE', 24, -60, 'RAMESH', 'A wheel track leaves the road and returns empty. A flour sack thread is caught on the thorn fence.', 'delivery-route', 'Flour sack thread', 'A torn strip of flour-sack cloth is caught on the fence. The supplier’s cart came this way but did not return along the same track.', 'clue', 'samosa-delivery-route'],
+      ['ramesh-parcel', 'side:ramesh:parcel', 'Sealed delivery parcel', 'E  PICK UP SEALED PARCEL', 48, -125, 'DELIVERY CACHE', 'The missing parcel is wrapped in Ramesh’s supplier cloth. It is dry beneath the stones.', 'sealed-parcel', 'Supplier parcel', 'The last delivery parcel was hidden beneath a stone cover. The seal is intact.', 'evidence', 'old-delivery-cache', null],
+      ['child-family', 'side:child:family', 'Worried family', 'E  TALK TO FAMILY', -330, -70, 'THE FAMILY', 'The parents explain that their child went looking for a lost cricket ball before the rain grew heavy. They ask you to check the residential path and pump shelter.', 'family-note', 'Family account', 'The family last saw the child near the residential path carrying a small cloth toy.', 'document', 'residential-family-courtyard'],
+      ['child-footprints', 'side:child:footprints', 'Small footprints', 'E  FOLLOW FOOTPRINTS', -358, -112, 'RESIDENTIAL PATH', 'Small footprints and a dropped toy lead toward the old pump shelter, away from the flooded lane.', 'footprint-trail', 'Small footprints', 'Small footprints cross the residential edge and lead toward a dry pump shelter.', 'clue', 'child-footprint-trail'],
+      ['child-shelter', 'side:child:shelter', 'Dry pump shelter', 'E  CHECK THE SHELTER', -300, -170, 'PUMP SHELTER', 'A child answers from inside. They hid here until the storm passed. A small drawing is left as thanks.', 'child-safe', 'The child is safe', 'The missing child was found safe in the dry pump shelter. The child is reunited with the family after you report back to Sita.', 'evidence', 'dry-pump-shelter', null],
+      ['auto-inspect', 'side:auto:inspect', 'Abandoned auto-rickshaw', 'E  SEARCH THE AUTO', 300, 275, 'FOREST ROAD', 'The meter is stopped, the passenger side is wet, and an old ticket is wedged beneath the seat.', 'auto-interior', 'Auto interior', 'Bhola’s old auto was left on the forest road. The passenger seat is wet, though the driver’s seat is dry.', 'clue', 'forest-road-auto'],
+      ['auto-route', 'side:auto:route', 'Auto route slip', 'E  READ ROUTE SLIP', 380, 225, 'FOREST ROAD BEND', 'The route slip ends at the bend where the road divides toward the old shrine trail.', 'auto-route', 'Auto route slip', 'The slip marks the forest bend and an old shrine trail. The last stop is written as a blank passenger name.', 'document', 'forest-auto-bend'],
+      ['auto-night', 'side:auto:night-voice', 'Passenger-side window', 'E  LISTEN AT THE AUTO', 425, 180, 'FOREST ROAD', 'At night, a quiet voice says “agla mod” from the empty passenger seat. The auto remains empty.', 'auto-night-voice', 'The empty passenger voice', 'At night a voice says “the next turn” from the empty passenger side. No person is present when the door opens.', 'audio-log', 'forest-road-auto-night', null, 'night'],
+      ['well-folklore', 'side:well:folklore', 'Forgotten well marker', 'E  READ LOCAL FOLKLORE', -255, -110, 'OUTSKIRTS WELL', 'A hand-written note says villagers once left water here for travellers who arrived after the last bus.', 'well-folklore', 'Folklore of the forgotten well', 'Local folklore says the well was a place to leave water for stranded travellers. It was not considered cursed by the older residents.', 'document', 'outskirts-forgotten-well'],
+      ['well-offerings', 'side:well:offerings', 'Old offering stone', 'E  EXAMINE OFFERING STONE', -232, -155, 'OUTSKIRTS WELL', 'A small brass token rests beside the stone. The arrangement is weathered but carefully maintained.', 'well-offerings', 'Offerings beside the well', 'A brass token and old lamp wick were left beside the forgotten well. The site was maintained by villagers, not abandoned in fear.', 'evidence', 'well-offering-stone'],
+      ['well-inscription', 'side:well:inscription', 'Worn well inscription', 'E  READ THE INSCRIPTION', -215, -195, 'OUTSKIRTS WELL', 'The stone reads: “Remember the traveller by name, not by the road they took.”', 'well-inscription', 'Forgotten well inscription', 'The worn inscription asks villagers to remember travellers by name. Three cut marks sit below the line.', 'document', 'outskirts-forgotten-well'],
+      ['school-register', 'side:school:register', 'Old school register', 'E  READ SCHOOL REGISTER', -320, -45, 'DEVGAON SCHOOL', 'Several attendance dates match the monsoon entries. The names are written in a different hand from the later corrections.', 'school-register', 'School attendance register', 'An old attendance register contains dates that align with the monsoon records. Several later corrections were made in a different hand.', 'document', 'devgaon-school-record-room', null],
+      ['school-absence-list', 'side:school:absence-list', 'Class absence list', 'E  COMPARE CLASS LIST', -328, -61, 'DEVGAON SCHOOL', 'The missing names match dates when families left Devgaon. The register records absence, not what happened afterwards.', 'school-absence-list', 'Class absence list', 'A class list confirms multiple absences on the dates in the old monsoon register. It does not explain where those people went.', 'document', 'school-class-list'],
+      ['photo-site', 'side:photo:site', 'Mansion photograph location', 'E  COMPARE THE PHOTOGRAPH', -580, -380, 'ANCESTRAL MANSION', 'The doorway matches the photograph, but the shadow falls in the wrong direction for the visible lamp.', 'photo-location', 'Photograph location comparison', 'The mansion doorway matches the family photograph. The shadow angle does not match the lamp visible in the room.', 'clue', 'mansion-photo-location'],
+      ['photo-exposure', 'side:photo:double-exposure', 'Second exposure plate', 'E  EXAMINE SECOND EXPOSURE', -604, -392, 'MANSION DARKROOM', 'A second image is faintly impressed beneath the paper. It shows the same doorway from inside.', 'photo-second-exposure', 'Second photographic exposure', 'The second exposure shows the mansion doorway from inside. No figure can be identified from the image.', 'photograph', 'mansion-darkroom', null],
+      ['farmer-prints', 'side:farmer:prints', 'Footprints at field bund', 'E  EXAMINE FIELD PRINTS', -180, 430, 'RICE FIELDS', 'The prints cross the wet bund, but their spacing never changes even where the mud is soft.', 'field-prints', 'Unusual field footprints', 'The footprints cross the rice field bund with identical spacing through soft mud. No return prints are visible.', 'clue', 'gopal-rice-field'],
+      ['farmer-night', 'side:farmer:night-field', 'Irrigation channel', 'E  LISTEN AT THE CHANNEL', -205, 462, 'RICE FIELDS', 'After sunset, a voice calls Gopal’s name from across the irrigation channel. The far bank is empty.', 'field-night-voice', 'Voice at the irrigation channel', 'A voice calls Gopal’s name from the far bank after sunset. The channel is empty when approached.', 'audio-log', 'field-edge-watchpoint', null, 'night'],
+      ['radio-discover', 'side:radio:discover', 'Old tabletop radio', 'E  EXAMINE OLD RADIO', -590, -360, 'ANCESTRAL MANSION', 'The radio has no power. A grease-pencil mark circles a narrow frequency on the dial.', 'radio-discovery', 'The old radio', 'An old radio is marked with a narrow frequency and a date matching the school register.', 'clue', 'mansion-radio-room'],
+      ['radio-battery', 'side:radio:battery', 'Dry-cell battery', 'E  PICK UP RADIO BATTERY', -600, -346, 'MANSION STORE ROOM', 'A dry-cell battery is sealed in wax paper and still holds enough charge to power the small radio.', 'radio-battery', 'Battery for the old radio', 'A preserved dry-cell battery fits the old tabletop radio.', 'evidence', 'mansion-radio-room', null],
+      ['radio-tune', 'side:radio:tune', 'Radio tuning dial', 'E  TUNE THE RADIO', -565, -350, 'MANSION RADIO ROOM', 'The dial settles on the marked frequency. A recorded voice gives a bus route and says “leave the page blank.”', 'radio-transmission', 'Old radio transmission', 'The old radio carries a recorded voice repeating a bus route, a date and the phrase “leave the page blank.” The speaker is unidentified.', 'audio-log', 'radio-frequency-note'],
+      ['mahadev-shrine', 'side:discovery:mahadev', 'Nandi and shrine court', 'E  EXAMINE SHRINE COURT', 720, -345, 'ANCIENT MAHADEV TEMPLE', 'A weathered Nandi faces the sanctum. Oil lamps and temple bells show that villagers continued to care for this place.', 'mahadev-shrine-note', 'Mahadev temple shrine court', 'The shrine court has a weathered Nandi statue, carved pillars, bells and oil lamps. The place reflects continuing devotion and should be treated with respect.', 'document', 'mahadev-shrine'],
+      ['riverside-steps', 'side:discovery:riverside', 'Riverside flood steps', 'E  EXAMINE FLOOD MARKS', 220, -820, 'RIVERSIDE', 'Old flood marks are cut into the stone steps. Three dates are circled in the same hand as the school register.', 'riverside-flood-marks', 'Riverside flood marks', 'The river steps record several monsoon flood heights. Three dates match the school register.', 'clue', 'riverside-steps'],
+      ['hill-overlook', 'side:discovery:hill', 'Hidden hill overlook', 'E  EXAMINE THE OVERLOOK', -930, 250, 'HILLS', 'From the overlook, the village centre, the rice fields and the temple ridge align along the old road network.', 'hill-overlook-note', 'View from the hidden hill', 'The old road, temple ridge and village centre can all be seen from the hidden hill path.', 'clue', 'hill-overlook'],
+    ];
+    const material = new THREE.MeshStandardMaterial({ color: 0x92734d, roughness: 0.86, metalness: 0.08, emissive: 0x20160b });
+    for (const [key, eventId, label, prompt, x, z, speaker, text, clueId, clueTitle, clueDescription, clueType, locationId, itemPickup = null, phaseGate = null] of entries) {
+      const group = new THREE.Group(); group.name = `Side discovery · ${key}`; group.position.set(x, this.world.sampleGroundHeight(x, z) + 0.48, z); group.userData.questKey = key; group.userData.locationId = locationId; group.userData.eventId = eventId; group.userData.discoveryOnly = eventId.startsWith('side:discovery:');
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 0.12, 8), material); pedestal.position.y = -0.34; group.add(pedestal);
+      if (key === 'child-family') {
+        const clothes = [0x6f7f59, 0x8b675f].map((color) => new THREE.MeshStandardMaterial({ color, roughness: 0.96 }));
+        const skin = new THREE.MeshStandardMaterial({ color: 0x956e55, roughness: 0.92 });
+        for (let person = 0; person < 2; person += 1) {
+          const figure = new THREE.Group(); figure.position.set(person === 0 ? -0.26 : 0.26, -0.25, 0.08); group.add(figure);
+          const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.48, 3, 7), clothes[person]); body.position.y = 0.54; figure.add(body);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 9, 7), skin); head.position.y = 1.02; figure.add(head);
+        }
+      } else if (key.includes('footprints')) {
+        const printMaterial = new THREE.MeshStandardMaterial({ color: 0x3b3024, roughness: 1 });
+        for (const [px, pz, rotation] of [[-0.12, -0.12, -0.2], [0.12, 0.12, 0.24]]) {
+          const print = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), printMaterial); print.scale.set(0.55, 0.15, 1.35); print.position.set(px, -0.23, pz); print.rotation.y = rotation; group.add(print);
+        }
+      } else if (key.includes('parcel')) {
+        const parcel = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.32, 0.38), new THREE.MeshStandardMaterial({ color: 0x8d714e, roughness: 0.98 })); parcel.position.y = 0.03; group.add(parcel);
+        const cord = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.018, 5, 16), new THREE.MeshStandardMaterial({ color: 0xb69a72, roughness: 0.9 })); cord.position.y = 0.2; cord.rotation.x = Math.PI / 2; group.add(cord);
+      } else if (key.includes('register') || key.includes('absence-list') || key.includes('photo') || key.includes('route') || key.includes('folklore') || key.includes('inscription') || key.includes('transmission') || key.includes('radio-battery')) {
+        const paper = new THREE.Mesh(new THREE.BoxGeometry(key.includes('photo') ? 0.46 : 0.4, 0.025, key.includes('photo') ? 0.32 : 0.3), new THREE.MeshStandardMaterial({ color: key.includes('photo') ? 0xd0c6a7 : 0xc0b69a, roughness: 1 })); paper.position.y = -0.07; group.add(paper);
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.018, 0.012), new THREE.MeshStandardMaterial({ color: 0x4e4030, roughness: 1 })); edge.position.set(0, -0.04, 0.13); group.add(edge);
+      } else {
+        const prop = new THREE.Mesh(new THREE.BoxGeometry(key.includes('auto') ? 0.5 : 0.36, 0.42, 0.08), material); prop.position.y = 0.02; prop.rotation.y = key.includes('photo') ? 0.25 : 0; group.add(prop);
+      }
+      if (key === 'radio-discover') {
+        const speakerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.25, 0.045), new THREE.MeshStandardMaterial({ color: 0x2e2720, roughness: 0.94 })); speakerMesh.position.set(-0.16, 0.02, 0.06); group.add(speakerMesh);
+        for (const xDial of [0.08, 0.2]) { const dial = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.035, 8), new THREE.MeshStandardMaterial({ color: 0xb18a4f, metalness: 0.55, roughness: 0.5 })); dial.rotation.x = Math.PI / 2; dial.position.set(xDial, 0.04, 0.07); group.add(dial); }
+      }
+      if (key.includes('auto-')) {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.36, 0.48), new THREE.MeshStandardMaterial({ color: 0x55735e, roughness: 0.82 })); body.position.set(0, 0.1, 0.14); group.add(body);
+        for (const [wx, wz] of [[-0.28, -0.12], [0.28, -0.12], [0, 0.42]]) { const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.035, 6, 10), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 1 })); wheel.position.set(wx, -0.17, wz); group.add(wheel); }
+      }
+      if (key === 'mahadev-shrine') {
+        const bullBody = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), new THREE.MeshStandardMaterial({ color: 0xb7b0a0, roughness: 0.98 })); bullBody.position.set(0, 0.18, 0.65); bullBody.scale.set(1.2, 0.78, 0.78); group.add(bullBody);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), bullBody.material); head.position.set(0, 0.35, 0.15); group.add(head);
+        for (const side of [-1, 1]) { const horn = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.32, 7), bullBody.material); horn.position.set(side * 0.2, 0.63, 0.1); horn.rotation.z = side * -0.22; group.add(horn); }
+        const lampMaterial = new THREE.MeshStandardMaterial({ color: 0x9b682e, emissive: 0x8d3b0d, emissiveIntensity: 0.55, metalness: 0.55, roughness: 0.35 });
+        for (const side of [-1, 1]) { const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 0.12, 8), lampMaterial); lamp.position.set(side * 0.9, -0.12, 0.5); group.add(lamp); }
+      }
+      root.add(group);
+      this.phase11Props.push(group);
+      const nightOnly = phaseGate === 'night';
+      this.interactions.register({
+        id: `phase11-${key}`, type: 'inspectable', label, prompt, object: group,
+        position: () => group.getWorldPosition(new THREE.Vector3()), range: 3.8,
+        visible: () => group.visible && (nightOnly ? ['storm', 'night'].includes(this.chapter.phase) : true) && (eventId.startsWith('side:discovery:') ? !this.phase11DiscoveredLocationIds?.has(locationId) : this.phase11.canTrigger(eventId)),
+        interact: () => {
+              group.visible = false;
+          return { speaker, text, sideQuestEvent: eventId.startsWith('side:discovery:') ? null : eventId, discoverLocationId: locationId, itemPickup, notebookEntries: [{ id: clueId, title: clueTitle, description: clueDescription, type: clueType, source: label }] };
+        },
+      });
+      if (eventId.startsWith('side:discovery:')) {
+        const record = this.interactions.records.get(`phase11-${key}`);
+        if (record) { record.visible = () => group.visible && !this.phase11DiscoveredLocationIds?.has(locationId); record.interact = () => ({ speaker, text, discoverLocationId: locationId, notebookEntries: [{ id: clueId, title: clueTitle, description: clueDescription, type: clueType, source: label }] }); }
+      }
+    }
+  }
+
+  syncPhase11WorldState() {
+    if (!this.phase11) return;
+    const snapshot = this.phase11.snapshot();
+    const discovered = new Set(snapshot.discoveredLocations.map((location) => location.id));
+    const history = new Set(this.phase11.serialize().eventHistory);
+    for (const group of this.phase11Props ?? []) {
+      // Landmarks remain visible after discovery; one-shot evidence props stay collected across reloads.
+      group.visible = group.userData.discoveryOnly || !history.has(group.userData.eventId);
+      if (group.userData.discoveryOnly) group.visible = true;
+    }
+    const childQuest = snapshot.quests.find((quest) => quest.id === 'missing-child');
+    if (this.phase11Child) this.phase11Child.visible = Boolean(childQuest && (childQuest.status === 'completed' || childQuest.objectiveIndex >= 3));
+    this.phase11DiscoveredLocationIds = discovered;
+  }
+
+  replayEnding(endingId) {
+    if (!this.phase11?.snapshot().completedEndings.includes(endingId)) return false;
+    const cinematicId = this.phase11.endingCinematicId(endingId);
+    if (!cinematicId) return false;
+    // Replay is explicitly allowed even if the sequence was previously played.
+    this.campaign?.playedCinematics?.delete(cinematicId);
+    return this.startCinematic(cinematicId);
+  }
+
   applyGameplayInteraction(value) {
     if (!value || typeof value !== 'object') return;
     if (value.itemPickup) {
@@ -384,7 +563,13 @@ export class GameApplication {
       if (result.added) this.hud.showMessage(`NOTEBOOK UPDATED · ${entry.title}`);
     }
     if (value.economy) this.inventory.syncEconomy(value.economy);
-    for (const entry of value.notebookEntries ?? []) this.recordStoryEvent(`clue:${entry.id}`);
+    for (const entry of value.notebookEntries ?? []) {
+      this.recordStoryEvent(`clue:${entry.id}`);
+      this.processPhase11Event(`clue:${entry.id}`);
+    }
+    if (value.npcInteraction) this.processPhase11Event(`npc:${value.npcInteraction}`, { repeatable: true });
+    if (value.sideQuestEvent) this.processPhase11Event(value.sideQuestEvent);
+    if (value.discoverLocationId) this.discoverPhase11Location(value.discoverLocationId);
     if (value.storyEvent) {
       if (value.storyEvent === 'final:started') {
         if (!this.world.beginFinalEncounter()) {
@@ -427,7 +612,7 @@ export class GameApplication {
 
   refreshGameplayUI() {
     if (!this.hud) return;
-    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.campaign?.snapshot?.() ?? this.missions.snapshot());
+    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.campaign?.snapshot?.() ?? this.missions.snapshot()); this.hud.updateSideQuests(this.phase11?.snapshot?.() ?? null);
   }
 
   setGameplayPanelOpen(open) {
@@ -457,7 +642,7 @@ export class GameApplication {
     const position = this.world.player.position;
     const gameplayState = {
       version: 1, inventory: this.inventory.snapshot(), notebook: this.notebook.snapshot(), missions: this.missions.snapshot(),
-      chapter: this.chapter.snapshot(), campaign: this.campaign.snapshot ? this.campaign.serialize() : null, vitals: this.playerVitals.snapshot(), monster: this.world.snapshotMonsterState(), player: { x: position.x, y: position.y, z: position.z, rotationY: this.world.player.rotation.y },
+      chapter: this.chapter.snapshot(), campaign: this.campaign.snapshot ? this.campaign.serialize() : null, phase11: this.phase11.snapshot ? this.phase11.serialize() : null, vitals: this.playerVitals.snapshot(), monster: this.world.snapshotMonsterState(), player: { x: position.x, y: position.y, z: position.z, rotationY: this.world.player.rotation.y },
     };
     const villageSaved = this.saveManager.saveVillageState(this.world.population.serialize(), this.activeSaveSlotId);
     const gameplaySaved = this.saveManager.saveGameplayState(gameplayState, this.activeSaveSlotId);
@@ -477,6 +662,10 @@ export class GameApplication {
     const missionOk = this.missions.restore(gameplayState.missions);
     const chapterOk = this.chapter.restore(gameplayState.chapter);
     const campaignOk = !gameplayState.campaign || this.campaign.restore(gameplayState.campaign); this.world.campaign = this.campaign;
+    const phase11Ok = gameplayState.phase11 ? this.phase11.restore(gameplayState.phase11) : true;
+    if (!gameplayState.phase11 || !phase11Ok) this.phase11 = new Phase11Director();
+    this.world.phase11Director = this.phase11;
+    this.syncPhase11WorldState();
     const vitalsOk = gameplayState.vitals ? this.playerVitals.restore(gameplayState.vitals) : true;
     const monsterOk = gameplayState.monster ? this.world.restoreMonsterState(gameplayState.monster) : true;
     const playerRestored = this.restoreSavedPlayerTransform(gameplayState.player);
@@ -486,7 +675,7 @@ export class GameApplication {
     this.world.setPlayerLanternEnabled(this.inventory.lanternEnabled, this.world.player);
     this.chapterProgressRecorded = Boolean(this.chapter.completed);
     this.hud?.updateEconomy(this.world.population.snapshot()); this.hud?.updateVitals(this.playerVitals.snapshot()); this.syncMissionProgress(); this.refreshGameplayUI();
-    const ok = inventoryOk && notebookOk && missionOk && chapterOk && campaignOk && vitalsOk && monsterOk;
+    const ok = inventoryOk && notebookOk && missionOk && chapterOk && campaignOk && phase11Ok && vitalsOk && monsterOk;
     this.hud?.setSaveStatus(ok && playerRestored ? 'Game progress and player position restored from this character slot.' : 'Some save sections or the saved player position were missing or invalid; valid sections were restored.', ok && playerRestored);
     this.hud?.showMessage(ok && playerRestored ? 'GAME LOADED' : 'SAVE PARTIALLY RESTORED');
     return ok && playerRestored;

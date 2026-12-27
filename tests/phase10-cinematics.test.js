@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CINEMATIC_SEQUENCES, cinematicDuration } from '../src/story/CinematicSequences.js';
 
-test('seven story cinematics are registered as data-driven camera rails', () => {
-  assert.deepEqual(Object.keys(CINEMATIC_SEQUENCES), [
+test('Phase 10 story cinematics remain registered alongside Phase 11 optional-story and ending rails', () => {
+  const phase10 = [
     'opening', 'first-supernatural-incident', 'first-monster-reveal', 'temple-discovery',
     'meera-revelation', 'final-confrontation', 'ending',
-  ]);
+  ];
+  const phase11 = ['sidequest-resolution', 'sidequest-discovery', 'ending-forgotten', 'ending-truth', 'ending-revelation'];
+  for (const id of [...phase10, ...phase11]) assert.ok(CINEMATIC_SEQUENCES[id], `missing cinematic ${id}`);
+  assert.equal(Object.keys(CINEMATIC_SEQUENCES).length, phase10.length + phase11.length);
   for (const [id, sequence] of Object.entries(CINEMATIC_SEQUENCES)) {
     assert.ok(sequence.shots.length >= 2, `${id} needs multiple camera shots`);
     for (const shot of sequence.shots) {

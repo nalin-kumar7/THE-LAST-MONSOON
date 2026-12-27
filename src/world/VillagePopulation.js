@@ -118,6 +118,15 @@ export class VillagePopulationSystem {
     this.#persist('conversation');
     return { speaker: profile.name.toUpperCase(), text, topic: chosenTopic, trust: npc.trust, suspicion: npc.suspicion, state: npc.state, knowledge: [...npc.knowledge] };
   }
+  awardRupees(amount, reason = 'story reward') {
+    if (!Number.isFinite(amount) || amount <= 0) return { ok: false, balance: this.rupees };
+    const awarded = Math.min(999999 - this.rupees, Math.floor(amount));
+    if (awarded <= 0) return { ok: false, balance: this.rupees };
+    this.rupees += awarded;
+    this.#persist(`reward:${String(reason).slice(0, 48)}`);
+    return { ok: true, awarded, balance: this.rupees };
+  }
+
   purchase(npcId, itemId = null) {
     const npc = this.npcs.get(npcId); if (!npc) throw new RangeError(`Unknown Devgaon shopkeeper: ${npcId}`);
     const shop = npc.profile.shop; if (!shop) return { ok: false, text: 'This resident does not run a shop.' };

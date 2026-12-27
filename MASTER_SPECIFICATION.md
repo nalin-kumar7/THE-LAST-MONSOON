@@ -443,11 +443,15 @@ Implement one original Devgaon supernatural entity with a distinctive prototype 
 
 Build one connected eight-mission Devgaon campaign: Return to Devgaon; The Quiet Village; After Sunset; The First Disappearance; The Forgotten Path; Beneath the Temple; The Truth of 46 Nights; The 47th Night. The campaign begins with an in-engine 90–120 second opening (currently authored as 110 seconds with the selected-character beat), character-specific dialogue for the exact eight roster slots, bilingual authored captions, the GHAR MAT AANA warning, village/NPC/forest/temple evidence progression, first supernatural/monster reveals, Meera and temple cinematics, a playable final Rain-Bound pursuit and bus-stop ending. Reuse Phase 7–9 NPC, world, notebook, quest, weather, monster, save and audio systems. The final origin of the rain remains unresolved; do not invent it. Source implementation is recorded in `PHASE10_MAIN_STORY_REPORT.md`; browser/runtime acceptance remains pending.
 
-### Phases 11–13 — TBD
+### Phase 11 — Side quests, hidden discoveries and multiple endings (owner-directed scope, 2026-12-27)
 
-No owner-authored scope for Phases 11, 12 or 13 is present in the current project specification or supplied materials. Do not infer or invent their content. Each phase must be defined and approved by the project owner before implementation. Final integration and release acceptance are deferred until those specifications exist and all phase gates are complete.
+Extend the same Devgaon world with eight optional, self-contained side stories: Ramesh's Last Samosa; The Missing Child; The Abandoned Auto; The Forgotten Well; The Silent School; The Midnight Photograph; The Farmer's Warning; and The Old Radio. Start quests naturally through named NPC conversation, existing notebook evidence or a discoverable world object. Every quest has ordered objectives, authored conclusions, wallet/item/notebook rewards, NPC follow-up dialogue and save-slot persistence. Optional markers are shown only after discovery. Add a compact set of optional discoveries including the Nandi shrine court at the ancient Mahadev Temple, riverside steps and a hidden hill overlook; portray Hindu worship, Lord Shiva and Nandi respectfully, and never as the supernatural evil. Add three shared-campaign endings selected only after the Phase 10 main campaign completes: THE FORGOTTEN for fewer than two completed core evidence quests; THE TRUTH for at least two of Forgotten Well, Silent School, Midnight Photograph and Old Radio; and THE COMPLETE REVELATION when all four are complete. Preserve completed ending flags and support replay. Use authored side-story and ending camera rails. The supernatural rain's ultimate origin remains unresolved; optional clues must not invent canon. Source implementation and verification are recorded in `PHASE11_SIDEQUESTS_REPORT.md`; browser/runtime acceptance remains pending.
 
-The phase ordering above follows the owner-supplied Phase 0–10 work. Any later owner-provided full phase brief supersedes provisional sequencing.
+### Phases 12–13 — TBD
+
+No owner-authored scope for Phases 12 or 13 is present in the current project specification or supplied materials. Do not infer or invent their content. Each phase must be defined and approved by the project owner before implementation. Final integration and release acceptance are deferred until those specifications exist and all phase gates are complete.
+
+The phase ordering above follows the owner-supplied Phase 0–11 work. Any later owner-provided full phase brief supersedes provisional sequencing.
 
 ---
 

@@ -81,8 +81,9 @@ export class CinematicDirector {
     const id = this.sequenceId; this.active = false; this.sequenceId = null;
     this.camera.position.copy(this.previousPosition); this.camera.quaternion.copy(this.previousQuaternion); this.camera.updateMatrixWorld();
     this.hud?.setCinematicActive(false); this.hud?.hideCinematicCaption();
-    this.onComplete?.(id, { skipped: Boolean(skipped) });
+    // Clear the finished sequence before notifying listeners so an ending can chain its variant cinematic.
     this.sequence = null;
+    this.onComplete?.(id, { skipped: Boolean(skipped) });
     return true;
   }
 

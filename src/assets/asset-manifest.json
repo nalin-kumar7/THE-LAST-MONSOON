@@ -472,6 +472,74 @@
         "MainCampaignDirector"
       ],
       "verification": "Evidence IDs map to campaign objective events in source; physical traversal and clue pickup in browser remain unverified"
+    },
+    {
+      "assetId": "SYS-PHASE11-OPTIONAL-QUESTS",
+      "displayName": "Eight optional Devgaon quest chains with rewards, dialogue and saved progression",
+      "assetType": "story-system",
+      "sourceFile": "src/story/Phase11Director.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original optional quest logic and bilingual authored text; no third-party story or voice assets",
+      "status": "prototype",
+      "dependencies": [
+        "Phase 8 inventory, notebook and character save slots",
+        "Phase 7 village population and rupee economy",
+        "Phase 10 main campaign/NPC interactions"
+      ],
+      "verification": "Quest order, event progression, rewards, NPC follow-up and serialization pass Node tests; browser quest traversal remains unverified"
+    },
+    {
+      "assetId": "ENV-PHASE11-OPTIONAL-DISCOVERIES",
+      "displayName": "Optional Devgaon discovery props including auto, old radio, records and Mahadev shrine court",
+      "assetType": "environment-interactables",
+      "sourceFile": "src/app/GameApplication.js",
+      "runtimeFile": "src/world/DevgaonWorldExpansion.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Procedural prototype geometry and original clue text; respectful fictionalized shrine representation",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0",
+        "InteractionSystem",
+        "Phase11Director"
+      ],
+      "verification": "Interactable event wiring and discovered-location state pass source tests; world placement and visuals require browser review"
+    },
+    {
+      "assetId": "SYS-PHASE11-ENDING-SELECTOR",
+      "displayName": "Three evidence-gated main campaign ending variants",
+      "assetType": "narrative-progression-system",
+      "sourceFile": "src/story/Phase11Director.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original story flags and authored conclusion text; rain origin remains unspecified",
+      "status": "prototype",
+      "dependencies": [
+        "Phase 10 MainCampaignDirector",
+        "CharacterSaveManager",
+        "CinematicDirector"
+      ],
+      "verification": "Ending thresholds, completion and save/restore pass Node tests; browser final-campaign flow remains unverified"
+    },
+    {
+      "assetId": "CIN-PHASE11-OPTIONAL-STORIES-ENDINGS",
+      "displayName": "Optional story discovery/resolution and three distinct ending camera rails",
+      "assetType": "cinematic-system",
+      "sourceFile": "src/story/CinematicSequences.js",
+      "runtimeFile": "src/story/CinematicDirector.js",
+      "licenseId": "ORIGINAL-CODE-AND-AUTHORED-TEXT",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original camera rail and bilingual subtitle data; no third-party footage/audio",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0",
+        "CinematicDirector",
+        "HUDController"
+      ],
+      "verification": "Sequence catalog/duration and campaign registration pass Node tests; browser camera/subtitle rendering unverified"
     }
   ]
 }

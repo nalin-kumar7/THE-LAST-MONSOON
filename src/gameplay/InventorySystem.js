@@ -7,6 +7,14 @@ const ITEM_CATALOG = Object.freeze({
   'oil-lantern': { id: 'oil-lantern', name: 'Oil lantern', description: 'A battered brass lantern. Use it to carry a small pool of light.', category: 'tool', usable: true },
   'brass-anklet': { id: 'brass-anklet', name: 'Brass anklet', description: 'The anklet recovered from beneath the sealed well. Its metal is cold despite the humid air.', category: 'evidence', questItem: true },
   'sealed-letter': { id: 'sealed-letter', name: 'Sealed letter', description: 'A water-stained letter addressed to someone who supposedly left Devgaon in 1998.', category: 'document', questItem: true },
+  'sealed-parcel': { id: 'sealed-parcel', name: 'Sealed supplier parcel', description: 'The missing delivery parcel recovered from the old road. Its contents are intact.', category: 'quest', questItem: true },
+  'child-drawing': { id: 'child-drawing', name: 'Child’s drawing', description: 'A drawing given by the child after being found safe in the dry pump shelter.', category: 'evidence', questItem: true },
+  'auto-key': { id: 'auto-key', name: 'Old auto key', description: 'A worn key Bhola recognizes as belonging to his abandoned auto-rickshaw.', category: 'quest', questItem: true },
+  'well-offering-token': { id: 'well-offering-token', name: 'Stone offering token', description: 'A small token found beside the forgotten well. It is a keepsake, not a ritual tool.', category: 'evidence', questItem: true },
+  'school-register-copy': { id: 'school-register-copy', name: 'School register copy', description: 'A carefully preserved copy of the old attendance entries.', category: 'document', questItem: true },
+  'midnight-photograph': { id: 'midnight-photograph', name: 'Second-exposure photograph', description: 'A photograph with a faint second exposure from the old mansion doorway.', category: 'photograph', questItem: true },
+  'field-charm': { id: 'field-charm', name: 'Gopal’s field charm', description: 'A small protective keepsake from Gopal Kaka, carried for reassurance on the field paths.', category: 'quest', questItem: true },
+  'radio-frequency-card': { id: 'radio-frequency-card', name: 'Radio frequency card', description: 'A card recording the narrow frequency and date heard on the old radio.', category: 'document', questItem: true },
 });
 
 const clone = (value) => JSON.parse(JSON.stringify(value));

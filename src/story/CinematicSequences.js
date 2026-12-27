@@ -41,6 +41,27 @@ export const CINEMATIC_SEQUENCES = Object.freeze({
     { duration: 5, from: [2, 5, 18], to: [0, 4, 14], lookFrom: [0, 1.5, 17], lookTo: [0, 1.5, 17], speaker: 'YOU', hi: 'सुबह हो गई… पर यह अंत नहीं है।', en: 'It is morning… but this is not the end.' },
     { duration: 4, from: [0, 28, 46], to: [0, 23, 40], lookFrom: [0, 0, -10], lookTo: [0, 0, -10], speaker: 'THE LAST MONSOON', hi: 'कुछ राज़ दफ़न ही रहने चाहिए।', en: 'Some secrets should remain buried.', title: 'THE LAST MONSOON' },
   ] },
+  'sidequest-resolution': { duration: 6, shots: [
+    { duration: 3, from: [-340, 3.2, -74], to: [-332, 2.4, -70], lookFrom: [-330, 1.1, -70], lookTo: [-330, 1.1, -70], speaker: 'DEVGAON', hi: 'एक छोटी कहानी को उसका जवाब मिल गया।', en: 'One small village story has found an answer.' },
+    { duration: 3, from: [-332, 2.6, -70], to: [-329, 2.2, -68], lookFrom: [-330, 1.2, -70], lookTo: [-330, 1.2, -70], speaker: 'NARRATION', hi: 'कभी-कभी मदद करना ही काफ़ी होता है।', en: 'Sometimes, helping is enough.' },
+  ] },
+  'sidequest-discovery': { duration: 7, shots: [
+    { duration: 3.5, from: [428, 8, 192], to: [422, 4.5, 184], lookFrom: [420, 1.2, 180], lookTo: [420, 1.2, 180], speaker: 'DEVGAON', hi: 'पुरानी जगहों पर कहानियाँ बची रहती हैं।', en: 'Old places keep stories long after people leave.' },
+    { duration: 3.5, from: [422, 4.5, 184], to: [419, 3.1, 181], lookFrom: [420, 1.2, 180], lookTo: [420, 1.2, 180], speaker: 'NARRATION', hi: 'हर निशान किसी जवाब तक नहीं ले जाता।', en: 'Not every trace leads to an answer.' },
+  ] },
+  'ending-forgotten': { duration: 7, shots: [
+    { duration: 3.5, from: [3, 4, 22], to: [0, 3, 17], lookFrom: [0, 1.2, 18], lookTo: [0, 1.2, 18], speaker: 'NARRATION', hi: 'कुछ नाम अब भी रजिस्टर से बाहर हैं।', en: 'Some names are still missing from the record.' },
+    { duration: 3.5, from: [0, 20, 42], to: [0, 15, 34], lookFrom: [0, 0, 12], lookTo: [0, 0, 12], speaker: 'THE LAST MONSOON', hi: 'देवगाँव पीछे रह गया। सवाल नहीं।', en: 'Devgaon is behind you. The questions are not.', title: 'THE FORGOTTEN' },
+  ] },
+  'ending-truth': { duration: 7, shots: [
+    { duration: 3.5, from: [-5, 6, 20], to: [-1, 3.5, 17], lookFrom: [0, 1.2, 18], lookTo: [0, 1.2, 18], speaker: 'NARRATION', hi: 'गाँव के रिकॉर्ड अब एक-दूसरे से मेल खाते हैं।', en: 'The village records now agree with one another.' },
+    { duration: 3.5, from: [0, 20, 42], to: [0, 15, 34], lookFrom: [0, 0, 12], lookTo: [0, 0, 12], speaker: 'THE LAST MONSOON', hi: 'जो छिपाया गया था, वह अब सुरक्षित है।', en: 'What was hidden has finally been preserved.', title: 'THE TRUTH' },
+  ] },
+  'ending-revelation': { duration: 9, shots: [
+    { duration: 3, from: [725, 7, -343], to: [720, 4, -345], lookFrom: [720, 1, -345], lookTo: [720, 1, -345], speaker: 'NARRATION', hi: 'किताब, तस्वीर और आवाज़—तीनों अब साथ हैं।', en: 'The register, photograph and voice are finally together.' },
+    { duration: 3, from: [0, 5, 18], to: [1, 3, 15], lookFrom: [0, 1, 17], lookTo: [0, 1, 17], speaker: 'YOU', hi: 'अब कोई नाम मिटाया नहीं जाएगा।', en: 'No name will be erased again.' },
+    { duration: 3, from: [0, 24, 44], to: [0, 18, 36], lookFrom: [0, 0, 12], lookTo: [0, 0, 12], speaker: 'THE LAST MONSOON', hi: 'कुछ राज़ दफ़न ही रहने चाहिए।', en: 'Some secrets should remain buried.', title: 'THE COMPLETE REVELATION' },
+  ] },
 });
 
 export function cinematicDuration(id, includeCharacterBeat = true) {

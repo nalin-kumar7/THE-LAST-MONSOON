@@ -1,6 +1,6 @@
 # Asset Manifest
 
-**Version:** 0.4.0 · **Updated:** 2026-12-27
+**Version:** 0.5.0 · **Updated:** 2026-12-27
 
 The machine-readable manifest is `src/assets/asset-manifest.json`. It includes the procedural render/material prototype, Devgaon world/chapter, temporary player and NPC stand-ins, the Phase 9 Rain-Bound creature rig, AI/horror systems, interaction props and generated ambience. These remain prototype assets, not approved production content.
 
@@ -124,3 +124,14 @@ Phase 9 adds no external models, sound recordings, textures or photographs. Exis
 | `ENV-PHASE10-TEMPLE-STORY-EVIDENCE` | `src/world/DevgaonWorldExpansion.js` | Environment/evidence | Prototype | Forest marker, temple inscription, 46-entry register and unfinished 47th message; visuals and player traversal not tested. |
 
 All Phase 10 entries are original project source and authored text. No stock footage, third-party music or voice recordings were added. No actual creator likeness or voice is used. Existing rendering/weather/audio systems are reused; no new claim of full real-time GI, true volumetric lighting, SSR or motion blur is made. The machine-readable manifest contains corresponding prototype records. Browser verification and production assets remain outstanding.
+
+## Phase 11 — side quests, hidden discoveries and endings
+
+| Asset ID | Source | Type | Status | Notes |
+|---|---|---|---|---|
+| `SYS-PHASE11-OPTIONAL-QUESTS` | `src/story/Phase11Director.js` | Story/quest system | Prototype | Eight optional ordered quest chains, reward definitions, bilingual NPC follow-ups, discovered location records and versioned save/restore; browser traversal unverified. |
+| `ENV-PHASE11-OPTIONAL-DISCOVERIES` | `src/app/GameApplication.js` | Environment interactables | Prototype | Procedural delivery cache, family/child proxies, route/footprint/document props, abandoned auto, radio, Nandi shrine court, riverside steps and hill overlook; visuals are greybox. |
+| `SYS-PHASE11-ENDING-SELECTOR` | `src/story/Phase11Director.js` | Narrative progression | Prototype | Three endings gated by main-campaign completion and four core evidence quests; ending state persists and replay is wired; browser flow unverified. |
+| `CIN-PHASE11-OPTIONAL-STORIES-ENDINGS` | `src/story/CinematicSequences.js`, `src/story/CinematicDirector.js` | Cinematic system | Prototype | Two shared optional quest rails and three distinct ending rails using existing camera sequencer and bilingual captions; rendered framing unverified. |
+
+The Mahadev Temple discovery includes a respectful weathered Nandi representation, lamp props and authored context that frames the site as a cared-for place of devotion. The fictional supernatural threat is not attributed to Lord Shiva, Nandi or Hindu worship. All Phase 11 geometry and text are original procedural prototypes; no third-party images, recordings, temple scans or religious icon assets were imported. Browser visual QA and performance profiling remain pending.

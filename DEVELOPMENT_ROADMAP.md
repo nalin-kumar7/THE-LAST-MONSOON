@@ -15,7 +15,7 @@ The project is one continuous repository; phases are delivery gates, not separat
 | 8 | Basic gameplay and investigation foundation | Functional object interaction, inventory, notebook, missions, progression save/load, pause/UI, automated checks, browser gameplay and production build | **Source implemented / partially complete** — 91 headless tests pass; Vite/browser/build remain blocked by missing dependencies and container networking. |
 | 9 | Monster AI and supernatural horror | One main supernatural enemy with FSM, fair sensory detection, obstacle-aware pursuit, hiding/counterplay, damage, story-gated horror events, night integration, audio and persistence | **Source implemented / runtime validation pending** — 17 targeted tests and 108/108 full regression tests pass; Vite/browser/build remain blocked. |
 | 10 | Main story and cinematic experience | Eight mission campaign, 110-second opening, seven in-engine sequences, NPC/evidence/temple progression, final Rain-Bound escape and ending | **Source implemented / runtime acceptance pending** — targeted logic/cinematic data tests pass; browser campaign and build blocked by unavailable Vite/Three dependencies. |
-| 11 | TBD — owner specification required | Await the owner-authored Phase 11 brief | Not specified; do not start. |
+| 11 | Eight optional Devgaon quests, hidden discoveries, evidence-driven endings | Eight ordered quest chains with rewards, NPC follow-up, discovered-only map markers, three ending thresholds, save/load and cinematics | **Source implemented / runtime acceptance pending** — Phase 11 tests and full Node suite pass; Vite/browser/build remain blocked. |
 | 12 | TBD — owner specification required | Await the owner-authored Phase 12 brief | Not specified; do not start. |
 | 13 | TBD — owner specification required | Await the owner-authored Phase 13 brief | Not specified; do not start. |
 
@@ -43,7 +43,7 @@ Phase 9 uses one entity, **The Rain-Bound**, provisionally tied to the sealed we
 
 Implementation is source-complete for this scope but **not runtime-accepted**: Vite is not installed, so the Three.js model, actual movement, browser audio spatialization, event visuals, encounter saves and production build remain unverified. See `PHASE9_MONSTER_AI_REPORT.md`.
 
-Phases 11–13 remain TBD until their owner-authored specifications are supplied; do not invent them. Phase 10 has a source implementation, with runtime acceptance still outstanding.
+Phases 12–13 remain TBD until their owner-authored specifications are supplied; do not invent them. Phases 8–11 have source implementations, with runtime acceptance still outstanding.
 
 
 ## Phase 10 implementation gate

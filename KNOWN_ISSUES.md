@@ -134,3 +134,13 @@ Updated: 2026-12-27
 - **Narrative canon boundary:** the 46-night chronology, 47th-night approach, 1998 evidence and bus-stop warning are owner-directed. The ultimate supernatural origin/rules remain unresolved rather than invented.
 - **Ending credits:** minimal in-game end-card only; no long scrolling production credits or final licensed soundtrack.
 - **Final encounter:** source uses the existing Rain-Bound FSM, damage/hiding and escape state; the cinematic integration and final bus-stop play sequence remain runtime-unverified.
+
+## Phase 11 — optional-story and ending runtime gates
+
+- **Browser playthrough pending:** all eight quest interaction chains are represented by source interactables/events and unit tests, but walking the locations and completing each quest in a running browser game has not been performed.
+- **Prototype side-quest props:** family/child proxies, parcel, footprints, register/photo, auto and radio props are procedural greybox objects; final custom meshes/material sets and visual composition are still needed.
+- **Side-quest cinematics:** two short shared camera rails (`sidequest-discovery`, `sidequest-resolution`) are reused across quest conclusions; they are not eight bespoke cinematics. Three ending rails are distinct. Actual camera framing/subtitles remain unverified.
+- **NPC conversations:** authored bilingual post-quest reactions are integrated into the existing conversation callback; in-browser dialogue sequence and subtitle layout remain untested.
+- **Ending criteria:** three endings depend on completion of the main campaign and the count of four core evidence quests. Ending choice/flags have headless save/restore tests but no browser end-to-end test.
+- **Audio/graphics:** Phase 11 reuses the current rain, fog, wet-surface, PBR fallback and procedural audio systems. No new recorded dialogue, original licensed music, true volumetric rendering, full global illumination or SSR was added.
+- **Performance/build:** no browser FPS/CPU/GPU/memory profiling was possible; npm install/dev server/production build remain blocked by the environment-level registry DNS/outbound network failure.

@@ -336,13 +336,15 @@ export class VillageSliceWorld {
           if (profile.id === 'raghunath' && previousVisits === 0 && this.campaign) text += ` ${this.campaign.introForCharacter(this.population.protagonistId, this.population.language)}`;
           const campaignLine = this.campaign?.dialogueFor(profile.id, this.population.language);
           if (campaignLine) text += ` ${campaignLine}`;
+          const sideQuestLine = this.phase11Director?.dialogueForNpc(profile.id, this.population.language);
+          if (sideQuestLine) text += ` ${sideQuestLine}`;
           if (profile.shop && previousVisits > 0) {
             const purchase = this.population.purchase(profile.id);
             text += ` ${purchase.text}`;
             if (purchase.ok && this.chapter?.inventory) this.chapter.inventory.add(profile.shop.item);
           }
           const tracked = this.campaign?.trackedEvents?.().includes(`npc:${profile.id}`);
-          return { speaker: response.speaker, text, objective: this.chapter?.objective, economy: this.population.snapshot(), knowledge: response.knowledge, trust: response.trust, suspicion: response.suspicion, storyEvent: tracked ? `npc:${profile.id}` : null };
+          return { speaker: response.speaker, text, npcInteraction: profile.id, objective: this.chapter?.objective, economy: this.population.snapshot(), knowledge: response.knowledge, trust: response.trust, suspicion: response.suspicion, storyEvent: tracked ? `npc:${profile.id}` : null };
         },
       });
     }

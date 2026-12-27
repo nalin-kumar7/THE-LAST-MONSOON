@@ -788,3 +788,55 @@ Vite/Three.js are unavailable in this container: prior network diagnosis confirm
 The opening and other cinematics use procedural scene props and generic prototype character geometry. The selected-character rig has no authored facial animation/morph-target performance. Dialogue has authored Hindi and English subtitles but no recorded/synchronized spoken dialogue. Background music is limited to the existing procedural soundscape; no original licensed music files were supplied. Credits are a minimal end-card, not a long production roll. The approximate 60-minute campaign duration has not been playtested or measured; no artificial timer was added. Child cricket gameplay/animations and moving civilian traffic are not newly implemented in this phase. The final explanation of the 46/47-night phenomenon remains a deliberate narrative TBD so the implementation does not invent canon.
 
 **Acceptance decision: Phase 10 is source-implemented, not runtime-accepted.** Phase 10 targeted tests pass 15/15; the full Node suite passes 123/123; `npm run check` passes with 52 required files, 69 JavaScript syntax checks, all relative imports resolved and 33 manifest records; `git diff --check` passes. `npm run build` was attempted and failed with exit 127 (`sh: 1: vite: not found`). Do not interpret headless tests as proof of the one-hour browser campaign. Phases 11–13 have not started.
+
+## Phase 11 — Side quests, hidden discoveries and multiple endings
+
+**Implementation status: source implemented; runtime acceptance pending.** Work is on `full-game-development` only. The Phase 0–7 baseline branch and checkpoint tag remain unchanged.
+
+### Optional quest content
+
+Added eight ordered, optional quest chains in `src/story/Phase11Director.js`:
+
+1. **Ramesh's Last Samosa** — follow the delivery trace, recover the parcel and report to Ramesh.
+2. **The Missing Child** — talk with the worried family, follow footprints to the dry pump shelter, find the child safe and report to Sita.
+3. **The Abandoned Auto** — examine the forest-road auto, follow the route slip and listen for the passenger at night before reporting to Bhola.
+4. **The Forgotten Well** — hear local folklore, examine offerings and read the inscription before returning to Shankar.
+5. **The Silent School** — compare the old attendance register and class list, then preserve the names with Sita.
+6. **The Midnight Photograph** — starts from the existing family-photo notebook clue; compare the location and second exposure.
+7. **The Farmer's Warning** — inspect field prints by day and return to the irrigation edge after sunset.
+8. **The Old Radio** — discover the radio in the abandoned house, find a battery, tune the marked frequency and hear the transmission.
+
+Each quest has ordered event IDs, objective state, authored conclusion, reward rupees, registered inventory items, a notebook clue, and an optional camera-rail sequence. Quest starts are optional and do not gate the Phase 10 main campaign. Sita may introduce both the missing-child and school-record stories on conversation; they maintain independent progress.
+
+### Discoveries, NPCs and endings
+
+- Added discovered-only world-map markers for discovered quest sites and optional locations. The hidden site set includes footprint trail, dry pump shelter, delivery cache, forest-road bend, forgotten-well offering stone, school class list, mansion darkroom, field-edge watchpoint, radio frequency note, ancient Mahadev Temple shrine court, riverside steps and hidden hill overlook.
+- The Mahadev shrine court includes a weathered Nandi representation, carved-stone/lamplight props and authored explanatory evidence that treats the sacred location and ongoing worship respectfully. The supernatural threat is not attributed to Lord Shiva, Nandi or Hindu religious practice.
+- Named NPCs provide authored Hindi/English follow-up reactions after relevant optional quest conclusions. The final rain origin remains unknown; the side clues preserve dates, names and testimony without adding an unapproved explanation.
+- Three ending variants are selected only after the main campaign completes: **THE FORGOTTEN** (fewer than two completed core evidence quests), **THE TRUTH** (at least two of Forgotten Well, Silent School, Midnight Photograph and Old Radio), and **THE COMPLETE REVELATION** (all four core evidence quests complete). Ending completion flags are saved, and completed endings can be replayed.
+- Added optional-story and three ending camera-rail definitions; they use existing cinematic, HUD, notebook, inventory, wallet, NPC and per-character save infrastructure.
+
+### Save/load and implementation details
+
+`Phase11Director.serialize()/restore()` persists quest objective state, one-shot event history, discovered locations, selected ending and completed endings. `GameApplication` writes this state inside the existing version-1 per-character gameplay save and restores relevant world prop/child state. Invalid objective indexes are clamped to a safe active objective rather than silently marking the quest complete. All eight reward item IDs exist in the existing inventory catalog; rupee rewards use the village population economy.
+
+### Files changed
+
+New: `src/story/Phase11Director.js`, `tests/phase11-sidequests.test.js`, `PHASE11_SIDEQUESTS_REPORT.md`.
+
+Modified: `src/app/GameApplication.js`, `src/gameplay/InventorySystem.js`, `src/story/CinematicDirector.js`, `src/story/CinematicSequences.js`, `src/story/MainCampaignDirector.js`, `src/ui/HUDController.js`, `src/world/VillagePopulation.js`, `src/world/VillageSliceWorld.js`, `tests/phase10-cinematics.test.js`, `scripts/check-project.js`, `src/assets/asset-manifest.json`, `MASTER_SPECIFICATION.md`, `DEVELOPMENT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`.
+
+### Automated checks actually run
+
+| Command | Result |
+|---|---|
+| `node --test tests/phase11-sidequests.test.js tests/phase10-cinematics.test.js` | **PASS — 15/15** after the reward and save-slot integration cases were added. |
+| `node --test tests/*.test.js` | **PASS — 138/138, zero failures, zero skipped.** |
+| `npm run check` | **PASS — 55 required files, 71 JavaScript syntax checks, all relative imports resolved, 37 asset manifest records.** |
+| `git diff --check` | **PASS.** |
+
+### Runtime, visual and performance limitations
+
+Vite/Three.js are still unavailable in this container, and the previously diagnosed npm registry DNS/outbound network restriction remains. The Vite dev server, browser gameplay, WebGL rendering, camera rails, actual map-marker visibility, NPC interaction in-browser, quest playthrough, reward HUD, browser save/reload and production build have not been verified. New optional world interactables use procedural prototype geometry (including a simple family/child proxy, parcel, footprints, paper records, auto and radio props), not final authored art. The old radio is a compact interaction/frequency clue, not a complex radio simulation. The Mahadev/Nandi shrine uses simple prototype geometry; it is not a finished temple asset set. Performance impact has not been benchmarked.
+
+**Acceptance decision:** Phase 11 source implementation is recorded; do not call it runtime-accepted. Full Node tests and source checks are the only verified execution in this environment. Vite/browser/build acceptance remains outstanding. Phase 12 has not started.
