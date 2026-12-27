@@ -21,6 +21,11 @@ import { VillageChapterDirector } from '../story/VillageChapterDirector.js';
 import { CollisionWorld } from '../world/CollisionWorld.js';
 import { PlayerController } from '../player/PlayerController.js';
 import { CharacterModelLoader } from '../characters/CharacterModelLoader.js';
+import { createProceduralCharacter, ProceduralCharacterAnimator } from '../characters/ProceduralCharacter.js';
+import { getCharacterById } from '../characters/CharacterRoster.js';
+import { CharacterSaveManager } from '../characters/CharacterSaveManager.js';
+import { CharacterAbilitySystem } from '../characters/CharacterAbilitySystem.js';
+import { CharacterSelectionController } from '../ui/CharacterSelectionController.js';
 import { InteractionSystem } from '../interactions/InteractionSystem.js';
 import { HUDController } from '../ui/HUDController.js';
 
@@ -31,6 +36,7 @@ export class GameApplication {
     this.settings = new SettingsManager(); this.diagnostics = new Diagnostics(); this.qualityProfile = resolveQualityProfile(this.settings.get('quality'));
     this.pipeline = null; this.environmentProbe = null; this.materials = null;
     this.input = new InputRouter(window); this.assets = new AssetManager({ logger }); this.characterLoader = new CharacterModelLoader({ assetManager: this.assets, logger }); this.audio = new AudioManager(this.settings, logger);
+    this.saveManager = new CharacterSaveManager(); this.selection = null; this.abilitySystem = null; this.selectedCharacterId = null; this.activeProceduralAnimator = null; this.chapterProgressRecorded = false;
     this.renderer = null; this.scene = null; this.camera = null; this.cameraDirector = null; this.world = null; this.lighting = null; this.hud = null; this.loop = null;
     this.playerController = null; this.interactions = null; this.collisionWorld = null; this.chapter = new VillageChapterDirector(); this.visualHour = 14.8;
     this.interactionRaycaster = new THREE.Raycaster(); this.interactionRayDirection = new THREE.Vector3(); this.interactionTargetPoint = new THREE.Vector3();
@@ -69,12 +75,16 @@ export class GameApplication {
     this.resize(); window.addEventListener('resize', this._resize); window.addEventListener('keydown', this._keyDown);
     window.addEventListener('tlm:runtime-error', this._runtimeError);
     this.canvas.addEventListener('click', this.capturePointer = () => {
-      if (!this.paused && document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
+      if (this.state.is('playing') && !this.paused && document.pointerLockElement !== this.canvas) this.canvas.requestPointerLock?.();
     });
     document.addEventListener('pointerlockchange', this.pointerLockChange = () => this.logger.info('input', document.pointerLockElement === this.canvas ? 'Pointer captured.' : 'Pointer released.'));
     const manifest = validateAssetCatalog();
     if (!manifest.valid) throw new Error(`Asset catalog invalid: ${manifest.errors.join('; ')}`);
-    this.sceneFlow.transition('village-chapter'); this.state.set('playing');
+    this.sceneFlow.transition('menu'); this.state.set('menu');
+    this.selection = new CharacterSelectionController(this.uiRoot, {
+      saveManager: this.saveManager, logger: this.logger,
+      onConfirm: (characterId, slotId) => this.enterVillageWithCharacter(characterId, slotId),
+    });
     this.loop = new RenderLoop({
       fixedUpdate: (stepDelta) => this.fixedUpdate(stepDelta),
       update: (timing) => this.update(timing),
@@ -85,11 +95,13 @@ export class GameApplication {
     this.logger.info('bootstrap', 'Runtime started.', { assetCatalogEntries: manifest.count, renderer: this.renderer.capabilities.isWebGL2 ? 'WebGL2' : 'unknown', interactables: this.interactions.diagnostics().registered });
     this.hud.toggleDebug(this.settings.get('showDebug'));
     this.hud.updateChapter(this.chapter.phase, this.chapter.objective);
+    this.logger.info('characters', 'Character selection ready.', { roster: 8, saveSlots: 3, prototypeModels: true });
     return this;
   }
 
   fixedUpdate(stepDelta) {
     if (this.paused || !this.state.is('playing')) return;
+    if (this.input.consumePressed('KeyQ')) this.abilitySystem?.activate();
     if (this.world.playerHidden) {
       if (this.input.consumePressed('KeyE')) { this.world.exitHiding(); this.hud.showMessage('You ease the storeroom shutter open.'); }
       return;
@@ -98,20 +110,29 @@ export class GameApplication {
     if (this.input.consumePressed('KeyE')) {
       const result = this.interactions.interact();
       if (result.ok) {
+        this.activeCharacterModel?.triggerInteraction?.();
         const value = result.result;
         if (result.target.id === 'village-hide-spot') { this.playerController.velocity.x = 0; this.playerController.velocity.z = 0; this.playerController.verticalVelocity = 0; }
         if (value && typeof value === 'object' && value.text) {
           this.hud.showDialogue(value.speaker ?? result.target.label, value.text);
           this.hud.updateChapter(this.chapter.phase, value.objective ?? this.chapter.objective);
-          if (this.chapter.completed) this.hud.showEnding(value.text);
+          if (this.chapter.completed) {
+            this.hud.showEnding(value.text);
+            if (!this.chapterProgressRecorded) {
+              this.saveManager.recordChapterComplete(this.selectedCharacterId);
+              this.chapterProgressRecorded = true;
+            }
+          }
         } else this.hud.showMessage(typeof value === 'string' ? value : `${result.target.label} interacted.`);
       } else if (result.reason === 'no-target') this.hud.showMessage('Nothing close enough to interact with.');
     }
   }
 
   update({ delta }) {
+    if (this.state.is('menu')) { this.selection?.update(delta); return; }
     // Pause freezes story time, NPC routines, weather, the monster and lighting simulation.
     const simulationDelta = this.paused ? 0 : delta;
+    if (simulationDelta > 0) this.abilitySystem?.update(simulationDelta, this.world.player.position, this.cameraDirector.yaw);
     const chapterEvents = simulationDelta > 0 ? this.chapter.update(simulationDelta) : [];
     for (const event of chapterEvents) if (event.type === 'phase') this.hud.showPhaseBanner(event.message);
     this.cameraDirector.update(this.world.player.position, this.input, delta, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
@@ -147,21 +168,64 @@ export class GameApplication {
     }
   }
 
-  async loadPlayableCharacter(slotId, url) {
+  async enterVillageWithCharacter(characterId, slotId = this.saveManager.activeSlotId) {
+    const character = getCharacterById(characterId);
+    if (!character) throw new RangeError(`Unknown playable character: ${characterId}`);
+    if (!this.state.is('menu')) throw new Error('Character selection is not currently active.');
+    this.saveManager.selectSlot(slotId);
+    this.input.clear();
+    await this.loadPlayableCharacter(characterId, character.modelAsset);
+    this.saveManager.saveSelection(characterId, slotId);
+    this.selectedCharacterId = characterId;
+    this.chapterProgressRecorded = false;
+    this.abilitySystem?.dispose();
+    this.abilitySystem = new CharacterAbilitySystem({
+      characterId, playerController: this.playerController, interactions: this.interactions,
+      scene: this.scene, world: this.world, chapter: this.chapter, hud: this.hud,
+      saveManager: this.saveManager, logger: this.logger,
+    });
+    this.abilitySystem.update(0, this.world.player.position, this.cameraDirector.yaw);
+    this.hud.showMessage(`${character.displayName} enters Devgaon. Press Q to use ${character.ability.name}.`);
+    this.sceneFlow.transition('village-chapter', { characterId, saveSlotId: slotId });
+    this.state.set('playing', { characterId, saveSlotId: slotId });
+    this.logger.info('characters', `Selected ${character.displayName} from ${slotId}.`);
+  }
+
+  async loadPlayableCharacter(characterId, url = null) {
     if (!this.world || !this.playerController) throw new Error('Game runtime must be started before loading a playable character.');
-    const loaded = await this.characterLoader.load(slotId, url);
+    const character = getCharacterById(characterId);
+    if (!character) throw new RangeError(`Unknown playable character: ${characterId}`);
+    let loaded;
+    if (url && character.authorization === 'approved-creator-asset') {
+      loaded = await this.characterLoader.load(characterId, url);
+      loaded.update = loaded.update.bind(loaded);
+      this.activeProceduralAnimator = null;
+    } else {
+      const rig = createProceduralCharacter(character);
+      const animator = new ProceduralCharacterAnimator(rig);
+      loaded = {
+        slotId: characterId, root: rig.root, clips: ['procedural-idle', 'procedural-walk', 'procedural-run', 'procedural-sprint', 'procedural-crouch', 'procedural-jump', 'procedural-fall', 'procedural-land', 'procedural-interact'],
+        update: (delta, state) => animator.update(state ?? 'idle', 0, delta),
+        triggerInteraction: () => animator.triggerInteraction(),
+        dispose: () => {
+          rig.root.traverse((object) => {
+            if (!object.isMesh) return;
+            object.geometry?.dispose?.();
+          });
+          rig.materials.forEach((material) => material.dispose());
+        },
+      };
+      this.activeProceduralAnimator = animator;
+    }
     const previous = this.world.player;
-    loaded.root.position.copy(previous.position);
-    loaded.root.rotation.y = previous.rotation.y;
-    this.world.group.add(loaded.root);
-    this.world.group.remove(previous);
+    loaded.root.position.copy(previous.position); loaded.root.rotation.y = previous.rotation.y;
+    this.world.group.add(loaded.root); this.world.group.remove(previous);
     if (previous === this.world.placeholderPlayer) previous.traverse?.((object) => { object.geometry?.dispose?.(); if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose()); else object.material?.dispose?.(); });
-    this.world.player = loaded.root;
-    this.playerController.player = loaded.root;
-    this.playerController.animator = { update: (state, _speed, delta) => loaded.update(delta, state) };
     this.activeCharacterModel?.dispose?.();
+    this.world.player = loaded.root; this.playerController.player = loaded.root;
+    this.playerController.animator = { update: (state, _speed, delta) => loaded.update(delta, state) };
     this.activeCharacterModel = loaded;
-    this.logger.info('characters', `Active playable character changed to ${slotId}.`);
+    this.logger.info('characters', `Loaded ${character.displayName} model.`, { source: url ? 'approved GLB' : 'temporary procedural prototype', clips: loaded.clips ?? [] });
     return loaded;
   }
 
@@ -172,8 +236,8 @@ export class GameApplication {
   }
   handleKeyDown(event) {
     if (event.code === 'F3') { event.preventDefault(); this.toggleDebug(); }
-    if (event.code === 'Escape') this.togglePause();
-    if (event.code === 'KeyR' && !this.paused && !event.repeat) this.resetPlayer();
+    if (event.code === 'Escape' && (this.state.is('playing') || this.state.is('paused'))) this.togglePause();
+    if (event.code === 'KeyR' && this.state.is('playing') && !this.paused && !event.repeat) this.resetPlayer();
   }
   toggleDebug(force) {
     this.debugVisible = force === undefined ? !this.debugVisible : Boolean(force);
@@ -195,7 +259,7 @@ export class GameApplication {
   }
   async dispose() {
     if (this.disposed) return; this.disposed = true;
-    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.activeCharacterModel?.dispose?.(); this.world?.dispose(); this.pipeline?.dispose(); this.environmentProbe?.dispose(); this.materials?.dispose(); this.diagnostics.dispose(this.renderer); this.assets.clear(); this.hud?.dispose();
+    this.loop?.dispose(); this.input.dispose(); await this.audio.dispose(); this.selection?.dispose(); this.abilitySystem?.dispose(); this.activeCharacterModel?.dispose?.(); this.world?.dispose(); this.pipeline?.dispose(); this.environmentProbe?.dispose(); this.materials?.dispose(); this.diagnostics.dispose(this.renderer); this.assets.clear(); this.hud?.dispose();
     window.removeEventListener('resize', this._resize); window.removeEventListener('keydown', this._keyDown); window.removeEventListener('tlm:runtime-error', this._runtimeError);
     this.canvas.removeEventListener('click', this.capturePointer); document.removeEventListener('pointerlockchange', this.pointerLockChange);
     this.renderer?.dispose(); this.state.set('shutdown'); this.events.clear();

@@ -89,12 +89,24 @@ test('interaction registry rejects duplicate IDs and unregisters cleanly', () =>
   assert.equal(unregister(), true); assert.equal(interaction.diagnostics().registered, 0);
 });
 
-test('character pipeline exposes eight slots and preserves Mytho canonical spelling', () => {
+test('playable roster is exactly the eight owner-authorized names in the required order', () => {
+  assert.deepEqual(CHARACTER_SLOTS.map((slot) => slot.displayName), ['Carry', 'Techno', 'Fleet', 'Mytho', 'BBS', 'Ajju Bhai', 'Live Insaan', 'Smarty']);
   assert.equal(CHARACTER_SLOTS.length, 8);
-  assert.equal(CHARACTER_SLOTS[0].id, 'CHAR-MYTHO');
-  assert.equal(CHARACTER_SLOTS[0].displayName, 'Mytho');
-  assert.equal(validateCharacterSlot('CHAR-UNASSIGNED-08'), true);
+  assert.equal(CHARACTER_SLOTS[3].id, 'CHAR-MYTHO');
+  assert.equal(validateCharacterSlot('CHAR-MYTHO'), true);
+  assert.equal(validateCharacterSlot('CHAR-UNASSIGNED-08'), false);
   assert.equal(validateCharacterSlot('CHAR-UNKNOWN'), false);
+  assert.equal(new Set(CHARACTER_SLOTS.map((slot) => slot.id)).size, 8);
+});
+
+test('every survivor has a unique, timed ability with authored trade-offs', () => {
+  assert.equal(new Set(CHARACTER_SLOTS.map((slot) => slot.ability.id)).size, 8);
+  for (const slot of CHARACTER_SLOTS) {
+    assert.ok(slot.ability.duration > 0 && slot.ability.cooldown > slot.ability.duration);
+    assert.ok(slot.strengths.length >= 2 && slot.weaknesses.length >= 2);
+    assert.equal(slot.authorization, 'temporary-prototype');
+    assert.equal(slot.modelAsset, null);
+  }
 });
 
 test('interaction focus respects line-of-sight blockers', () => {
@@ -156,4 +168,25 @@ test('dynamic collision registration can be removed when a door is opened', () =
   assert.equal(collisions.removeBox('door-panel'), true);
   const open = collisions.moveCapsule({ x: 0, y: 0, z: 0.8 }, 0, -0.8, 1.9, 0.38);
   assert.ok(open.z < 0.1);
+});
+
+
+test('interaction type modifiers extend only matching record classes', () => {
+  const interaction = new InteractionSystem({ defaultRange: 2.5, minFacingDot: 0 });
+  interaction.register({ id: 'npc-near', type: 'npc', position: { x: 0, y: 0, z: -3 }, interact: () => true });
+  interaction.register({ id: 'inspectable-near', type: 'inspectable', position: { x: 0, y: 0, z: -3 }, interact: () => true });
+  interaction.rangeMultiplierByType.set('npc', 1.5);
+  const focus = interaction.update({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 });
+  assert.equal(focus.id, 'npc-near');
+  interaction.rangeMultiplierByType.clear();
+  assert.equal(interaction.update({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }), null);
+});
+
+test('player movement multiplier changes speed while noise multiplier remains a separate signal', () => {
+  const player = createPlayer(); const motor = new PlayerController({ player, collisionWorld: new CollisionWorld(), sampleGroundHeight: () => 0, spawn: { x: 0, y: 0, z: 0 } });
+  motor.speedMultiplier = 1.4; motor.noiseMultiplier = 0.1;
+  const forward = createInput({ movement: { x: 0, z: -1 } });
+  for (let i = 0; i < 80; i += 1) motor.update(1 / 60, forward, 0);
+  assert.ok(motor.snapshot().speed > 3.5);
+  assert.equal(motor.snapshot().noiseMultiplier, 0.1);
 });

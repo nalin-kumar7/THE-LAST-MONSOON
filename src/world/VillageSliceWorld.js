@@ -405,7 +405,8 @@ export class VillageSliceWorld {
       const before = { x: this.monsterRoot.position.x, z: this.monsterRoot.position.z };
       const motor = { x: before.x, z: before.z, yaw: this.monsterRoot.yaw ?? this.monsterRoot.rotation.y };
       const result = this.monsterBrain.update(delta, motor, position, {
-        active: true, hidden: this.playerHidden, playerSpeed: playerController?.snapshot().speed ?? 0,
+        active: true, hidden: this.playerHidden, playerSpeed: (playerController?.snapshot().speed ?? 0) * (playerController?.noiseMultiplier ?? 1),
+        perceptionMultiplier: playerController?.perceptionMultiplier ?? 1,
         lineOfSight: this.hasMonsterLineOfSight(position),
       });
       const moved = resolveMonsterMotion(this.monsterRoot.position, motor, this.collisionWorld);

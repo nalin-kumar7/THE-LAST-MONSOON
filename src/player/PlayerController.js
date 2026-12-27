@@ -33,6 +33,9 @@ export class PlayerController {
     this.acceleration = 15;
     this.deceleration = 19;
     this.turnRate = 13;
+    this.speedMultiplier = 1;
+    this.noiseMultiplier = 1;
+    this.perceptionMultiplier = 1;
     this.lastCollision = null;
     this.reset();
   }
@@ -56,7 +59,7 @@ export class PlayerController {
     const moving = magnitude > 0.001;
     const running = input.isDown('ShiftLeft', 'ShiftRight');
     const sprinting = running && input.isDown('AltLeft', 'AltRight') && !this.crouched;
-    const speed = this.crouched ? 1.45 : sprinting ? 6.6 : running ? 4.35 : 2.65;
+    const speed = (this.crouched ? 1.45 : sprinting ? 6.6 : running ? 4.35 : 2.65) * this.speedMultiplier;
     const targetX = moving ? moveX * speed : 0;
     const targetZ = moving ? moveZ * speed : 0;
     const response = moving ? this.acceleration : this.deceleration;
@@ -136,6 +139,6 @@ export class PlayerController {
   }
 
   snapshot() {
-    return { state: this.state, grounded: this.grounded, crouched: this.crouched, speed: Math.hypot(this.velocity.x, this.velocity.z), height: this.height, collision: this.lastCollision?.blockers ?? [] };
+    return { state: this.state, grounded: this.grounded, crouched: this.crouched, speed: Math.hypot(this.velocity.x, this.velocity.z), height: this.height, noiseMultiplier: this.noiseMultiplier, perceptionMultiplier: this.perceptionMultiplier, collision: this.lastCollision?.blockers ?? [] };
   }
 }

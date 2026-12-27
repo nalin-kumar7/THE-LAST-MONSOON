@@ -9,8 +9,9 @@ The project is one continuous repository; phases are delivery gates, not separat
 | 2 | Third-person player controller and interaction foundation | Walk/run/sprint/crouch/jump, camera, collision, six interaction classes, temporary animated rig, eight-slot loader and browser acceptance | **Partially complete** — source and logic tests exist; Three.js runtime/browser acceptance remains open. |
 | 3 | Visual identity and rendering pipeline | PBR materials, procedural vegetation/LOD, lighting/weather/reflections/post FX, quality profiles, visual and performance benchmarks | **Partially complete** — source and logic checks exist; shader compilation, visual QA and hardware benchmarks remain open. |
 | 4 | First genuinely playable Indian village slice | 15–20 minute chapter with village, NPC/shop dialogue, day/sunset/storm/night, monster, hiding, evidence and cliffhanger; complete browser playthrough | **Partially complete** — Devgaon source integrated and 41/41 headless tests pass; dependency install/dev server/build/browser playthrough are blocked or not tested. |
-| 5 | Broader content production | Canonical story bible, approved creator roster/assets, further environments, chapters, side quests, cinematics and authored audio | Not started. |
-| 6 | Optimization, accessibility, QA and release | Target hardware benchmarks, full regression playthrough, Windows packaging, rights audit and release QA | Not started. |
+| 5 | Eight-character survivor selection and gameplay identity | Exact eight-name roster, cinematic selection UI, distinct prototype models, balanced abilities, selected-character runtime integration and separate progression save slots | **Partially implemented** — source and headless checks pass; browser/runtime acceptance and approved creator likeness assets remain open. |
+| 6 | Broader content production | Canonical story bible, further environments, chapters, side quests, cinematics, authored audio and licensed final creator assets | Not started. |
+| 7 | Optimization, accessibility, QA and release | Target hardware benchmarks, full regression playthrough, Windows packaging, rights audit and release QA | Not started. |
 
 ## Phase 4 slice plan
 

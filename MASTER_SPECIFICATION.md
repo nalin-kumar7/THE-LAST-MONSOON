@@ -93,18 +93,22 @@ The following act slots are a production template only; they do not assert a plo
 
 ### 3.1 Roster requirements
 
-**CONFIRMED:** the game context includes eight YouTuber characters. The known short label is **Mytho**; it must not be changed to “Myth”. The full roster, order, legal identities, channels, character roles and relationships are not present in the current source material.
+**CONFIRMED BY PROJECT OWNER:** the playable roster contains exactly these eight creator characters in this order. No additional playable roster entries may be introduced.
 
-| Slot / asset key | Canon identity available | Narrative/playable role | Rights state |
-|---|---|---|---|
-| `CHAR-MYTHO` | **Mytho** (exact short label; roster slot/order TBD) | TBD; do not assume protagonist or playable status | Pending documented clearance |
-| `CHAR-02` | TBD | TBD | Not cleared |
-| `CHAR-03` | TBD | TBD | Not cleared |
-| `CHAR-04` | TBD | TBD | Not cleared |
-| `CHAR-05` | TBD | TBD | Not cleared |
-| `CHAR-06` | TBD | TBD | Not cleared |
-| `CHAR-07` | TBD | TBD | Not cleared |
-| `CHAR-08` | TBD | TBD | Not cleared |
+| Order | Asset key | Character name | Signature gameplay ability | Rights / model state |
+|---:|---|---|---|---|
+| 1 | `CHAR-CARRY` | **Carry** | Pressure Break | Temporary generic prototype; likeness approval and model assets pending |
+| 2 | `CHAR-TECHNO` | **Techno** | Technical Instinct | Temporary generic prototype; likeness approval and model assets pending |
+| 3 | `CHAR-FLEET` | **Fleet** | Route Sense | Temporary generic prototype; likeness approval and model assets pending |
+| 4 | `CHAR-MYTHO` | **Mytho** | Lucky Find | Temporary generic prototype; likeness approval and model assets pending |
+| 5 | `CHAR-BBS` | **BBS** | Quiet Movement | Temporary generic prototype; likeness approval and model assets pending |
+| 6 | `CHAR-AJJU-BHAI` | **Ajju Bhai** | Steady Focus | Temporary generic prototype; likeness approval and model assets pending |
+| 7 | `CHAR-LIVE-INSAAN` | **Live Insaan** | Social Connection | Temporary generic prototype; likeness approval and model assets pending |
+| 8 | `CHAR-SMARTY` | **Smarty** | Sharp Observation | Temporary generic prototype; likeness approval and model assets pending |
+
+The canonical names and order above are owner-authored. Real legal identities, channel metadata, biography, personal traits and creator-specific visual details must not be inferred from names alone. Gameplay role text and ability descriptions are fictional design attributes, not statements about the real creators.
+
+Until approved references and permissions are supplied, use original, clearly labelled prototype models. Do not scrape photographs, make unauthorized facial clones, imitate private voices or use creator logos/branding as substitutes for licensed assets. The prototype models must not be presented as accurate likenesses.
 
 ### 3.2 Per-character specification
 

@@ -189,7 +189,7 @@ Capture the terminal output, browser console, Network panel and screenshots. If 
 - `src/interactions/InteractionSystem.js`: reusable registration/unregistration, nearest in-range target, view-cone filtering, visibility/enabled checks, optional line-of-sight callback, handler dispatch, error logging and diagnostics.
 - `src/world/TestWorld.js`: terrain sampler matching the procedural displaced ground mesh; temporary non-canonical interactables for door, pickup, container, inspectable marker, environmental lantern and unnamed NPC point. Door panel collision is removed/restored on open/close; container lid and door animate procedurally.
 - `src/characters/ProceduralCharacter.js`: generic procedural humanoid placeholder with separately pivoted arms/legs and procedural locomotion/jump/crouch pose transitions. This is a temporary rig, not an approved creator likeness or production skeletal asset.
-- `src/characters/CharacterRoster.js`: eight extension slots; only `CHAR-MYTHO` / **Mytho** has a known short label. Remaining identities remain unassigned.
+- `src/characters/CharacterRoster.js` at the time of Phase 2: eight technical extension slots; the owner-supplied full roster had not yet been confirmed. Current roster requirements and implementations are recorded in Section 11.
 - `src/characters/CharacterModelLoader.js`: GLB loading through the existing AssetManager, mesh shadow setup, semantic animation clip matching/crossfades and a loader API for any of the eight registered slots. No real creator GLB or animation asset was supplied or loaded.
 - `src/app/GameApplication.js`, `src/input/InputRouter.js`, `src/ui/HUDController.js`: input/state integration, Space/E edge presses, contextual E prompt, interaction feedback, live movement/interaction diagnostics, camera sensitivity/zoom controls and optional GLB character replacement.
 
@@ -430,4 +430,71 @@ Suggested first-playthrough route:
 
 Then complete a timed 15–20 minute playthrough and verify prompts, collision, NPC positions, visual phase changes, rain/wetness, thunder timing, monster pursuit/hiding/escape and the ending. Record browser console errors, actual duration, GPU/CPU/frame-time telemetry and any navigation deadlocks. Finally run `npm run build` and `npm run preview`.
 
-**Phase 4 remains open. No Phase 5 work has started.**
+**Historical Phase 4 status:** Phase 5 had not started when this Phase 4 acceptance note was originally written; see Section 11 for the current Phase 5 implementation and status.
+
+## 11. Phase 5 — Eight-character survivor selection (2026-12-27)
+
+**Status: PARTIALLY IMPLEMENTED — exact roster, source-integrated selection flow, distinct temporary prototype models, gameplay abilities and three-slot progression saves are implemented; browser/runtime acceptance and final approved creator models are NOT COMPLETE.** This phase continues in the same repository and preserves the Devgaon world and its systems.
+
+### 11.1 Canonical roster (owner supplied)
+
+The roster in `src/characters/CharacterRoster.js` now contains exactly eight entries, in the required order:
+
+1. Carry — Pressure Break
+2. Techno — Technical Instinct
+3. Fleet — Route Sense
+4. Mytho — Lucky Find
+5. BBS — Quiet Movement
+6. Ajju Bhai — Steady Focus
+7. Live Insaan — Social Connection
+8. Smarty — Sharp Observation
+
+The former generic `Unassigned Character` slots have been removed. The roster is frozen at eight IDs; no other playable characters are added. Character descriptions and gameplay archetypes are fictional game mechanics and do not assert real-world creator biographies or personalities.
+
+### 11.2 Implemented selection and preview source
+
+- `src/ui/CharacterSelectionController.js` adds the opening selection flow before Devgaon, an eight-slot selector, per-character information/ability/strength/weakness copy, save-slot selection, progress display and confirmation to enter the existing village chapter.
+- A dedicated Three.js preview renderer provides a full-body model view, pointer-drag rotation, rotate controls, wheel/slider zoom, idle motion and an introduction scale/pose transition. The preview has a temporary-prototype label and rights disclaimer.
+- `src/characters/ProceduralCharacter.js` now builds eight profile-driven generic prototype looks with distinct colour palettes, proportions, hair silhouettes and accessories. It contains articulated limb/head/torso pivots, locomotion animation and a short interaction gesture. These are original generic prototypes, not facial likenesses.
+- `src/characters/CharacterModelLoader.js` retains the GLB pipeline and semantic idle/walk/run/sprint/crouch/jump/fall/land transitions; interaction clips can be triggered and supplied facial morph targets can be set through named expression aliases. No approved creator GLB or morph-target face asset is present in the repository.
+- On confirmation, `GameApplication.enterVillageWithCharacter()` saves the selected survivor, replaces the current player model in the already-built village, attaches the chosen animation driver and ability system, then transitions from the menu to `village-chapter`.
+
+### 11.3 Implemented gameplay abilities
+
+| Character | Ability | Runtime effect | Limitation / balancing |
+|---|---|---|---|
+| Carry | Pressure Break | 1.38× movement-speed modifier | 4.5 s active; 26 s cooldown |
+| Techno | Technical Instinct | 1.42× range for nearby interaction types; temporary object pings | 8 s active; 30 s cooldown |
+| Fleet | Route Sense | HUD bearing/distance to next relevant objective | 12 s active; 24 s cooldown; guidance is approximate |
+| Mytho | Lucky Find | 3D marker and bearing to nearest available, uncollected clue | One target; story-locked evidence remains unavailable; 7 s active; 28 s cooldown |
+| BBS | Quiet Movement | 0.08× movement-noise signal passed to monster hearing | Does not block visual detection; 8 s active; 32 s cooldown |
+| Ajju Bhai | Steady Focus | 0.58× monster visual/hearing range | Does not erase an active chase or make the player invisible; 7 s active; 34 s cooldown |
+| Live Insaan | Social Connection | 1.8× villager conversation range | NPC interactions only; 12 s active; 30 s cooldown |
+| Smarty | Sharp Observation | 1.55× inspectable range, relaxed facing threshold and multi-clue 3D pings | Only available/uncollected inspectables; 8 s active; 32 s cooldown |
+
+All abilities use Q, show active/cooldown feedback, reject cooldown use and reset their modifiers when their active window ends. Ability activations add five progression XP and increment the ability-use counter.
+
+### 11.4 Saves and progression
+
+`src/characters/CharacterSaveManager.js` provides three separate local save slots. Each slot stores its selected character and independent per-character progression (`level`, `xp`, `abilityUses`, and `chaptersCompleted`). The selected character is restored as the default highlight when opening that slot. Completing the chapter adds 100 XP and records a chapter completion. Storage failures fall back to an in-memory session rather than crashing the menu.
+
+### 11.5 Verification evidence
+
+- `node --test tests/*.test.js`: **PASS — 51/51 tests**, including exact roster order/count, unique ability metadata and cooldowns, three-slot persistence/isolation, save validation, menu-to-village scene transition, player movement modifier, interaction range modifiers, monster perception reduction and quiet-movement hearing suppression.
+- `npm run check`: **PASS — 32 required files, 46 JavaScript syntax checks, all relative imports resolved, 12 asset-manifest records.**
+- `git diff --check`: **PASS** — no whitespace errors after the Phase 5 report and integration clean-up.
+- The project is in a network-restricted environment with no installed `node_modules`; npm install failed with `EAI_AGAIN` resolving `registry.npmjs.org`. `npm run build` and `npm run dev -- --host 127.0.0.1` both exit 127 with `vite: not found`. No browser selection interaction, second WebGL preview context, full character entry playthrough or visual QA is claimed. The detailed Phase 5 acceptance matrix is in `CHARACTER_SELECTION_REPORT.md`.
+
+### 11.6 Character rights and asset acceptance gate
+
+All eight character profiles currently have `authorization: temporary-prototype` and `modelAsset: null`. The final authorized models requested by the owner are not supplied. Before switching any profile to `approved-creator-asset`, provide appropriate model files and documented permissions/references covering likeness, name, brand and any voice/performance use. The approved model pipeline supports GLB skeleton animations and named facial morph-target expressions, but those capabilities cannot be verified against absent model assets. No creator photographs were scraped and no private voices were imitated.
+
+### 11.7 Remaining acceptance work
+
+1. Restore npm registry access/install dependencies; run `npm run dev` and `npm run build`.
+2. Browser-test the complete eight-slot selection flow, preview framing/rotation/zoom/intro transitions, all three save slots, confirmation and actual player entry for every survivor.
+3. Test all eight abilities in Devgaon with their actual cooldown timers, scene feedback, monster perception/hearing and interaction targets; record balance adjustments from playtesting.
+4. Supply and clear approved creator likeness/model/animation/expression assets; validate GLB scale, rig, animation retargeting and morph targets per character.
+5. Check disposal/context behaviour for the preview renderer and confirm desktop/mobile resolution layouts in a real browser.
+
+**Acceptance decision: PHASE 5 IS NOT DONE.** The requested source implementation is integrated and passes headless checks; required runtime/browser acceptance and authorized final creator models are still outstanding.

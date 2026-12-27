@@ -9,7 +9,7 @@ export class MonsterBrain {
     this.caught = false; this.escaped = false; this.hiddenTime = 0; this.alert = 0;
   }
   release(position) { this.state = 'stalk'; this.lastKnown = { x: position.x, z: position.z }; this.caught = false; this.escaped = false; }
-  update(delta, monster, player, { active = true, hidden = false, playerSpeed = 0, lineOfSight = true } = {}) {
+  update(delta, monster, player, { active = true, hidden = false, playerSpeed = 0, lineOfSight = true, perceptionMultiplier = 1 } = {}) {
     if (!active || this.state === 'dormant' || this.caught || this.escaped) return this.snapshot(0);
     const distance = distance2D(monster, player);
     const dx = player.x - monster.x; const dz = player.z - monster.z;
@@ -17,8 +17,9 @@ export class MonsterBrain {
     const forward = { x: Math.sin(monster.yaw ?? 0), z: Math.cos(monster.yaw ?? 0) };
     const facingDot = (dx * forward.x + dz * forward.z) / len;
     const inFov = facingDot >= Math.cos((this.config.fovDegrees * Math.PI / 180) / 2);
-    const canSee = !hidden && distance <= this.config.visionRange && inFov && lineOfSight;
-    const canHear = !hidden && playerSpeed > 2.9 && distance <= this.config.hearingRange * (playerSpeed > 5 ? 1.65 : 1);
+    const perception = clamp(perceptionMultiplier, 0.25, 1.5);
+    const canSee = !hidden && distance <= this.config.visionRange * perception && inFov && lineOfSight;
+    const canHear = !hidden && playerSpeed > 2.9 && distance <= this.config.hearingRange * perception * (playerSpeed > 5 ? 1.65 : 1);
 
     if (canSee || canHear) {
       this.state = 'chase'; this.lastKnown = { x: player.x, z: player.z }; this.memory = this.config.memorySeconds;

@@ -6,16 +6,20 @@ The machine-readable manifest is `src/assets/asset-manifest.json`. It includes t
 
 ## Playable character slots and rights ledger
 
-| Slot / Asset ID | Character label | Model status | Rights state |
-|---|---|---|---|
-| `CHAR-MYTHO` | **Mytho** | Generic rig fallback; creator GLB not supplied | Pending written clearance |
-| `CHAR-UNASSIGNED-02` | TBD | Slot and GLB loader support ready | Not started |
-| `CHAR-UNASSIGNED-03` | TBD | Slot and GLB loader support ready | Not started |
-| `CHAR-UNASSIGNED-04` | TBD | Slot and GLB loader support ready | Not started |
-| `CHAR-UNASSIGNED-05` | TBD | Slot and GLB loader support ready | Not started |
-| `CHAR-UNASSIGNED-06` | TBD | Slot and GLB loader support ready | Not started |
-| `CHAR-UNASSIGNED-07` | TBD | Slot and GLB loader support ready | Not started |
-| `CHAR-UNASSIGNED-08` | TBD | Slot and GLB loader support ready | Not started |
+| Order | Slot / Asset ID | Character label | Current model | Rights state |
+|---:|---|---|---|---|
+| 1 | `CHAR-CARRY` | **Carry** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+| 2 | `CHAR-TECHNO` | **Techno** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+| 3 | `CHAR-FLEET` | **Fleet** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+| 4 | `CHAR-MYTHO` | **Mytho** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+| 5 | `CHAR-BBS` | **BBS** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+| 6 | `CHAR-AJJU-BHAI` | **Ajju Bhai** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+| 7 | `CHAR-LIVE-INSAAN` | **Live Insaan** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+| 8 | `CHAR-SMARTY` | **Smarty** | Distinct generic prototype; final GLB pending | Written likeness/model approval pending |
+
+The playable roster is exactly these eight owner-confirmed names and order. The Phase 5 selector uses profile-driven, original generic prototype appearances; they are not accurate creator likenesses and are labelled temporary in the UI. No creator face/voice/brand asset is currently integrated. The runtime exposes `CharacterModelLoader` for approved GLB assets, semantic animation clip crossfades, interaction clips and named facial morph-target expression aliases; no approved creator GLBs or expression targets have been supplied or loaded.
+
+Obtain written rights covering likeness, name, voice/performance, branding and commercial distribution before using identifiable creator assets. Do not scrape photographs or clone faces/private voices.
 
 The Phase 4 slice adds three fictional village NPC stand-ins and one fictional monster placeholder; all are procedural source-generated geometry and are not final character assets. The runtime exposes `CharacterModelLoader` for any of the eight playable-character slots. It loads GLB scenes and animation clips, applies mesh shadow flags and maps common clip names to movement states. A generic procedural animated rig is used until the creator roster, licensed models and animation packages are approved. No creator is currently marked approved or integrated.
 
@@ -25,11 +29,11 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 
 | Category | Integrated production assets |
 |---|---:|
-| Characters | 0 production models; 1 temporary player rig, 3 NPC stand-ins and 1 monster placeholder |
+| Characters | 0 production creator models; 8 temporary player prototypes, 3 NPC stand-ins and 1 monster placeholder |
 | Environments | 0 production art environments; 1 procedural Devgaon vertical-slice blockout plus earlier test ground source |
 | Props | 0 production props; procedural village houses, stalls, interiors, well, street props and prior interaction test set |
 | Textures/material libraries | 0 supplied libraries |
-| Animation | 0 production clips; procedural placeholder locomotion only |
+| Animation | 0 supplied production clips; procedural prototype locomotion/interaction motion and GLB semantic clip adapter |
 | VFX | 0 production VFX; prototype rain points only |
 | Audio | 0 production audio files; 1 procedural Web Audio ambience prototype plus generated UI tone |
 | UI/fonts | 0 licensed production font assets; system/web fallback styling only |
@@ -50,3 +54,13 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 - `AUDIO-DEVGAON-PROCEDURAL-SOUNDSCAPE` — generated Web Audio birds, insects, wind, rain, night drone and thunder in `src/audio/VillageSoundscape.js`; no external audio recordings.
 - `STORY-DEVGAON-CHAPTER` — provisional dialogue, objective, evidence flags, chapter pacing and ending in `src/story/VillageChapterDirector.js`.
 - Phase 4 content remains provisional and requires visual playtest, narrative/cultural review and final authored assets before production approval.
+
+
+## Phase 5 survivor selection inventory
+
+- `CHAR-EIGHT-SURVIVOR-PROTOTYPES` — eight profile-driven generic placeholder models in `src/characters/ProceduralCharacter.js`, used in `src/ui/CharacterSelectionController.js` and in-game on selection. Not likeness assets.
+- `src/characters/CharacterRoster.js` — exact owner-supplied eight-name roster and all eight signature ability descriptions.
+- `src/characters/CharacterAbilitySystem.js` — Q-activated ability effects, cooldowns, HUD feedback, clue/object pings and monster perception/noise hooks.
+- `src/characters/CharacterSaveManager.js` — three independent browser-local save slots and per-character progression.
+- `src/ui/CharacterSelectionController.js` — cinematic selection screen, full-body Three.js preview, rotation/zoom/intro, character details, save selection and entry confirmation.
+- Final creator GLB likeness, skin/wardrobe, face-expression and authored animation assets remain unprovided and uncleared.

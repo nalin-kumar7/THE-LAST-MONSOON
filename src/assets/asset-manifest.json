@@ -155,6 +155,21 @@
       "status": "prototype",
       "dependencies": [],
       "verification": "Dialogue, shop purchase, phase gates, evidence, monster escape requirement and ending guard covered by Node unit tests"
+    },
+    {
+      "assetId": "CHAR-EIGHT-SURVIVOR-PROTOTYPES",
+      "displayName": "Eight distinct temporary playable survivor prototype models",
+      "assetType": "character-set",
+      "sourceFile": "src/characters/ProceduralCharacter.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Generic stylized prototype archetypes only; no creator likeness, scraped photography, creator voice or brand asset",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Eight profile-driven distinct prototype appearances and procedural locomotion/interaction state animation wired in source; browser visual and animation verification pending; approved final models not supplied"
     }
   ]
 }

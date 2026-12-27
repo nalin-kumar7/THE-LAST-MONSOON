@@ -17,6 +17,10 @@ Open the local URL printed by Vite. Click the game canvas to capture the mouse.
 
 The active application scene is now the compact Devgaon village chapter: five village houses, Kamala's tea stall, Raghu's samosa cart, Shankar the villager, a sealed well, optional investigation clues, a sunset/storm/night progression and a monster encounter with a tea-stall storeroom hiding point. Story and characters are provisional first-slice content, not the final global story bible. The target 15–20 minute duration has not been measured in a full playthrough.
 
+## Phase 5 — survivor selection
+
+The game now opens on an eight-slot survivor archive before entering Devgaon. Choose a survivor, inspect the temporary full-body 3D prototype, review the signature ability and confirm to enter the existing village chapter. Three independent browser-local campaign slots store the selected survivor and that survivor's progression. Final creator likeness models remain gated on approved references, assets and permissions. See `CHARACTER_SELECTION_REPORT.md` for implementation and acceptance status.
+
 ## Controls
 
 - `W A S D` / arrow keys — camera-relative movement
@@ -27,6 +31,7 @@ The active application scene is now the compact Devgaon village chapter: five vi
 - `Space` — jump
 - Mouse — orbit camera while pointer is captured
 - `E` — interact with the focused object
+- `Q` — activate the selected survivor's signature ability
 - `Escape` — pause/resume and release pointer
 - `F3` — toggle diagnostics
 - `R` — reset player position

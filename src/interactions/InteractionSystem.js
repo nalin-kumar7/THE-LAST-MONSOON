@@ -2,7 +2,7 @@
 export class InteractionSystem {
   constructor({ defaultRange = 3.25, minFacingDot = 0.28, logger } = {}) {
     this.defaultRange = defaultRange; this.minFacingDot = minFacingDot; this.logger = logger;
-    this.records = new Map(); this.focused = null; this.lastInteractionAt = 0;
+    this.records = new Map(); this.focused = null; this.lastInteractionAt = 0; this.rangeMultiplierByType = new Map(); this.facingThresholdByType = new Map();
   }
   register(definition) {
     const record = {
@@ -30,9 +30,10 @@ export class InteractionSystem {
       if (!point) continue;
       const dx = point.x - playerPosition.x; const dy = point.y - (playerPosition.y + 1.1); const dz = point.z - playerPosition.z;
       const distance = Math.hypot(dx, dy, dz);
-      if (distance > item.range || distance < 0.001) continue;
+      const effectiveRange = item.range * (this.rangeMultiplierByType.get(item.type) ?? 1);
+      if (distance > effectiveRange || distance < 0.001) continue;
       const dot = (dx * view.x + dy * view.y + dz * view.z) / distance;
-      if (dot < this.minFacingDot || !lineOfSight(item, point)) continue;
+      if (dot < (this.facingThresholdByType.get(item.type) ?? this.minFacingDot) || !lineOfSight(item, point)) continue;
       const score = distance + (1 - dot) * 1.4;
       if (score < bestScore) { best = { ...item, distance, facing: dot }; bestScore = score; }
     }
@@ -52,6 +53,6 @@ export class InteractionSystem {
       return { ok: false, reason: 'handler-error', error };
     }
   }
-  clear() { this.records.clear(); this.focused = null; }
+  clear() { this.records.clear(); this.focused = null; this.rangeMultiplierByType.clear(); this.facingThresholdByType.clear(); }
   diagnostics() { return { registered: this.records.size, focused: this.focused?.id ?? null }; }
 }
