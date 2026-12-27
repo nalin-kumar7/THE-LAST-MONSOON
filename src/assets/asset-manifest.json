@@ -284,6 +284,71 @@
         "three@0.180.0"
       ],
       "verification": "Eleven named residents and four ordinary villagers; English/Hindi authored dialogue, schedules, knowledge, relationships, trust/suspicion, interaction memory and stock/rupee transactions pass Node unit tests; browser and human playtest pending"
+    },
+    {
+      "assetId": "SYS-PHASE8-INVENTORY",
+      "displayName": "Phase 8 item inventory and supported item use",
+      "assetType": "gameplay-system",
+      "sourceFile": "src/gameplay/InventorySystem.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original gameplay code and text metadata; no third-party assets",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Inventory validation, shop-economy sync, oil-lantern use and snapshot restore covered by Node tests; browser HUD/item use not runtime-tested"
+    },
+    {
+      "assetId": "SYS-PHASE8-INVESTIGATION-NOTEBOOK",
+      "displayName": "Investigation notebook for clues, documents and photographs",
+      "assetType": "gameplay-system",
+      "sourceFile": "src/gameplay/InvestigationNotebook.js",
+      "runtimeFile": "src/ui/HUDController.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original evidence metadata and UI code; image display is conditional on future supplied assets",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Unique discovery, typed entries and versioned restore covered by Node tests; browser panel and evidence imagery not runtime-tested"
+    },
+    {
+      "assetId": "SYS-PHASE8-MISSION-TRACKER",
+      "displayName": "Devgaon mission and objective progression tracker",
+      "assetType": "gameplay-system",
+      "sourceFile": "src/gameplay/MissionSystem.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original objective definitions and state mapping; uses existing ChapterDirector state",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Required/optional objective mapping, one-time reward and save restore covered by Node tests; browser notifications not runtime-tested"
+    },
+    {
+      "assetId": "UI-PHASE8-GAMEPLAY-PANELS",
+      "displayName": "Inventory, notebook, objective and pause/save HUD panels",
+      "assetType": "user-interface",
+      "sourceFile": "src/ui/HUDController.js",
+      "runtimeFile": "src/styles.css",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original HTML DOM and CSS interface; no external font or image asset",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "DOM panel source and keyboard/callback wiring pass JavaScript syntax/import checks; visual layout, keyboard focus and pointer lock unverified in browser"
+    },
+    {
+      "assetId": "SYS-PHASE8-PROGRESSION-SAVE",
+      "displayName": "Versioned inventory, notebook, mission, chapter and player-position save state",
+      "assetType": "save-system",
+      "sourceFile": "src/characters/CharacterSaveManager.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original local save serialization and validation code",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Per-slot state round-trip and saved-transform validation covered by headless tests; browser localStorage refresh/reload not tested"
     }
   ]
 }

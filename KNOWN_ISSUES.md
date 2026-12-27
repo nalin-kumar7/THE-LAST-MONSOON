@@ -94,3 +94,16 @@ Updated: 2026-12-27
 7. **Dialogue scope:** all dialogue is authored English/Hindi and deterministic. Optional AI free-text dialogue is not connected; this avoids hallucinated knowledge and provides an offline-first implementation.
 8. **Story canon:** Meera's deeper story revelations and some gossip are provisional authored content pending the full narrative specification.
 9. **Automated validation:** expanded headless suite passes 81/81 (74 previous tests + 7 persistence/navigation/storage regressions); project check passes with 35 required files, 55 JS syntax checks, complete relative import resolution and 20 asset records. These results are not substitutes for runtime acceptance.
+
+
+## Phase 8 gameplay/investigation limitations (2026-12-27)
+
+1. **Vite/runtime unavailable:** latest Phase 8 `npm run dev -- --host 127.0.0.1` and `npm run build` both exit 127 with `vite: not found`. This environment's registry/DNS/outbound HTTPS blocker remains unresolved. No browser gameplay or WebGL shader/renderer test has been run.
+2. **Headless coverage only:** 89/89 Node tests pass, including eight Phase 8 tests. This does not prove DOM event wiring, visual panels, keyboard focus, pointer-lock handoff, `localStorage` persistence in a real browser or actual player interaction.
+3. **Doorway clearance is approximate:** closing a door is blocked by a simple rectangular player-position check. Verify the door swing, collider removal/re-addition, camera clearance and player traversal in the rendered scene.
+4. **Item-use scope is small:** oil lantern is the only usable item in this chapter. Food/trade purchases and evidence items are stored but do not yet have hunger, crafting or additional puzzle-use systems. Do not infer more functionality from the item catalogue.
+5. **Notebook image content is conditional:** the UI can display an image URL on an entry, but no actual scanned letter or photograph image assets were supplied. Current evidence is text-only / prototype description.
+6. **Save schema is version 1:** missing or invalid sub-sections are reported as partial restoration; there is no migration framework for future schema versions, cloud sync, encrypted backup or cross-device saves.
+7. **Mission scope is the current Devgaon slice:** objectives map to `VillageChapterDirector` flags. There is not yet a general multi-chapter quest graph, branching quest authoring tool or reusable reward economy.
+8. **Player restore validation is conservative:** saved coordinates outside the current world bounds or non-finite values are rejected; restored height is clamped to at least sampled ground height. The teleport/camera feel needs a browser playtest.
+9. **Phases 9–13 are unspecified:** their specifications are absent from the available master specification and supplied materials; no implementation has begun.

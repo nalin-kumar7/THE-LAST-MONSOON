@@ -3,7 +3,7 @@ import { DEFAULT_CHARACTER_ID, validateCharacterSlot } from './CharacterRoster.j
 const SAVE_KEY = 'tlm.character-saves.v1';
 const makeSlot = (index) => ({
   id: `slot-${index + 1}`, label: `SAVE SLOT ${index + 1}`, selectedCharacterId: null,
-  createdAt: null, updatedAt: null, progression: {}, villageState: null,
+  createdAt: null, updatedAt: null, progression: {}, villageState: null, gameplayState: null,
 });
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -22,7 +22,8 @@ export class CharacterSaveManager {
       this.slots = [0, 1, 2].map((index) => {
         const fallback = makeSlot(index); const stored = data.slots.find((item) => item?.id === fallback.id);
         const villageState = stored?.villageState?.version === 1 && typeof stored.villageState === 'object' ? clone(stored.villageState) : null;
-        return stored ? { ...fallback, ...stored, progression: stored.progression && typeof stored.progression === 'object' ? stored.progression : {}, villageState } : fallback;
+        const gameplayState = stored?.gameplayState?.version === 1 && typeof stored.gameplayState === 'object' ? clone(stored.gameplayState) : null;
+        return stored ? { ...fallback, ...stored, progression: stored.progression && typeof stored.progression === 'object' ? stored.progression : {}, villageState, gameplayState } : fallback;
       });
       if (this.slots.some((slot) => slot.selectedCharacterId && !validateCharacterSlot(slot.selectedCharacterId))) {
         this.slots = this.slots.map((slot) => ({ ...slot, selectedCharacterId: validateCharacterSlot(slot.selectedCharacterId) ? slot.selectedCharacterId : null }));
@@ -67,6 +68,18 @@ export class CharacterSaveManager {
     const slot = this.slots.find((item) => item.id === slotId);
     if (!slot) throw new RangeError(`Unknown save slot: ${slotId}`);
     slot.villageState = null; slot.updatedAt = new Date().toISOString();
+    return this.persist();
+  }
+  getGameplayState(slotId = this.activeSlotId) {
+    const slot = this.slots.find((item) => item.id === slotId);
+    return slot?.gameplayState ? clone(slot.gameplayState) : null;
+  }
+  saveGameplayState(gameplayState, slotId = this.activeSlotId) {
+    const slot = this.slots.find((item) => item.id === slotId);
+    if (!slot) throw new RangeError(`Unknown save slot: ${slotId}`);
+    if (!gameplayState || gameplayState.version !== 1 || typeof gameplayState !== 'object') throw new TypeError('Gameplay save must use version 1.');
+    slot.gameplayState = clone(gameplayState);
+    slot.updatedAt = new Date().toISOString();
     return this.persist();
   }
   recordAbilityUse(characterId, slotId = this.activeSlotId) {

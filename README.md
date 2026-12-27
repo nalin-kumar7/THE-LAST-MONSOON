@@ -32,6 +32,9 @@ The game now opens on an eight-slot survivor archive before entering Devgaon. Ch
 - Mouse — orbit camera while pointer is captured
 - `E` — interact with the focused object
 - `Q` — activate the selected survivor's signature ability
+- `I` — open/close inventory
+- `J` — open/close investigation notebook
+- `Tab` — open/close current mission objectives
 - `Escape` — pause/resume and release pointer
 - `F3` — toggle diagnostics
 - `R` — reset player position
@@ -60,6 +63,7 @@ src/
   core/          event bus, clock, state, diagnostics, logging
   input/         keyboard/pointer input
   interactions/  reusable proximity, facing, line-of-sight and action registry
+  gameplay/      inventory, investigation notebook, missions and save-transform validation
   player/        kinematic third-person motor and movement state machine
   rendering/     renderer, camera, lighting, render loop
   settings/      persisted runtime settings
@@ -111,3 +115,8 @@ Devgaon now defines eleven named residents (Raghunath Kaka, Mohan, Ramesh, Bhola
 - NPC dialogue reacts to the selected survivor. Free-text generative dialogue is intentionally not enabled; authored dialogue is the reliable offline fallback.
 
 Phase 7 is source-implemented and headless-tested. Browser/runtime playtesting remains pending while Vite dependencies are unavailable.
+
+
+## Phase 8 — gameplay and investigation foundation
+
+The existing Devgaon slice now has contextual door interactions, a sealed-letter pickup, an oil-lantern pickup, item inventory, an investigation notebook, chapter objectives and per-character save/load. Open the BAG with **I**, the notebook with **J**, and objectives with **Tab**. Use an eligible item from its inventory card. Press **Escape** for the pause menu, then choose **SAVE GAME** or **LOAD SAVE**. Progress is also autosaved every 25 seconds while playing. These source features pass the Node headless suite but have not yet been verified in a running browser because Vite/Three.js dependencies cannot currently be installed in this environment. See `PHASE8_GAMEPLAY_FOUNDATION_REPORT.md`.

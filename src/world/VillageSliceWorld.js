@@ -142,7 +142,18 @@ export class VillageSliceWorld {
     this.box(root, 'Front wall right pier', [0.22, h, 1.42], [front * 2.28, h / 2, 1.54], wallMat);
     this.box(root, 'Front lintel', [0.24, 0.35, 1.72], [front * 2.28, 2.52, 0], wallMat);
     const floor = this.box(root, 'Interior stone and cow-dung floor', [4.3, 0.12, 4.05], [0, 0.06, 0], new THREE.MeshStandardMaterial({ color: 0x71634f, roughness: 1 }), 0, false);
-    const door = this.box(root, 'Weathered wooden door', [0.12, 2.05, 1.0], [front * 2.17, 1.08, 0], MAT.wood); door.visible = false;
+    const door = this.box(root, 'Weathered wooden door', [0.12, 2.05, 1.0], [front * 2.17, 1.08, 0], MAT.wood); door.visible = true;
+    const doorCollider = { minX: home.x + front * 2.10 - 0.12, maxX: home.x + front * 2.10 + 0.12, minZ: home.z - 0.52, maxZ: home.z + 0.52, minY: 0, maxY: 2.1, id: `${home.id}-door` };
+    this.colliders.push(doorCollider);
+    let doorOpen = false;
+    const doorId = `door-${home.id}`;
+    this.interactionSystem.register({ id: doorId, type: 'door', label: `${home.id} house door`, prompt: 'E  OPEN HOUSE DOOR', object: door, position: () => door.getWorldPosition(new THREE.Vector3()), range: 2.5, interact: () => {
+      const record = this.interactionSystem.records.get(doorId);
+      if (!doorOpen) { this.collisionWorld?.removeBox(doorCollider.id); doorOpen = true; door.rotation.y = front * 1.08; if (record) record.prompt = 'E  CLOSE HOUSE DOOR'; return { speaker: 'YOU', text: 'The wooden door creaks open.' }; }
+      const nearDoorway = this.player && Math.abs(this.player.position.x - (home.x + front * 2.15)) < 0.85 && Math.abs(this.player.position.z - home.z) < 0.9;
+      if (nearDoorway) return { speaker: 'YOU', text: 'Step clear of the doorway before closing it.' };
+      if (this.collisionWorld) this.collisionWorld.addBox(doorCollider); doorOpen = false; door.rotation.y = 0; if (record) record.prompt = 'E  OPEN HOUSE DOOR'; return { speaker: 'YOU', text: 'You close the wooden door.' };
+    } });
     // Clay-tiled pitched roof with individually readable tile courses.
     const roofL = this.box(root, 'Clay roof west slope', [2.85, 0.2, 5.15], [-0.98, 2.78, 0], MAT.tile, -0.43);
     const roofR = this.box(root, 'Clay roof east slope', [2.85, 0.2, 5.15], [0.98, 2.78, 0], MAT.tile, 0.43);
@@ -184,7 +195,10 @@ export class VillageSliceWorld {
   registerInteriorClue(root, home) {
     const photo = this.add(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.035), new THREE.MeshStandardMaterial({ color: 0x92785d, roughness: 0.85 })), root, 'Family photograph dated 1998');
     photo.position.set(0.9, 1.62, 0.08); photo.rotation.y = Math.PI / 2;
-    this.interactionSystem.register({ id: 'village-family-photo', type: 'inspectable', label: 'Family photograph', prompt: 'E  EXAMINE PHOTOGRAPH', object: photo, position: () => photo.getWorldPosition(new THREE.Vector3()), range: 2.4, interact: () => ({ speaker: 'OLD HOUSE', text: this.chapter.inspectOptionalClue('family-photo').text }) });
+    this.interactionSystem.register({ id: 'village-family-photo', type: 'inspectable', label: 'Family photograph', prompt: 'E  EXAMINE PHOTOGRAPH', object: photo, position: () => photo.getWorldPosition(new THREE.Vector3()), range: 2.4, interact: () => { const clue = this.chapter.inspectOptionalClue('family-photo'); return { speaker: 'OLD HOUSE', text: clue.text, notebookEntries: [{ id: 'family-photo', title: 'Family photograph · July 1998', description: clue.text, type: 'photograph', source: 'Old west house' }] }; } });
+    const letter = this.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.24), new THREE.MeshStandardMaterial({ color: 0xd9c8a5, roughness: 0.98 })), root, 'Water-stained sealed letter');
+    letter.position.set(0.72, 1.28, 0.12); letter.rotation.y = 0.12; this.letterObject = letter;
+    this.interactionSystem.register({ id: 'village-sealed-letter', type: 'inspectable', label: 'Water-stained letter', prompt: 'E  READ THE LETTER', object: letter, position: () => letter.getWorldPosition(new THREE.Vector3()), range: 2.4, visible: () => !this.collectedWorldItems?.has('sealed-letter'), interact: () => { this.collectedWorldItems?.add('sealed-letter'); letter.visible = false; return { speaker: 'OLD HOUSE · LETTER', text: 'The letter is dated 17 July 1998: “Do not let them open the well again. The passenger list is not a list of the living.” The signature has washed away.', itemPickup: 'sealed-letter', notebookEntries: [{ id: 'sealed-letter', title: 'Water-stained letter', description: 'Dated 17 July 1998: “Do not let them open the well again. The passenger list is not a list of the living.” The signature has washed away.', type: 'document', source: 'Old west house' }] }; } });
   }
 
   addShops() {
@@ -208,6 +222,12 @@ export class VillageSliceWorld {
     this.colliders.push({ minX: -7.4, maxX: -7.2, minZ: -7.1, maxZ: -5.05, minY: 0, maxY: 2.5, id: 'tea-store-left-wall' });
     this.colliders.push({ minX: -5.2, maxX: -5.0, minZ: -7.1, maxZ: -5.05, minY: 0, maxY: 2.5, id: 'tea-store-right-wall' });
     this.interactionSystem.register({ id: 'village-hide-spot', type: 'environment', label: 'Storeroom', prompt: 'E  HIDE IN THE STOREROOM', object: this.hideObject, range: 2.6, interact: () => { this.enterHiding(); return { speaker: 'YOU', text: 'You pull the shutter almost closed. Something heavy scrapes across the road outside.' }; } });
+    this.collectedWorldItems = new Set();
+    const lantern = new THREE.Group(); lantern.position.set(1.65, this.sampleGroundHeight(1.65, 12.5), 12.5); this.add(lantern, this.group, 'Oil lantern pickup');
+    const lanternBody = this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.34, 10), MAT.metal), lantern, 'Brass oil lantern'); lanternBody.position.y = 0.24;
+    const lanternGlass = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), MAT.warm), lantern, 'Lantern glass'); lanternGlass.position.y = 0.28;
+    this.worldPickups = new Map([['oil-lantern', lantern], ['sealed-letter', this.letterObject]]);
+    this.interactionSystem.register({ id: 'pickup-oil-lantern', type: 'pickup', label: 'Oil lantern', prompt: 'E  PICK UP OIL LANTERN', object: lantern, range: 2.5, visible: () => !this.collectedWorldItems.has('oil-lantern'), interact: () => { this.collectedWorldItems.add('oil-lantern'); lantern.visible = false; return { speaker: 'YOU', text: 'You pick up the oil lantern. Press I to open your bag and use it when the path gets dark.', itemPickup: 'oil-lantern' }; } });
   }
 
   createStall({ x, z, name, awning, type }) {
@@ -323,9 +343,9 @@ export class VillageSliceWorld {
     this.evidenceMesh.position.set(1.75, 0.48, 0.1); this.evidenceMesh.visible = false;
     this.interactionSystem.register({ id: 'sealed-well-evidence', type: 'inspectable', label: 'The loose stone at the well', prompt: 'E  SEARCH BENEATH THE LOOSE STONE', object: well, range: 3.3, visible: () => this.chapter.canInspectEvidence(), interact: () => {
       const result = this.chapter.findEvidence(); if (result.ok) { this.evidenceMesh.visible = true; this.stormQueued = true; }
-      return { speaker: result.speaker ?? 'OLD WELL', text: result.text, objective: result.objective };
+      return { speaker: result.speaker ?? 'OLD WELL', text: result.text, objective: result.objective, itemPickup: result.ok ? 'brass-anklet' : null, notebookEntries: result.ok ? [{ id: 'well-anklet', title: 'Brass anklet beneath the well', description: result.text, type: 'evidence', source: 'Sealed village well' }, { id: 'well-photograph', title: 'Photograph dated 17 July 1998', description: 'The photograph shows the selected protagonist standing beside the well in the same clothes worn now.', type: 'photograph', source: 'Sealed village well' }] : [] };
     } });
-    this.interactionSystem.register({ id: 'village-bell-rope', type: 'inspectable', label: 'Bell rope', prompt: 'E  EXAMINE THE BELL ROPE', object: rope, position: () => rope.getWorldPosition(new THREE.Vector3()), range: 2.8, visible: () => this.phase !== 'day', interact: () => ({ speaker: 'OLD WELL', text: this.chapter.inspectOptionalClue('bell-rope').text }) });
+    this.interactionSystem.register({ id: 'village-bell-rope', type: 'inspectable', label: 'Bell rope', prompt: 'E  EXAMINE THE BELL ROPE', object: rope, position: () => rope.getWorldPosition(new THREE.Vector3()), range: 2.8, visible: () => this.phase !== 'day', interact: () => { const clue = this.chapter.inspectOptionalClue('bell-rope'); return { speaker: 'OLD WELL', text: clue.text, notebookEntries: [{ id: 'bell-rope', title: 'The tied bell rope', description: clue.text, type: 'clue', source: 'Sealed village well' }] }; } });
     this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0x8f6a43, roughness: 1 })), well, 'Offering bowl').position.set(-1.3, 0.08, 0.3);
   }
 
@@ -333,6 +353,29 @@ export class VillageSliceWorld {
     // A narrow, readable cover pocket behind the tea shop, with visual shutter and sacks.
     this.hidePosition = { x: -6.35, y: this.sampleGroundHeight(-6.35, -6.1), z: -6.1 };
   }
+  setPickupCollected(itemId, collected = true) {
+    const pickup = this.worldPickups?.get(itemId);
+    if (!pickup) return false;
+    if (collected) this.collectedWorldItems.add(itemId); else this.collectedWorldItems.delete(itemId);
+    pickup.visible = !collected;
+    return true;
+  }
+
+  setPlayerLanternEnabled(enabled, player = this.player) {
+    if (!player) return false;
+    if (!this.playerLantern) {
+      this.playerLantern = new THREE.PointLight(0xffbd78, 2.0, 11, 1.7);
+      this.playerLantern.position.set(0.24, 1.18, 0.28);
+      this.playerLantern.castShadow = false;
+      player.add(this.playerLantern);
+    } else if (this.playerLantern.parent !== player) {
+      this.playerLantern.parent?.remove(this.playerLantern);
+      player.add(this.playerLantern);
+    }
+    this.playerLantern.visible = Boolean(enabled);
+    return true;
+  }
+
   enterHiding() {
     if (this.playerHidden || !this.player) return false;
     this.player.position.set(this.hidePosition.x, this.hidePosition.y, this.hidePosition.z);
@@ -350,7 +393,7 @@ export class VillageSliceWorld {
     this.box(gate, 'Bus stop lintel', [7.1, 0.35, 0.48], [0, 3.3, 0], MAT.wood);
     const sign = this.box(gate, 'Devgaon bus stop sign', [1.9, 0.7, 0.12], [0, 3.0, 0.34], MAT.plaster); sign.rotation.z = 0;
     const timetable = this.box(gate, 'Cracked bus timetable board', [1.15, 0.8, 0.08], [-1.9, 1.25, 0.35], MAT.wood, 0, false);
-    this.interactionSystem.register({ id: 'village-bus-ledger', type: 'inspectable', label: 'Old bus ledger', prompt: 'E  READ THE BUS LEDGER', object: timetable, position: () => timetable.getWorldPosition(new THREE.Vector3()), range: 2.8, interact: () => ({ speaker: 'BUS STOP', text: this.chapter.inspectOptionalClue('bus-ledger').text }) });
+    this.interactionSystem.register({ id: 'village-bus-ledger', type: 'inspectable', label: 'Old bus ledger', prompt: 'E  READ THE BUS LEDGER', object: timetable, position: () => timetable.getWorldPosition(new THREE.Vector3()), range: 2.8, interact: () => { const clue = this.chapter.inspectOptionalClue('bus-ledger'); return { speaker: 'BUS STOP', text: clue.text, notebookEntries: [{ id: 'bus-ledger', title: 'Old bus ledger', description: clue.text, type: 'document', source: 'Village bus stop' }] }; } });
     this.interactionSystem.register({ id: 'village-exit-gate', type: 'environment', label: 'Village bus stop', prompt: 'E  LEAVE DEVGAON', object: gate, range: 3.3, interact: () => this.chapter.completeAtVillageGate() });
   }
 

@@ -28,6 +28,10 @@ import { CharacterAbilitySystem } from '../characters/CharacterAbilitySystem.js'
 import { CharacterSelectionController } from '../ui/CharacterSelectionController.js';
 import { InteractionSystem } from '../interactions/InteractionSystem.js';
 import { HUDController } from '../ui/HUDController.js';
+import { InventorySystem } from '../gameplay/InventorySystem.js';
+import { InvestigationNotebook } from '../gameplay/InvestigationNotebook.js';
+import { MissionSystem } from '../gameplay/MissionSystem.js';
+import { resolveSavedPlayerTransform } from '../gameplay/PlayerSaveTransform.js';
 
 export class GameApplication {
   constructor({ canvas, uiRoot, logger }) {
@@ -36,7 +40,7 @@ export class GameApplication {
     this.settings = new SettingsManager(); this.diagnostics = new Diagnostics(); this.qualityProfile = resolveQualityProfile(this.settings.get('quality'));
     this.pipeline = null; this.environmentProbe = null; this.materials = null;
     this.input = new InputRouter(window); this.assets = new AssetManager({ logger }); this.characterLoader = new CharacterModelLoader({ assetManager: this.assets, logger }); this.audio = new AudioManager(this.settings, logger);
-    this.saveManager = new CharacterSaveManager(); this.selection = null; this.abilitySystem = null; this.selectedCharacterId = null; this.activeProceduralAnimator = null; this.chapterProgressRecorded = false;
+    this.saveManager = new CharacterSaveManager(); this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); this.activeSaveSlotId = this.saveManager.activeSlotId; this.autosaveElapsed = 0; this.overlayPaused = false; this.selection = null; this.abilitySystem = null; this.selectedCharacterId = null; this.activeProceduralAnimator = null; this.chapterProgressRecorded = false;
     this.renderer = null; this.scene = null; this.camera = null; this.cameraDirector = null; this.world = null; this.lighting = null; this.hud = null; this.loop = null;
     this.playerController = null; this.interactions = null; this.collisionWorld = null; this.chapter = new VillageChapterDirector(); this.visualHour = 14.8;
     this.interactionRaycaster = new THREE.Raycaster(); this.interactionRayDirection = new THREE.Vector3(); this.interactionTargetPoint = new THREE.Vector3();
@@ -71,6 +75,8 @@ export class GameApplication {
       audioManager: this.audio, settings: this.settings,
       onReset: () => this.resetPlayer(), onToggleDebug: () => this.toggleDebug(), onPause: (force) => this.togglePause(force),
       onAudioUnlocked: () => this.world.enableAudio(this.audio).catch((error) => this.logger.warn('audio', error)),
+      onSaveGame: () => this.saveGame(), onLoadGame: () => this.loadGame(),
+      onPanelToggle: (panel) => this.setGameplayPanelOpen(Boolean(panel)), onUseItem: (itemId) => this.useInventoryItem(itemId),
     });
     this.resize(); window.addEventListener('resize', this._resize); window.addEventListener('keydown', this._keyDown);
     window.addEventListener('tlm:runtime-error', this._runtimeError);
@@ -96,12 +102,13 @@ export class GameApplication {
     this.hud.toggleDebug(this.settings.get('showDebug'));
     this.hud.updateChapter(this.chapter.phase, this.chapter.objective);
     this.hud.updateEconomy(this.world.population.snapshot());
+    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.missions.snapshot());
     this.logger.info('characters', 'Character selection ready.', { roster: 8, saveSlots: 3, prototypeModels: true });
     return this;
   }
 
   fixedUpdate(stepDelta) {
-    if (this.paused || !this.state.is('playing')) return;
+    if (this.paused || this.overlayPaused || !this.state.is('playing')) return;
     if (this.input.consumePressed('KeyQ')) this.abilitySystem?.activate();
     if (this.world.playerHidden) {
       if (this.input.consumePressed('KeyE')) { this.world.exitHiding(); this.hud.showMessage('You ease the storeroom shutter open.'); }
@@ -114,17 +121,12 @@ export class GameApplication {
         this.activeCharacterModel?.triggerInteraction?.();
         const value = result.result;
         if (result.target.id === 'village-hide-spot') { this.playerController.velocity.x = 0; this.playerController.velocity.z = 0; this.playerController.verticalVelocity = 0; }
+        this.applyGameplayInteraction(value);
         if (value && typeof value === 'object' && value.text) {
           this.hud.showDialogue(value.speaker ?? result.target.label, value.text);
           if (value.economy) this.hud.updateEconomy(value.economy);
           this.hud.updateChapter(this.chapter.phase, value.objective ?? this.chapter.objective);
-          if (this.chapter.completed) {
-            this.hud.showEnding(value.text);
-            if (!this.chapterProgressRecorded) {
-              this.saveManager.recordChapterComplete(this.selectedCharacterId);
-              this.chapterProgressRecorded = true;
-            }
-          }
+          if (this.chapter.completed) this.hud.showEnding(value.text);
         } else this.hud.showMessage(typeof value === 'string' ? value : `${result.target.label} interacted.`);
       } else if (result.reason === 'no-target') this.hud.showMessage('Nothing close enough to interact with.');
     }
@@ -133,12 +135,14 @@ export class GameApplication {
   update({ delta }) {
     if (this.state.is('menu')) { this.selection?.update(delta); return; }
     // Pause freezes story time, NPC routines, weather, the monster and lighting simulation.
-    const simulationDelta = this.paused ? 0 : delta;
+    const simulationDelta = this.paused || this.overlayPaused ? 0 : delta;
     if (simulationDelta > 0) this.abilitySystem?.update(simulationDelta, this.world.player.position, this.cameraDirector.yaw);
     const chapterEvents = simulationDelta > 0 ? this.chapter.update(simulationDelta) : [];
     for (const event of chapterEvents) if (event.type === 'phase') this.hud.showPhaseBanner(event.message);
     this.cameraDirector.update(this.world.player.position, this.input, delta, this.world.cameraBlockers, this.playerController.cameraFocusHeight);
     const encounter = this.world.update(simulationDelta, this.camera, this.chapter, this.playerController);
+    this.syncMissionProgress();
+    if (simulationDelta > 0) { this.autosaveElapsed += simulationDelta; if (this.autosaveElapsed >= 25) { this.autosaveElapsed = 0; this.saveGame({ silent: true }); } }
     if (encounter?.caught) {
       this.chapter.recordCaught(); this.playerController.reset(); this.world.player.visible = true; this.world.playerHidden = false; this.world.resetMonster();
       this.hud.showDialogue('THE FIGURE', 'A cold hand closes around your shoulder. You wake at the village entrance, rain in your mouth. It has gone back to the well.');
@@ -175,10 +179,16 @@ export class GameApplication {
     const character = getCharacterById(characterId);
     if (!character) throw new RangeError(`Unknown playable character: ${characterId}`);
     if (!this.state.is('menu')) throw new Error('Character selection is not currently active.');
-    this.saveManager.selectSlot(slotId);
+    this.saveManager.selectSlot(slotId); this.activeSaveSlotId = slotId;
     this.saveManager.saveSelection(characterId, slotId);
     this.world.population.protagonistId = characterId;
     this.world.population.restore(this.saveManager.getVillageState(slotId));
+    const savedGameplay = this.saveManager.getGameplayState(slotId);
+    if (savedGameplay) {
+      this.inventory.restore(savedGameplay.inventory); this.notebook.restore(savedGameplay.notebook); this.missions.restore(savedGameplay.missions);
+      this.chapter.restore(savedGameplay.chapter);
+    } else { this.inventory = new InventorySystem(); this.notebook = new InvestigationNotebook(); this.missions = new MissionSystem(); }
+    this.inventory.syncEconomy(this.world.population.snapshot());
     this.world.population.setPersistenceHandler((villageState, reason) => {
       const saved = this.saveManager.saveVillageState(villageState, slotId);
       if (!saved) this.logger.warn('save', `Village autosave failed (${reason}).`, { slotId });
@@ -186,6 +196,11 @@ export class GameApplication {
     this.hud.updateEconomy(this.world.population.snapshot());
     this.input.clear();
     await this.loadPlayableCharacter(characterId, character.modelAsset);
+    this.world.setPickupCollected('oil-lantern', this.inventory.has('oil-lantern'));
+    this.world.setPickupCollected('sealed-letter', this.notebook.has('sealed-letter'));
+    this.world.playerHidden = false; this.world.player.visible = true; this.chapter.setHidden(false);
+    if (savedGameplay?.player) this.restoreSavedPlayerTransform(savedGameplay.player);
+    this.world.setPlayerLanternEnabled(this.inventory.lanternEnabled, this.world.player);
     this.selectedCharacterId = characterId;
     this.chapterProgressRecorded = false;
     this.abilitySystem?.dispose();
@@ -195,6 +210,7 @@ export class GameApplication {
       saveManager: this.saveManager, logger: this.logger,
     });
     this.abilitySystem.update(0, this.world.player.position, this.cameraDirector.yaw);
+    this.syncMissionProgress(); this.refreshGameplayUI();
     this.hud.showMessage(`${character.displayName} enters Devgaon. Press Q to use ${character.ability.name}.`);
     this.sceneFlow.transition('village-chapter', { characterId, saveSlotId: slotId });
     this.state.set('playing', { characterId, saveSlotId: slotId });
@@ -246,16 +262,114 @@ export class GameApplication {
   }
   handleKeyDown(event) {
     if (event.code === 'KeyL' && this.state.is('playing') && !event.repeat) { const next = this.world.population.language === 'en' ? 'hi' : 'en'; this.world.population.setLanguage(next); this.hud.showMessage(`Dialogue language: ${next === 'hi' ? 'हिन्दी' : 'English'}`); }
+    if (this.state.is('playing') && !event.repeat && ['KeyI', 'KeyJ', 'Tab'].includes(event.code)) { event.preventDefault(); const panel = event.code === 'KeyI' ? 'inventory' : event.code === 'KeyJ' ? 'notebook' : 'missions'; this.hud?.toggleGameplayPanel(panel); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
     if (event.code === 'KeyM' && this.state.is('playing') && !event.repeat) { event.preventDefault(); this.hud?.toggleWorldMap(); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
     if (event.code === 'F3') { event.preventDefault(); this.toggleDebug(); }
     if (event.code === 'Escape' && (this.state.is('playing') || this.state.is('paused'))) this.togglePause();
     if (event.code === 'KeyR' && this.state.is('playing') && !this.paused && !event.repeat) this.resetPlayer();
   }
+  applyGameplayInteraction(value) {
+    if (!value || typeof value !== 'object') return;
+    if (value.itemPickup) {
+      const result = this.inventory.add(value.itemPickup);
+      if (result.ok) this.hud.showMessage(`ITEM COLLECTED · ${result.item.name}`);
+      else if (result.reason !== 'unknown-item') this.hud.showMessage('You already have this item.');
+    }
+    for (const entry of value.notebookEntries ?? []) {
+      const result = this.notebook.discover(entry);
+      if (result.added) this.hud.showMessage(`NOTEBOOK UPDATED · ${entry.title}`);
+    }
+    if (value.economy) this.inventory.syncEconomy(value.economy);
+    if (value.itemPickup === 'oil-lantern') this.world.setPickupCollected('oil-lantern', true);
+    if (value.itemPickup === 'sealed-letter') this.world.setPickupCollected('sealed-letter', true);
+    this.syncMissionProgress(); this.refreshGameplayUI(); this.saveGame({ silent: true });
+  }
+
+  syncMissionProgress() {
+    if (!this.missions || !this.chapter) return;
+    const before = new Map(this.missions.mission.objectives.map((item) => [item.id, item.complete]));
+    const snapshot = this.missions.syncFromChapter(this.chapter);
+    for (const objective of snapshot.mission.objectives) if (objective.complete && !before.get(objective.id)) this.hud?.showMessage(`OBJECTIVE COMPLETE · ${objective.title}`);
+    const reward = this.missions.claimCompletionReward();
+    if (reward && !this.chapterProgressRecorded && this.selectedCharacterId) {
+      this.saveManager.recordChapterComplete(this.selectedCharacterId, this.activeSaveSlotId);
+      this.chapterProgressRecorded = true;
+      this.hud?.showMessage(reward.label);
+    }
+    this.refreshGameplayUI();
+  }
+
+  refreshGameplayUI() {
+    if (!this.hud) return;
+    this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.missions.snapshot());
+  }
+
+  setGameplayPanelOpen(open) {
+    this.overlayPaused = Boolean(open);
+    if (this.overlayPaused) { this.input.clear(); if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
+  }
+
+  useInventoryItem(itemId) {
+    const result = this.inventory.use(itemId, { world: this.world });
+    this.hud?.showMessage(result.message);
+    this.refreshGameplayUI(); this.saveGame({ silent: true });
+    return result;
+  }
+
+  restoreSavedPlayerTransform(savedPlayer) {
+    const transform = resolveSavedPlayerTransform(savedPlayer, (x, z) => this.world.sampleGroundHeight(x, z));
+    if (!transform) return false;
+    this.world.player.position.set(transform.x, transform.y, transform.z);
+    this.world.player.rotation.y = transform.rotationY;
+    this.playerController.velocity.set(0, 0, 0);
+    this.playerController.verticalVelocity = 0;
+    return true;
+  }
+
+  saveGame({ silent = false } = {}) {
+    if (!this.selectedCharacterId || !this.world || !this.playerController) return false;
+    const position = this.world.player.position;
+    const gameplayState = {
+      version: 1, inventory: this.inventory.snapshot(), notebook: this.notebook.snapshot(), missions: this.missions.snapshot(),
+      chapter: this.chapter.snapshot(), player: { x: position.x, y: position.y, z: position.z, rotationY: this.world.player.rotation.y },
+    };
+    const villageSaved = this.saveManager.saveVillageState(this.world.population.serialize(), this.activeSaveSlotId);
+    const gameplaySaved = this.saveManager.saveGameplayState(gameplayState, this.activeSaveSlotId);
+    const ok = villageSaved && gameplaySaved;
+    if (!silent) { this.hud?.setSaveStatus(ok ? 'Game saved to this character slot.' : 'Save failed. Browser storage may be unavailable.', ok); this.hud?.showMessage(ok ? 'GAME SAVED' : 'SAVE FAILED'); }
+    return ok;
+  }
+
+  loadGame() {
+    const villageState = this.saveManager.getVillageState(this.activeSaveSlotId);
+    const gameplayState = this.saveManager.getGameplayState(this.activeSaveSlotId);
+    if (!gameplayState) { this.hud?.setSaveStatus('No gameplay save found in this slot.', false); this.hud?.showMessage('NO SAVE FOUND'); return false; }
+    if (villageState) this.world.population.restore(villageState);
+    const inventoryOk = this.inventory.restore(gameplayState.inventory);
+    this.inventory.syncEconomy(this.world.population.snapshot());
+    const notebookOk = this.notebook.restore(gameplayState.notebook);
+    const missionOk = this.missions.restore(gameplayState.missions);
+    const chapterOk = this.chapter.restore(gameplayState.chapter);
+    const playerRestored = this.restoreSavedPlayerTransform(gameplayState.player);
+    this.world.setPickupCollected('oil-lantern', this.inventory.has('oil-lantern'));
+    this.world.setPickupCollected('sealed-letter', this.notebook.has('sealed-letter'));
+    this.world.playerHidden = false; this.world.player.visible = true; this.chapter.setHidden(false);
+    if (savedGameplay?.player) this.restoreSavedPlayerTransform(savedGameplay.player);
+    this.world.setPlayerLanternEnabled(this.inventory.lanternEnabled, this.world.player);
+    this.chapterProgressRecorded = Boolean(this.chapter.completed);
+    this.hud?.updateEconomy(this.world.population.snapshot()); this.syncMissionProgress(); this.refreshGameplayUI();
+    const ok = inventoryOk && notebookOk && missionOk && chapterOk;
+    this.hud?.setSaveStatus(ok && playerRestored ? 'Game progress and player position restored from this character slot.' : 'Some save sections or the saved player position were missing or invalid; valid sections were restored.', ok && playerRestored);
+    this.hud?.showMessage(ok && playerRestored ? 'GAME LOADED' : 'SAVE PARTIALLY RESTORED');
+    return ok && playerRestored;
+  }
+
   toggleDebug(force) {
     this.debugVisible = force === undefined ? !this.debugVisible : Boolean(force);
     this.hud?.toggleDebug(this.debugVisible); this.settings.set('showDebug', this.debugVisible);
   }
   togglePause(force) {
+    if (this.overlayPaused) { this.overlayPaused = false; this.hud?.toggleGameplayPanel(null); }
     const paused = force === undefined ? !this.paused : Boolean(force); this.paused = paused;
     if (paused) {
       this.state.set('paused'); if (this.sceneFlow.current === 'village-chapter' || this.sceneFlow.current === 'test-world') this.sceneFlow.transition('paused');

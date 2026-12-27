@@ -1,37 +1,47 @@
 import { DEVGAON_WORLD } from '../world/DevgaonWorldMap.js';
 
 export class HUDController {
-  constructor(root, { audioManager, settings, onReset, onToggleDebug, onPause, onAudioUnlocked } = {}) {
+  constructor(root, { audioManager, settings, onReset, onToggleDebug, onPause, onAudioUnlocked, onSaveGame, onLoadGame, onPanelToggle, onUseItem } = {}) {
     this.root = root; this.audioManager = audioManager; this.settings = settings;
     this.onReset = onReset; this.onToggleDebug = onToggleDebug; this.onPause = onPause; this.onAudioUnlocked = onAudioUnlocked;
+    this.onSaveGame = onSaveGame; this.onLoadGame = onLoadGame; this.onPanelToggle = onPanelToggle; this.onUseItem = onUseItem;
     this.metricsNode = null; this.debugNode = null; this.pauseNode = null; this.promptNode = null; this.toastNode = null; this.toastTimer = null;
-    this.mapVisible = false; this.mount();
+    this.mapVisible = false; this.activeGameplayPanel = null; this.inventorySnapshot = []; this.notebookSnapshot = []; this.missionSnapshot = null; this.mount();
   }
   mount() {
     const regionRows = DEVGAON_WORLD.regions.map((region) => `<li><b>${region.number.toString().padStart(2, '0')}</b><span>${region.name}</span></li>`).join('');
     this.root.innerHTML = `
-      <header class="hud-header"><div class="brand-lockup"><span class="brand-mark">T</span><div><strong>THE LAST MONSOON</strong><small>DEVELOPMENT BUILD <i></i></small></div></div><div class="header-actions"><span class="status-chip"><b></b> DEVGAON · VILLAGE CHAPTER</span><span class="currency-chip" data-currency>₹100</span><span class="inventory-chip" data-inventory title="Player inventory">BAG · 0</span><button class="icon-button" data-action="debug" title="Toggle diagnostics (F3)" aria-label="Toggle diagnostics">⌘</button><button class="icon-button" data-action="pause" title="Pause (Escape)" aria-label="Pause">Ⅱ</button></div></header>
+      <header class="hud-header"><div class="brand-lockup"><span class="brand-mark">T</span><div><strong>THE LAST MONSOON</strong><small>DEVELOPMENT BUILD <i></i></small></div></div><div class="header-actions"><span class="status-chip"><b></b> DEVGAON · VILLAGE CHAPTER</span><span class="currency-chip" data-currency>₹100</span><button class="inventory-chip" data-action="open-inventory" data-inventory title="Open inventory (I)">BAG · 0</button><button class="utility-button" data-action="open-notebook" title="Investigation notebook (J)">NOTEBOOK</button><button class="utility-button" data-action="open-missions" title="Mission objectives (Tab)">OBJECTIVES</button><button class="icon-button" data-action="debug" title="Toggle diagnostics (F3)" aria-label="Toggle diagnostics">⌘</button><button class="icon-button" data-action="pause" title="Pause (Escape)" aria-label="Pause">Ⅱ</button></div></header>
       <aside class="scene-card"><span class="eyebrow">CURRENT SCENE</span><strong>DEVGAON · ONE LAST EVENING</strong><p>A quiet village at the edge of the monsoon</p><div class="scene-rule"></div><span class="scene-note">Talk to the stall owners. Follow the road when the light begins to fade.</span></aside>
       <aside class="chapter-objective"><span class="eyebrow" data-phase>DAYTIME · DEVGAON</span><strong data-objective>Visit the tea stall and samosa cart. Ask about the old well.</strong></aside>
       <section class="phase-banner" data-phase-banner hidden></section><section class="dialogue-panel" data-dialogue hidden><span class="eyebrow" data-speaker></span><p data-dialogue-text></p></section><section class="ending-panel" data-ending hidden><span class="eyebrow">THE LAST MONSOON</span><h1>THE ROAD REMEMBERS</h1><p data-ending-text></p><small>CHAPTER ONE · END</small></section>
       <section class="crosshair" aria-hidden="true"><span></span><span></span></section><section class="ability-indicator" data-ability-indicator><div class="ability-indicator-copy"><small>SELECTED ABILITY · Q</small><strong data-ability-title>ABILITY READY</strong><span data-ability-detail>PRESS Q TO ACTIVATE</span></div><div class="ability-progress"><i data-ability-progress></i></div><kbd>Q</kbd></section>
       <section class="interaction-prompt" data-interaction hidden aria-live="polite"></section><section class="interaction-toast" data-toast hidden aria-live="polite"></section>
       <footer class="hud-footer"><div class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SHIFT</kbd><span>RUN</span><kbd>ALT</kbd><span>SPRINT</span><i></i><kbd>C</kbd><span>CROUCH</span><kbd>SPACE</kbd><span>JUMP</span><i></i><kbd>E</kbd><span>INTERACT</span><i></i><kbd>Q</kbd><span>ABILITY</span><i></i><kbd>M</kbd><span>MAP</span><i></i><kbd>L</kbd><span>LANGUAGE</span></div><div class="footer-right"><span class="audio-state">AUDIO LOCKED</span><button class="text-button" data-action="audio">ENABLE AUDIO</button><button class="text-button" data-action="reset">RESET POSITION</button></div></footer>
-      <section class="debug-panel" hidden><div class="panel-heading"><span>RUNTIME TELEMETRY</span><button data-action="debug-close" aria-label="Close diagnostics">×</button></div><div class="metrics-grid" data-metrics></div><div class="asset-diagnostics" data-assets>Asset catalog: checking…</div><div class="log-diagnostics" data-log>Runtime log: no errors reported.</div></section>
+      <section class="gameplay-panel" data-gameplay-panel hidden><div class="gameplay-card"><header><div><span class="eyebrow" data-gameplay-kicker>DEVGAON</span><h2 data-gameplay-title>INVENTORY</h2></div><button data-action="close-gameplay-panel" aria-label="Close panel">×</button></header><div class="gameplay-content" data-gameplay-content></div><footer><kbd>I</kbd> INVENTORY <kbd>J</kbd> NOTEBOOK <kbd>TAB</kbd> OBJECTIVES</footer></div></section><section class="debug-panel" hidden><div class="panel-heading"><span>RUNTIME TELEMETRY</span><button data-action="debug-close" aria-label="Close diagnostics">×</button></div><div class="metrics-grid" data-metrics></div><div class="asset-diagnostics" data-assets>Asset catalog: checking…</div><div class="log-diagnostics" data-log>Runtime log: no errors reported.</div></section>
       <section class="world-map-panel" data-world-map hidden><div class="world-map-card"><div class="world-map-heading"><span class="eyebrow">DEVGAON · WORLD ATLAS</span><button data-action="map-close" aria-label="Close map">×</button></div><div class="world-map-content"><canvas data-world-map-canvas width="560" height="560" aria-label="Top down map of Devgaon and its ten regions"></canvas><aside><strong data-map-current>MAIN VILLAGE CENTRE</strong><small>2.5 KM × 2.5 KM WORLD REGION</small><ol>${regionRows}</ol><p>Routes connect the ten regions. Terrain and regional props stream around your position.</p></aside></div><footer><kbd>M</kbd> CLOSE MAP <span>YOUR POSITION IS THE CRIMSON MARKER</span></footer></div></section>
-      <section class="pause-panel" hidden><div class="pause-card"><span class="eyebrow">SYSTEM PAUSED</span><h1>Take a breath.</h1><p>The village is paused. No progress is lost.</p><button class="primary-button" data-action="resume">RESUME</button><label class="setting-line">MASTER VOLUME <input data-volume type="range" min="0" max="1" step="0.01" value="${this.settings.get('masterVolume')}"></label><label class="setting-line">CAMERA DISTANCE <input data-distance type="range" min="3.5" max="13" step="0.25" value="${this.settings.get('cameraDistance')}"></label><label class="setting-line">MOUSE SENSITIVITY <input data-sensitivity type="range" min="0.0005" max="0.006" step="0.0001" value="${this.settings.get('mouseSensitivity')}"></label><label class="setting-line">GRAPHICS QUALITY <select data-quality><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select><small>Applies after restarting the game.</small></label></div></section>`;
+      <section class="pause-panel" hidden><div class="pause-card"><span class="eyebrow">SYSTEM PAUSED</span><h1>Take a breath.</h1><p>The village is paused. No progress is lost.</p><button class="primary-button" data-action="resume">RESUME</button><div class="save-actions"><button data-action="save-game">SAVE GAME</button><button data-action="load-game">LOAD SAVE</button></div><p class="save-status" data-save-status>Progress is autosaved periodically.</p><label class="setting-line">MASTER VOLUME <input data-volume type="range" min="0" max="1" step="0.01" value="${this.settings.get('masterVolume')}"></label><label class="setting-line">CAMERA DISTANCE <input data-distance type="range" min="3.5" max="13" step="0.25" value="${this.settings.get('cameraDistance')}"></label><label class="setting-line">MOUSE SENSITIVITY <input data-sensitivity type="range" min="0.0005" max="0.006" step="0.0001" value="${this.settings.get('mouseSensitivity')}"></label><label class="setting-line">GRAPHICS QUALITY <select data-quality><option value="low">LOW</option><option value="medium">MEDIUM</option><option value="high">HIGH</option><option value="ultra">ULTRA</option></select><small>Applies after restarting the game.</small></label></div></section>`;
     this.currencyNode = this.root.querySelector('[data-currency]'); this.inventoryNode = this.root.querySelector('[data-inventory]'); this.metricsNode = this.root.querySelector('[data-metrics]'); this.debugNode = this.root.querySelector('.debug-panel'); this.pauseNode = this.root.querySelector('.pause-panel');
     this.assetNode = this.root.querySelector('[data-assets]'); this.logNode = this.root.querySelector('[data-log]');
     this.promptNode = this.root.querySelector('[data-interaction]'); this.toastNode = this.root.querySelector('[data-toast]');
+    this.gameplayPanel = this.root.querySelector('[data-gameplay-panel]'); this.gameplayTitle = this.root.querySelector('[data-gameplay-title]'); this.gameplayKicker = this.root.querySelector('[data-gameplay-kicker]'); this.gameplayContent = this.root.querySelector('[data-gameplay-content]'); this.saveStatus = this.root.querySelector('[data-save-status]');
     this.mapPanel = this.root.querySelector('[data-world-map]'); this.mapCanvas = this.root.querySelector('[data-world-map-canvas]'); this.mapCurrent = this.root.querySelector('[data-map-current]');
     this.abilityIndicator = this.root.querySelector('[data-ability-indicator]'); this.abilityTitle = this.root.querySelector('[data-ability-title]'); this.abilityDetail = this.root.querySelector('[data-ability-detail]'); this.abilityProgress = this.root.querySelector('[data-ability-progress]');
     this.phaseNode = this.root.querySelector('[data-phase]'); this.objectiveNode = this.root.querySelector('[data-objective]'); this.bannerNode = this.root.querySelector('[data-phase-banner]'); this.dialogueNode = this.root.querySelector('[data-dialogue]'); this.speakerNode = this.root.querySelector('[data-speaker]'); this.dialogueTextNode = this.root.querySelector('[data-dialogue-text]'); this.endingNode = this.root.querySelector('[data-ending]'); this.endingTextNode = this.root.querySelector('[data-ending-text]');
     this.root.addEventListener('click', (event) => {
       const action = event.target.closest('[data-action]')?.dataset.action; if (!action) return;
+      const itemId = event.target.closest('[data-item-id]')?.dataset.itemId;
       if (action === 'debug' || action === 'debug-close') this.onToggleDebug?.();
       if (action === 'map-close') this.toggleWorldMap(false);
       if (action === 'pause') this.onPause?.(); if (action === 'resume') this.onPause?.(false);
       if (action === 'reset') this.onReset?.(); if (action === 'audio') this.enableAudio();
+      if (action === 'open-inventory') this.toggleGameplayPanel('inventory');
+      if (action === 'open-notebook') this.toggleGameplayPanel('notebook');
+      if (action === 'open-missions') this.toggleGameplayPanel('missions');
+      if (action === 'close-gameplay-panel') this.toggleGameplayPanel(null);
+      if (action === 'use-item' && itemId) this.onUseItem?.(itemId);
+      if (action === 'save-game') this.onSaveGame?.();
+      if (action === 'load-game') this.onLoadGame?.();
     });
     this.root.querySelector('[data-volume]').addEventListener('input', (event) => this.audioManager?.setMasterVolume(Number(event.target.value)));
     this.root.querySelector('[data-distance]').addEventListener('input', (event) => this.settings.set('cameraDistance', Number(event.target.value)));
@@ -45,7 +55,64 @@ export class HUDController {
     this.root.querySelector('[data-action="audio"]').textContent = 'AUDIO READY';
     this.onAudioUnlocked?.();
   }
-  updateEconomy(snapshot) { if (!snapshot) return; if (this.currencyNode) this.currencyNode.textContent = `₹${Number(snapshot.rupees ?? 0).toLocaleString('en-IN')}`; const items = Object.entries(snapshot.inventory ?? {}); const count = items.reduce((sum, [, quantity]) => sum + Number(quantity || 0), 0); if (this.inventoryNode) { this.inventoryNode.textContent = `BAG · ${count}`; this.inventoryNode.title = items.length ? items.map(([name, quantity]) => `${name} × ${quantity}`).join(', ') : 'Player inventory is empty'; } }
+  updateEconomy(snapshot) { if (!snapshot) return; if (this.currencyNode) this.currencyNode.textContent = `₹${Number(snapshot.rupees ?? 0).toLocaleString('en-IN')}`; }
+  updateInventory(items) { this.inventorySnapshot = Array.isArray(items) ? items : []; const count = this.inventorySnapshot.reduce((total, item) => total + Number(item.quantity || 0), 0); if (this.inventoryNode) { this.inventoryNode.textContent = `BAG · ${count}`; this.inventoryNode.title = this.inventorySnapshot.length ? this.inventorySnapshot.map((item) => `${item.name} × ${item.quantity}`).join(', ') : 'Player inventory is empty'; } this.renderGameplayPanel(); }
+  updateNotebook(entries) { this.notebookSnapshot = Array.isArray(entries) ? entries : []; this.renderGameplayPanel(); }
+  updateMissions(snapshot) { this.missionSnapshot = snapshot ?? null; this.renderGameplayPanel(); }
+  toggleGameplayPanel(name) {
+    const next = this.activeGameplayPanel === name ? null : name;
+    this.activeGameplayPanel = next;
+    if (this.gameplayPanel) this.gameplayPanel.hidden = !next;
+    this.onPanelToggle?.(next);
+    this.renderGameplayPanel();
+    return next;
+  }
+  renderGameplayPanel() {
+    if (!this.gameplayContent || !this.activeGameplayPanel) return;
+    const panel = this.activeGameplayPanel;
+    const titles = { inventory: ['PLAYER ITEMS', 'INVENTORY'], notebook: ['INVESTIGATION', 'CASE NOTEBOOK'], missions: ['CURRENT CHAPTER', 'OBJECTIVES'] };
+    this.gameplayKicker.textContent = titles[panel][0]; this.gameplayTitle.textContent = titles[panel][1];
+    const content = document.createDocumentFragment();
+    const line = (className, text) => { const node = document.createElement('p'); node.className = className; node.textContent = text; return node; };
+    if (panel === 'inventory') {
+      if (!this.inventorySnapshot.length) content.append(line('panel-empty', 'Your bag is empty. Explore the village and pick up useful objects.'));
+      for (const item of this.inventorySnapshot) {
+        const card = document.createElement('article'); card.className = 'gameplay-entry';
+        const heading = document.createElement('div'); heading.className = 'gameplay-entry-heading';
+        const name = document.createElement('strong'); name.textContent = item.name;
+        const quantity = document.createElement('span'); quantity.textContent = `× ${item.quantity}`;
+        heading.append(name, quantity); card.append(heading); card.append(line('gameplay-entry-copy', item.description));
+        if (item.usable) { const use = document.createElement('button'); use.className = 'item-use-button'; use.dataset.action = 'use-item'; use.dataset.itemId = item.id; use.textContent = 'USE ITEM'; card.append(use); }
+        content.append(card);
+      }
+    } else if (panel === 'notebook') {
+      if (!this.notebookSnapshot.length) content.append(line('panel-empty', 'No evidence collected yet. Read the letters, examine photographs and investigate unusual objects.'));
+      for (const entry of this.notebookSnapshot) {
+        const card = document.createElement('article'); card.className = 'gameplay-entry notebook-entry';
+        const heading = document.createElement('div'); heading.className = 'gameplay-entry-heading';
+        const name = document.createElement('strong'); name.textContent = entry.title;
+        const type = document.createElement('span'); type.textContent = String(entry.type ?? 'clue').toUpperCase();
+        heading.append(name, type); card.append(heading); if (entry.image) { const image = document.createElement('img'); image.className = 'notebook-image'; image.src = entry.image; image.alt = entry.title; card.append(image); } card.append(line('gameplay-entry-copy', entry.description)); card.append(line('gameplay-entry-source', `SOURCE · ${entry.source ?? 'DEVGAON'}`));
+        content.append(card);
+      }
+    } else if (panel === 'missions') {
+      const mission = this.missionSnapshot?.mission;
+      if (!mission) content.append(line('panel-empty', 'No active mission.'));
+      else {
+        content.append(line('mission-description', mission.description));
+        for (const objective of mission.objectives) {
+          const row = document.createElement('div'); row.className = `mission-objective${objective.complete ? ' complete' : ''}${objective.required ? '' : ' optional'}`;
+          const marker = document.createElement('span'); marker.textContent = objective.complete ? '✓' : objective.required ? '○' : '◇';
+          const text = document.createElement('span'); text.textContent = objective.title;
+          row.append(marker, text); content.append(row);
+        }
+        if (mission.complete) content.append(line('mission-complete', mission.rewardClaimed ? 'CHAPTER OBJECTIVES COMPLETE · REWARD RECORDED' : 'CHAPTER OBJECTIVES COMPLETE'));
+      }
+    }
+    this.gameplayContent.replaceChildren(content);
+  }
+  setSaveStatus(message, success = true) { if (!this.saveStatus) return; this.saveStatus.textContent = message; this.saveStatus.dataset.state = success ? 'success' : 'error'; }
+
   setInteractionPrompt(target) {
     if (!this.promptNode) return;
     this.promptNode.hidden = !target;

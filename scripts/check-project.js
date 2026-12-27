@@ -11,7 +11,7 @@ const required = [
   'src/player/PlayerController.js', 'src/interactions/InteractionSystem.js', 'src/characters/ProceduralCharacter.js', 'src/characters/CharacterRoster.js', 'src/characters/CharacterModelLoader.js',
   'src/characters/CharacterSaveManager.js', 'src/characters/CharacterAbilitySystem.js', 'src/world/NpcObstacleNavigation.js', 'src/ui/CharacterSelectionController.js',
   'src/rendering/QualityProfiles.js', 'src/rendering/ProceduralTextureMaps.js', 'src/rendering/MaterialFactory.js', 'src/rendering/PostProcessingPipeline.js', 'src/rendering/EnvironmentProbe.js',
-  'src/world/VillageSliceWorld.js', 'src/world/VillagePopulation.js', 'src/story/VillageChapterDirector.js', 'src/story/MonsterBrain.js', 'src/audio/VillageSoundscape.js', 'PHASE4_VILLAGE_SLICE_REPORT.md', 'CHARACTER_SELECTION_REPORT.md', 'PHASE7_POPULATION_REPORT.md',
+  'src/world/VillageSliceWorld.js', 'src/world/VillagePopulation.js', 'src/story/VillageChapterDirector.js', 'src/story/MonsterBrain.js', 'src/audio/VillageSoundscape.js', 'src/gameplay/InventorySystem.js', 'src/gameplay/InvestigationNotebook.js', 'src/gameplay/MissionSystem.js', 'src/gameplay/PlayerSaveTransform.js', 'tests/phase8-gameplay.test.js', 'PHASE4_VILLAGE_SLICE_REPORT.md', 'CHARACTER_SELECTION_REPORT.md', 'PHASE7_POPULATION_REPORT.md', 'PHASE8_GAMEPLAY_FOUNDATION_REPORT.md',
 ];
 const missing = [];
 for (const file of required) {

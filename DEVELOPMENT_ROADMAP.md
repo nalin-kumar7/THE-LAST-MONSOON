@@ -12,7 +12,12 @@ The project is one continuous repository; phases are delivery gates, not separat
 | 5 | Eight-character survivor selection and gameplay identity | Exact eight-name roster, cinematic selection UI, distinct prototype models, balanced abilities, selected-character runtime integration and separate progression save slots | **Partially implemented** — source and headless checks pass; browser/runtime acceptance and approved creator likeness assets remain open. |
 | 6 | Expanded interconnected Devgaon world | 2.5 km × 2.5 km map, exactly ten connected regions, roads/trails, streamed terrain, regional content, interiors, world atlas, spatial partitioning, LOD and occlusion culling | **Partially implemented** — source/data/routes/atlas and headless map tests added; browser traversal/build/performance acceptance open. |
 | 7 | Living village population | Eleven named residents plus ordinary villagers, routines, navigation, bilingual authored dialogue, trust/knowledge/memory, character reactions and local economy | **Partially complete** — per-slot wallet/inventory/NPC memory persistence and local A* obstacle avoidance are implemented; 81/81 headless tests pass, but npm install, Vite/browser runtime and production build remain blocked. |
-| 8 | Optimization, accessibility, QA and release | Target hardware benchmarks, full regression playthrough, Windows packaging, rights audit and release QA | Not started. |
+| 8 | Basic gameplay and investigation foundation | Functional object interaction, inventory, notebook, missions, progression save/load, pause/UI, automated checks, browser gameplay and production build | **Source implemented / partially complete** — 91 headless tests pass; Vite/browser/build remain blocked by missing dependencies and container networking. |
+| 9 | TBD — owner specification required | No Phase 9 scope is present in the available master specification or project brief | Not specified; do not start. |
+| 10 | TBD — owner specification required | No Phase 10 scope is present in the available master specification or project brief | Not specified; do not start. |
+| 11 | TBD — owner specification required | No Phase 11 scope is present in the available master specification or project brief | Not specified; do not start. |
+| 12 | TBD — owner specification required | No Phase 12 scope is present in the available master specification or project brief | Not specified; do not start. |
+| 13 | TBD — owner specification required | No Phase 13 scope is present in the available master specification or project brief | Not specified; do not start. |
 
 ## Phase 6 expanded world plan
 
@@ -26,3 +31,10 @@ The first chapter is deliberately bounded to Devgaon: a south bus stop, single l
 ## Phase 7 living population implementation
 
 `src/world/VillagePopulation.js` is the data-driven population source of truth. `VillageSliceWorld` creates the procedural resident stand-ins and registers interactions; `GameApplication` supplies the selected survivor and language controls; `HUDController` displays currency. All dialogue is authored and bilingual, with no online AI dependency. Wallet, shop stock, inventory, trust, suspicion, knowledge, relationships and bounded resident memory now serialize per character save slot; local A* movement avoids registered static AABBs. See `PHASE7_POPULATION_REPORT.md` and the latest Phase 7 follow-up section in `DEVELOPMENT_STATUS.md` for verification and remaining acceptance gates.
+
+
+## Phase 8 basic gameplay and investigation foundation
+
+Phase 8 adds a small playable gameplay loop on top of the existing Devgaon interactions and ChapterDirector rather than introducing a parallel world/story simulation. `InventorySystem`, `InvestigationNotebook` and `MissionSystem` live in `src/gameplay/`; `CharacterSaveManager` stores their versioned state alongside the existing per-slot village population data. The HUD exposes inventory (I), notebook (J), objectives (Tab), item use, pause, save and load. Interactable doors, the sealed letter and oil lantern are registered in the existing `VillageSliceWorld`/`InteractionSystem`. See `PHASE8_GAMEPLAY_FOUNDATION_REPORT.md`.
+
+Phase 8 is **not accepted** until runtime dependencies install, Vite launches, a browser playthrough exercises pickups/doors/evidence/objectives/save-reload, and the production build succeeds. Phases 9–13 remain unspecified and must not be invented from the roadmap labels.

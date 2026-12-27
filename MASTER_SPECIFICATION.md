@@ -435,11 +435,19 @@ Owner-confirmed scope: exactly Carry, Techno, Fleet, Mytho, BBS, Ajju Bhai, Live
 
 Expand the starting village into a dense 2.5 km × 2.5 km interconnected world with exactly ten regions: main village centre, residential outskirts, agricultural/rice fields, forbidden forest, ancient temple complex, riverside/cremation ground, abandoned ancestral mansion, underground temple network, hills/hidden pathways, and flooded outskirts/abandoned settlement. Include region-appropriate Indian village architecture, household/street props, banyan/neem/mango/banana/bamboo/rice crops, vegetation/wildlife and auto/motorcycle/scooter/tractor/bicycle/jeep/local-bus props. Roads and pathways must connect. Implement continuous elevation, world boundaries, interior/exterior transitions, regional audio zones, terrain asset streaming, LOD, procedural instancing, spatial partitioning and visibility/occlusion culling. The in-game world atlas and `DEVGAON_WORLD_MAP.md` are part of this phase. Prototype geometry is not final production art.
 
-### Phase 7 — Optimization, QA and release
+### Phase 7 — Living Devgaon population
 
-Performance budgets, accessibility QA, full playthrough/regression, Windows packaging, platform integration, creator/legal clearance and release readiness. Runtime measurements and a full traversal must precede acceptance.
+Populate Devgaon with the eleven owner-requested named residents plus ordinary background villagers. Each resident needs an identity, occupation, home/work points, daily routine, movement targets, knowledge, relationship notes, dialogue and bounded interaction memory. Support English/Hindi authored dialogue, reactions to the selected survivor, trust/suspicion and rupee-based shop transactions. Wallet, stock, inventory and resident memory are saved per character slot. The population and persistence are source-implemented; actual browser routine, transaction and save-reload acceptance remains open.
 
-The above phase sequencing is provisional until compared with the owner's full phase brief; any owner-provided gate ordering supersedes this plan.
+### Phase 8 — Basic gameplay and investigation foundation (owner-directed scope, 2026-12-27)
+
+Build on the existing world interaction registry and Devgaon chapter rather than creating duplicate world/story state. Provide nearby contextual interaction prompts; opening/closing doors; pickups; readable letters/notes; inspectable objects; an item inventory with names/descriptions and supported item use; an investigation notebook for discovered clues, documents and photographs; a mission/objective tracker wired to existing chapter flags and story progression; and a basic save/load flow for inventory, evidence, mission/chapter progress and player progression/position. Add simple readable HUD panels for inventory, notebook, objectives and pause/save controls while preserving the current crimson/dark identity. Missing/corrupt save sections must fail safely and report partial restoration. Advanced photography, radio, complex stealth and unrelated large systems are explicitly outside this phase and remain future work. Phase 8 runtime acceptance requires actual browser gameplay checks and a successful production build; headless tests alone are insufficient.
+
+### Phases 9–13 — TBD
+
+No owner-authored scope for Phases 9, 10, 11, 12 or 13 is present in the current project specification or supplied materials. Do not infer or invent their content. Each phase must be defined and approved by the project owner before implementation. Final integration and release acceptance are deferred until those specifications exist and all phase gates are complete.
+
+The phase ordering above follows the owner-supplied Phase 0–8 work. Any later owner-provided full phase brief supersedes provisional sequencing.
 
 ---
 
@@ -521,3 +529,19 @@ Source implementation and headless logic tests are not sufficient to accept this
 The village population consists of eleven named residents: Raghunath Kaka, Mohan, Ramesh, Bhola, Pappu, Sita, Shankar, Meera, Gopal Kaka, Kamla and Chhotu. Additional ordinary villagers may be added as background residents, but these named identities remain fixed. NPCs have individual appearance prototypes, personality, occupation, home/work locations, schedules, navigation targets, knowledge, relationship notes, bilingual authored dialogue, trust, suspicion and bounded interaction memory.
 
 The dialogue system supports greetings, ordinary conversation, jokes, gossip, directions, investigation and story topics in Hindi and English. Authored dialogue is the offline fallback and the only dialogue mode in this phase. Character-specific reactions are keyed to the canonical eight survivor IDs. Trading uses local rupees and finite shop stock; purchases deduct currency and update player inventory. The Phase 7 implementation is documented in `PHASE7_POPULATION_REPORT.md`; browser acceptance remains a release gate.
+
+
+## Phase 8 gameplay and investigation contract
+
+### Required functional systems
+
+- **Object interaction:** use the existing interaction registry for proximity/facing/line-of-sight prompts; support house doors, pickups, readable documents and evidence inspectables in the Devgaon slice.
+- **Inventory:** maintain named items and descriptions, quantities, validated collection/removal, supported item use and per-save-slot serialization. Shop purchases must remain synchronized with the Phase 7 village economy rather than creating a second currency/inventory source of truth.
+- **Investigation notebook:** collect unique clue/document/photograph entries, prevent duplicate discoveries, preserve source/type/description, and restore validated entries from a save. Image display is conditional on an actual supplied image asset; placeholder images are not fabricated.
+- **Mission system:** derive objective completion from the existing `VillageChapterDirector` flags. The mission tracker must not duplicate or override chapter progression. Optional clues remain optional. Completion rewards are claimed once.
+- **Save/load:** preserve inventory, notebook, objectives, chapter state, player transform and existing village economy/population state per character save slot. Reject invalid player transforms and tolerate missing/invalid sections without throwing or claiming a complete restore.
+- **UI:** expose inventory (I), notebook (J), objectives (Tab), contextual interaction prompts, pause (Escape), save and load. Opening gameplay panels freezes simulation and releases pointer lock.
+
+### Phase 8 verification gates
+
+Headless tests cover validated inventory mutation, item use, notebook de-duplication/restore, mission mapping, chapter restore and character-slot persistence. Acceptance additionally requires a Vite/browser run that demonstrates a pickup, inventory view, document/clue reading, mission update, door interaction and save/reload with actual browser storage, plus a successful production build. The current network-restricted container cannot install Vite/Three.js, so no live runtime result may be inferred from the headless tests.

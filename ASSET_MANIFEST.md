@@ -86,3 +86,16 @@ No third-party models, images, textures, sounds or maps were scraped or imported
 | `SYS-DEVGAON-LIVING-POPULATION` | `src/world/VillagePopulation.js` | NPC simulation | Prototype | Eleven requested named residents plus four ordinary villagers; authored English/Hindi dialogue, daily routines, knowledge, relationships, trust/suspicion, interaction memory and local rupee trading. Visuals remain original generic procedural stand-ins. |
 
 All residents are fictional project characters. No real-person likenesses, scraped photographs, private voices or third-party recordings are used. Live browser interaction and animation verification remain pending.
+
+
+## Phase 8 — Gameplay and investigation foundation
+
+| Asset ID | Source | Type | Status | Notes |
+|---|---|---|---|---|
+| `SYS-PHASE8-INVENTORY` | `src/gameplay/InventorySystem.js` | Gameplay system | Prototype | Item metadata, quantity changes, shop-economy sync, oil-lantern use and snapshot/restore; browser use not tested. |
+| `SYS-PHASE8-INVESTIGATION-NOTEBOOK` | `src/gameplay/InvestigationNotebook.js` | Gameplay system | Prototype | Unique typed/source evidence entries and versioned save restore; evidence images only appear when actual image assets are provided. |
+| `SYS-PHASE8-MISSION-TRACKER` | `src/gameplay/MissionSystem.js` | Gameplay system | Prototype | Objectives derive from existing Devgaon chapter state; optional clue flags and one-time completion reward; browser UI not tested. |
+| `UI-PHASE8-GAMEPLAY-PANELS` | `src/ui/HUDController.js`, `src/styles.css` | User interface | Prototype | BAG, notebook, objectives, pause, manual save/load and contextual prompts; no visual browser validation yet. |
+| `SYS-PHASE8-PROGRESSION-SAVE` | `src/characters/CharacterSaveManager.js`, `src/gameplay/PlayerSaveTransform.js` | Save system | Prototype | Versioned per-slot inventory, notebook, mission, chapter, village population/economy and player transform; browser reload persistence not tested. |
+
+All Phase 8 entries are original code and text. No third-party photographs, document scans, UI packages or external assets were added.

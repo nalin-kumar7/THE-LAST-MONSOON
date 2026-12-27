@@ -121,6 +121,33 @@ export class VillageChapterDirector {
     return 'Chapter complete';
   }
   snapshot() {
-    return { elapsed: this.elapsed, evidenceElapsed: this.evidenceElapsed, phase: this.phase, talked: [...this.talked], inventory: [...this.inventory], evidenceFound: this.evidenceFound, optionalClues: [...this.optionalClues], monsterReleased: this.monsterReleased, monsterSeen: this.monsterSeen, monsterEscaped: this.monsterEscaped, playerHidden: this.playerHidden, completed: this.completed, caughtCount: this.caughtCount, objective: this.objective };
+    return {
+      version: 1, elapsed: this.elapsed, phaseElapsed: this.phaseElapsed, evidenceElapsed: this.evidenceElapsed, phase: this.phase,
+      talked: [...this.talked], dialogueCounts: [...this.dialogueCounts], inventory: [...this.inventory], evidenceFound: this.evidenceFound,
+      optionalClues: [...this.optionalClues], monsterReleased: this.monsterReleased, monsterSeen: this.monsterSeen,
+      monsterEscaped: this.monsterEscaped, playerHidden: this.playerHidden, completed: this.completed, caughtCount: this.caughtCount,
+    };
+  }
+
+  restore(data) {
+    if (!data || data.version !== 1 || !['day', 'sunset', 'storm', 'night', 'ending'].includes(data.phase)) return false;
+    const finite = (value, fallback = 0) => Number.isFinite(value) && value >= 0 ? value : fallback;
+    this.elapsed = finite(data.elapsed);
+    this.phaseElapsed = finite(data.phaseElapsed);
+    this.evidenceElapsed = finite(data.evidenceElapsed);
+    this.phase = data.completed ? 'ending' : data.phase;
+    this.talked = new Set((Array.isArray(data.talked) ? data.talked : []).filter((id) => ['teaOwner', 'samosaSeller', 'villager'].includes(id)));
+    this.dialogueCounts = new Map((Array.isArray(data.dialogueCounts) ? data.dialogueCounts : []).filter((entry) => Array.isArray(entry) && ['teaOwner', 'samosaSeller', 'villager'].includes(entry[0]) && Number.isInteger(entry[1]) && entry[1] >= 0));
+    this.inventory = new Set((Array.isArray(data.inventory) ? data.inventory : []).filter((id) => typeof id === 'string' && id.length <= 80));
+    this.evidenceFound = Boolean(data.evidenceFound);
+    this.optionalClues = new Set((Array.isArray(data.optionalClues) ? data.optionalClues : []).filter((id) => ['family-photo', 'bell-rope', 'bus-ledger'].includes(id)));
+    this.monsterReleased = Boolean(data.monsterReleased || ['night', 'ending'].includes(this.phase));
+    this.monsterSeen = Boolean(data.monsterSeen);
+    this.monsterEscaped = Boolean(data.monsterEscaped);
+    this.playerHidden = false;
+    this.completed = Boolean(data.completed);
+    this.caughtCount = Math.floor(finite(data.caughtCount));
+    this.events = [];
+    return true;
   }
 }

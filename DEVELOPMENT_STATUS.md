@@ -1,9 +1,16 @@
 # Development Status — THE LAST MONSOON
 
-**Updated:** 2026-12-27  
-**Repository:** Freshly initialized project at `THE_LAST_MONSOON/`  
-**Current phase:** Phase 7 — Living Devgaon population (persistence and local obstacle avoidance implemented; runtime acceptance blocked)
-**Overall status:** **Phases 1–6 have substantial source implementations and headless tests, but none should be treated as fully accepted until the dependency-backed browser build and gameplay validation are completed. Phase 6 is partially implemented; full traversal and performance acceptance remain open.**
+**Updated:** 2026-12-27
+
+**Repository:** Existing `THE LAST MONSOON` project; baseline branch and checkpoint tag preserved
+
+**Baseline branch/tag:** `phase-0-7-baseline` / `phase-0-7-checkpoint` → `e48321ba2966944af8d1f7af8e4fa627116705f8`
+
+**Current branch:** `full-game-development`
+
+**Current phase:** Phase 8 — Basic gameplay and investigation foundation (source implemented; runtime acceptance blocked)
+
+**Overall status:** **Phase 0–7 is preserved as an exact Git baseline. Phase 8 is implemented and headless-tested on the development branch, but Vite/browser gameplay and production build remain unverified. Phases 9–13 are unspecified and not started.**
 
 ## 1. Execution summary
 
@@ -574,7 +581,7 @@ See `DEVGAON_WORLD_MAP.md` for authoritative region coordinates, route links, wo
 
 ## Phase 7 follow-up verification — 2026-12-27 (latest)
 
-**Decision remains: NOT ACCEPTED. Do not start Phase 8.** This follow-up addresses the save-persistence and static-obstacle pathing gaps, and re-attempts dependency installation and runtime launch. The game has still not been run in a browser in this environment.
+**Historical decision at the time of this Phase 7 verification: NOT ACCEPTED; Phase 8 was then on hold. The project-separation plan subsequently created a protected Phase 0–7 baseline and a separate `full-game-development` branch. Phase 8 source work now exists only on that development branch; Phase 7 remains unaccepted and its runtime validation remains outstanding.
 
 ### Changes implemented in the same repository
 
@@ -620,4 +627,67 @@ Additional dependency diagnosis: `npm config get registry` returned `https://reg
 5. Verify browser `localStorage` persistence across page reloads and all three save slots, including write-failure behaviour.
 6. Run `npm run build`, then `npm run preview`; record actual build output, browser console and runtime evidence.
 
-**Acceptance decision: PHASE 7 IS NOT DONE.** Source-level persistence and local obstacle avoidance are implemented and pass the expanded tests, but all requested live browser/gameplay checks and the production build remain outstanding. Phase 8 remains explicitly on hold.
+**Acceptance decision: PHASE 7 IS NOT DONE.** Source-level persistence and local obstacle avoidance are implemented and pass the expanded tests, but all requested live browser/gameplay checks and the production build remain outstanding. This historical Phase 7 record is preserved on the baseline branch; current development continues independently on `full-game-development` as recorded below.
+
+
+## Phase 8 — Basic gameplay and investigation foundation (2026-12-27)
+
+**Branch:** `full-game-development`
+**Baseline:** `phase-0-7-baseline` / tag `phase-0-7-checkpoint` at `e48321ba2966944af8d1f7af8e4fa627116705f8`
+**Status:** **SOURCE IMPLEMENTED / PARTIALLY COMPLETE — NOT ACCEPTED.**
+
+### Implementation
+
+- Added `src/gameplay/InventorySystem.js`: validated item collection/removal, quantities, item metadata, supported oil-lantern use, save snapshots and shop-economy mirroring. Story items remain distinct from purchases.
+- Added `src/gameplay/InvestigationNotebook.js`: append-only clue/document/photograph records, duplicate protection, typed/source metadata and validated versioned restore.
+- Added `src/gameplay/MissionSystem.js`: Devgaon mission with required and optional objectives derived from the existing `VillageChapterDirector`; one-time milestone reward claim.
+- Added `src/gameplay/PlayerSaveTransform.js`: validates stored player transforms against finite values/world bounds and sampled ground before restoring.
+- Extended `VillageSliceWorld` and the existing interaction registry with house door open/close actions, doorway safety check, readable sealed-letter pickup, oil-lantern pickup and already-authored photograph/anklet/bell-rope/bus-ledger discoveries. Existing world collision is updated when a door opens/closes.
+- Extended `HUDController` with BAG, NOTEBOOK and OBJECTIVES entry points; inventory, notebook and mission panels; item-use action; interaction prompts; pause menu save/load controls and save-status feedback.
+- Integrated state through `GameApplication`: shop economy synchronization, clue/mission notifications, per-slot save/restore, 25-second autosave, manual save/load, simulation pause while panels are open and player lantern feedback. Slot entry now restores a valid saved player transform; manual restore resets movement velocity and rejects out-of-range/non-finite transforms.
+- Extended `CharacterSaveManager` with backward-compatible versioned `gameplayState` storage within the existing three character slots.
+- Added `tests/phase8-gameplay.test.js` for inventory behaviour, lantern use, economy sync, notebook deduplication/restore, mission/chapter progression and save-slot round-trip.
+- Kept advanced photography, radio and complex stealth out of scope; these remain future systems rather than Phase 8 dependencies.
+
+### Changed files
+
+- `src/app/GameApplication.js`
+- `src/characters/CharacterSaveManager.js`
+- `src/story/VillageChapterDirector.js`
+- `src/styles.css`
+- `src/ui/HUDController.js`
+- `src/world/VillageSliceWorld.js`
+- `src/gameplay/InventorySystem.js` (new)
+- `src/gameplay/InvestigationNotebook.js` (new)
+- `src/gameplay/MissionSystem.js` (new)
+- `src/gameplay/PlayerSaveTransform.js` (new)
+- `tests/phase8-gameplay.test.js` (new)
+- `MASTER_SPECIFICATION.md`, `DEVELOPMENT_ROADMAP.md`, `DEVELOPMENT_STATUS.md`, `KNOWN_ISSUES.md`, `ASSET_MANIFEST.md`, `src/assets/asset-manifest.json`, `README.md`, `scripts/check-project.js`, `PHASE8_GAMEPLAY_FOUNDATION_REPORT.md` (new), and `BASELINE_PRESERVATION_REPORT.md` (new).
+
+### Verification actually run in this checkout
+
+| Command | Result | Interpretation |
+|---|---|---|
+| `node --test tests/*.test.js` | **PASS — 91/91, 0 failed, 0 skipped** | 81 inherited baseline tests plus ten Phase 8 tests; headless only. |
+| `npm run check` | **PASS — 41 required files, 60 JavaScript syntax checks, all relative imports resolved, 25 asset records** | Structural/import/JS syntax validation; does not compile or execute the Three.js renderer. |
+| `git diff --check` | Pending final commit pass | Whitespace and patch hygiene. |
+| `npm run dev -- --host 127.0.0.1` | **BLOCKED — exit 127, `vite: not found`** | Vite is not installed; server did not start. |
+| `npm run build` | **BLOCKED — exit 127, `vite: not found`** | No production bundle was produced. |
+
+The npm registry previously failed DNS lookup with `EAI_AGAIN registry.npmjs.org`, and direct outbound HTTPS was refused. This Phase 8 session did not modify package versions or attempt an alternative public registry. There is no `node_modules` or lockfile in this checkout. Browser interaction, WebGL rendering, browser `localStorage` durability, screenreader/accessibility review and actual gameplay are **not tested**.
+
+### Known limitations / remaining acceptance gates
+
+1. Install the existing pinned package versions once outbound access or an approved offline package source is available; then launch Vite and run the production build.
+2. Test door open/close and doorway clearance in a browser; the clearance rule currently uses a simple proximity region.
+3. Play the chapter and confirm a real pickup appears in BAG, the letter/photograph/anklet/bell rope/bus ledger render correctly in the notebook, and mission notifications match the chapter.
+4. Verify shop purchases, rupee deductions and BAG quantities together in the actual HUD. Phase 7 economy logic tests are inherited; Phase 8 panel rendering is not browser-tested.
+5. Save, reload and verify position, inventory, clue set, objectives, NPC memory and rupee balance across all three slots using actual browser `localStorage`.
+6. Test invalid/missing save sections in the browser, plus pause/pointer-lock/focus behaviour and responsive UI.
+7. No final clue photographs/doc scans were supplied; the notebook accepts image references but this phase does not invent image assets.
+
+**Acceptance decision: PHASE 8 IS NOT DONE.** The code is source-implemented and 91 headless tests pass, but runtime dependency installation, browser gameplay and production build remain outstanding.
+
+## Future phase specification status
+
+The currently available repository and conversation materials do not contain actionable requirements for Phases 9, 10, 11, 12 or 13. They are recorded as **TBD / NOT STARTED**. Do not create phase systems, dependencies or commits for them until their owner-authored specifications are supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
