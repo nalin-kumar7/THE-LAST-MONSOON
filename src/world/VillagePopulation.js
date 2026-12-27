@@ -1,3 +1,5 @@
+import { NpcObstacleNavigation } from './NpcObstacleNavigation.js';
+
 const point = (x, z) => Object.freeze({ x, z });
 
 /** Authored village residents. Coordinates are world metres; appearance uses temporary original prototypes. */
@@ -33,13 +35,59 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 /** Stateful offline NPC simulation: authored knowledge, trust, suspicion, memory, schedules and trading. */
 export class VillagePopulationSystem {
-  constructor({ protagonistId = 'CHAR-CARRY', startingRupees = 100 } = {}) {
+  constructor({ protagonistId = 'CHAR-CARRY', startingRupees = 100, savedState = null, onStateChange = null } = {}) {
     this.protagonistId = protagonistId; this.language = 'en'; this.rupees = startingRupees;
     this.inventory = new Map(); this.npcs = new Map(); this.elapsed = 0; this.phase = 'day';
-    for (const profile of DEVGAON_NPCS) this.npcs.set(profile.id, { profile, stockRemaining: profile.shop?.stock ?? 0, visits: 0, trust: 0, suspicion: 0, memory: [], knowledge: new Set(profile.knowledge), relationship: [...profile.relationships], currentTopic: 0, target: { ...profile.work }, position: { ...profile.work }, route: [], routeIndex: 0, routeRefresh: 0, state: 'working' });
+    this.onStateChange = typeof onStateChange === 'function' ? onStateChange : null;
+    this.obstacleNavigation = new NpcObstacleNavigation(); this.lastCheckpoint = 0;
+    for (const profile of DEVGAON_NPCS) this.npcs.set(profile.id, { profile, stockRemaining: profile.shop?.stock ?? 0, visits: 0, trust: 0, suspicion: 0, memory: [], knowledge: new Set(profile.knowledge), relationship: [...profile.relationships], currentTopic: 0, target: { ...profile.work }, position: { ...profile.work }, route: [], routeIndex: 0, routeRefresh: 0, avoidPath: [], avoidIndex: 0, avoidRefresh: 0, avoidGoal: null, state: 'working' });
+    if (savedState) this.restore(savedState);
   }
-  setLanguage(language) { if (!['en', 'hi'].includes(language)) throw new RangeError('Language must be en or hi.'); this.language = language; return language; }
-  setPhase(phase) { if (!['day', 'sunset', 'storm', 'night', 'ending'].includes(phase)) return; this.phase = phase; for (const npc of this.npcs.values()) npc.target = { ...this.#routineTarget(npc.profile, phase) }; }
+  setPersistenceHandler(handler) { this.onStateChange = typeof handler === 'function' ? handler : null; return Boolean(this.onStateChange); }
+  #persist(reason) { this.onStateChange?.(this.serialize(), reason); }
+  serialize() {
+    return {
+      version: 1, rupees: this.rupees, inventory: Object.fromEntries(this.inventory), phase: this.phase,
+      language: this.language, elapsed: this.elapsed,
+      residents: [...this.npcs.values()].map((npc) => ({
+        id: npc.profile.id, stockRemaining: npc.stockRemaining, visits: npc.visits, trust: npc.trust,
+        suspicion: npc.suspicion, memory: npc.memory.map((entry) => ({ ...entry })),
+        knowledge: [...npc.knowledge], relationship: [...npc.relationship], currentTopic: npc.currentTopic,
+        position: { ...npc.position }, target: { ...npc.target }, state: npc.state,
+      })),
+    };
+  }
+  restore(savedState) {
+    if (!savedState || savedState.version !== 1 || typeof savedState !== 'object') return false;
+    const finiteNumber = (value, fallback, min = 0, max = 1_000_000) => Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+    this.rupees = Math.floor(finiteNumber(savedState.rupees, this.rupees));
+    this.language = ['en', 'hi'].includes(savedState.language) ? savedState.language : 'en';
+    this.phase = ['day', 'sunset', 'storm', 'night', 'ending'].includes(savedState.phase) ? savedState.phase : 'day';
+    this.elapsed = finiteNumber(savedState.elapsed, 0);
+    const knownItems = new Set(DEVGAON_NPCS.filter((profile) => profile.shop).map((profile) => profile.shop.item));
+    this.inventory.clear();
+    for (const [item, quantity] of Object.entries(savedState.inventory ?? {})) {
+      if (knownItems.has(item) && Number.isFinite(quantity) && quantity > 0) this.inventory.set(item, Math.floor(Math.min(9999, quantity)));
+    }
+    for (const resident of Array.isArray(savedState.residents) ? savedState.residents : []) {
+      const npc = this.npcs.get(resident?.id); if (!npc) continue;
+      const stockMax = npc.profile.shop?.stock ?? 0;
+      npc.stockRemaining = Math.floor(finiteNumber(resident.stockRemaining, stockMax, 0, stockMax));
+      npc.visits = Math.floor(finiteNumber(resident.visits, 0));
+      npc.trust = finiteNumber(resident.trust, 0, 0, 100); npc.suspicion = finiteNumber(resident.suspicion, 0, 0, 100);
+      npc.memory = (Array.isArray(resident.memory) ? resident.memory : []).filter((entry) => entry && typeof entry.topic === 'string').slice(-12).map((entry) => ({ ...entry }));
+      npc.knowledge = new Set((Array.isArray(resident.knowledge) ? resident.knowledge : npc.profile.knowledge).filter((value) => typeof value === 'string').slice(0, 64));
+      npc.relationship = (Array.isArray(resident.relationship) ? resident.relationship : npc.profile.relationships).filter((value) => typeof value === 'string').slice(0, 32);
+      npc.currentTopic = Math.floor(finiteNumber(resident.currentTopic, 0));
+      for (const key of ['position', 'target']) if (resident[key] && Number.isFinite(resident[key].x) && Number.isFinite(resident[key].z)) npc[key] = { x: finiteNumber(resident[key].x, 0, -1300, 1300), z: finiteNumber(resident[key].z, 0, -1300, 1300) };
+      npc.position.y = 0; npc.route = []; npc.routeIndex = 0; npc.routeRefresh = 0; npc.avoidPath = []; npc.avoidIndex = 0; npc.avoidRefresh = 0;
+      npc.state = ['working', 'returning-home', 'sleeping', 'avoiding-player'].includes(resident.state) ? resident.state : 'working';
+    }
+    this.lastCheckpoint = Math.floor(this.elapsed / 15);
+    return true;
+  }
+  setLanguage(language) { if (!['en', 'hi'].includes(language)) throw new RangeError('Language must be en or hi.'); this.language = language; this.#persist('language'); return language; }
+  setPhase(phase) { if (!['day', 'sunset', 'storm', 'night', 'ending'].includes(phase) || phase === this.phase) return; this.phase = phase; for (const npc of this.npcs.values()) { npc.target = { ...this.#routineTarget(npc.profile, phase) }; npc.avoidPath = []; npc.avoidIndex = 0; npc.avoidRefresh = 0; } this.#persist('phase'); }
   #routineTarget(profile, phase) {
     const routine = profile.schedule[phase] ?? profile.schedule.night;
     return routine === 'work' ? profile.work : profile.home;
@@ -55,7 +103,7 @@ export class VillagePopulationSystem {
     if (!TOPICS.includes(chosenTopic)) throw new RangeError(`Unknown dialogue topic: ${chosenTopic}`);
     const nightGuard = ['storm', 'night'].includes(phase) && profile.schedule.night === 'home';
     if (nightGuard && chosenTopic !== 'greeting') {
-      npc.suspicion = clamp(npc.suspicion + 2, 0, 100);
+      npc.suspicion = clamp(npc.suspicion + 2, 0, 100); this.#persist('night-warning');
       return { speaker: profile.name.toUpperCase(), text: language === 'hi' ? 'रात में यहाँ नहीं रुकना चाहिए। सुबह बात करेंगे।' : 'You should not be here at night. We can speak in the morning.', topic: 'warning', trust: npc.trust, suspicion: npc.suspicion, state: 'avoiding-player' };
     }
     let text = this.#line(profile, chosenTopic, language, npc.visits);
@@ -67,6 +115,7 @@ export class VillagePopulationSystem {
     npc.memory.push({ topic: chosenTopic, phase, language, protagonistId, at: this.elapsed }); if (npc.memory.length > 12) npc.memory.shift();
     if (chosenTopic === 'investigation' || chosenTopic === 'story') npc.suspicion = clamp(npc.suspicion + 1, 0, 100);
     if (chosenTopic === 'gossip' && npc.knowledge.has('families')) npc.knowledge.add('meera-parcel');
+    this.#persist('conversation');
     return { speaker: profile.name.toUpperCase(), text, topic: chosenTopic, trust: npc.trust, suspicion: npc.suspicion, state: npc.state, knowledge: [...npc.knowledge] };
   }
   purchase(npcId, itemId = null) {
@@ -77,31 +126,55 @@ export class VillagePopulationSystem {
     if (npc.stockRemaining <= 0) return { ok: false, text: 'Sold out for today.' };
     if (this.rupees < shop.price) return { ok: false, text: `Not enough rupees. ${shop.price} needed; you have ${this.rupees}.`, balance: this.rupees };
     this.rupees -= shop.price; npc.stockRemaining -= 1; this.inventory.set(item, (this.inventory.get(item) ?? 0) + 1);
-    npc.trust = clamp(npc.trust + 1, 0, 100); npc.memory.push({ topic: 'purchase', item, at: this.elapsed });
+    npc.trust = clamp(npc.trust + 1, 0, 100); npc.memory.push({ topic: 'purchase', item, at: this.elapsed }); if (npc.memory.length > 12) npc.memory.shift();
+    this.#persist('purchase');
     return { ok: true, text: `Bought ${shop.label} for ₹${shop.price}.`, item, quantity: this.inventory.get(item), balance: this.rupees, price: shop.price };
   }
-  update(delta, phase = this.phase, navigation = null, sampleGroundHeight = () => 0) {
+  update(delta, phase = this.phase, navigation = null, sampleGroundHeight = () => 0, collisionWorld = null) {
     if (!Number.isFinite(delta) || delta < 0) throw new RangeError('Population delta must be non-negative.');
     this.elapsed += delta; if (phase !== this.phase) this.setPhase(phase);
     for (const npc of this.npcs.values()) {
       const routine = npc.profile.schedule[phase] ?? 'home'; npc.state = routine === 'work' ? 'working' : phase === 'night' || phase === 'storm' ? 'sleeping' : 'returning-home';
-      const target = npc.target; const finalDistance = Math.hypot(target.x - npc.position.x, target.z - npc.position.z);
+      const scheduledTarget = npc.target; const finalDistance = Math.hypot(scheduledTarget.x - npc.position.x, scheduledTarget.z - npc.position.z);
       npc.routeRefresh -= delta;
       if (navigation && npc.routeRefresh <= 0 && finalDistance > 24) {
-        const from = navigation.nearestRegion(npc.position.x, npc.position.z); const to = navigation.nearestRegion(target.x, target.z);
+        const from = navigation.nearestRegion(npc.position.x, npc.position.z); const to = navigation.nearestRegion(scheduledTarget.x, scheduledTarget.z);
         npc.route = from && to ? navigation.findRoute(from.id, to.id)?.points ?? [] : []; npc.routeIndex = 0; npc.routeRefresh = 8;
       }
-      let moveTarget = target;
+      let moveTarget = scheduledTarget;
       if (finalDistance > 24 && npc.route.length) {
         while (npc.routeIndex < npc.route.length - 1 && Math.hypot(npc.route[npc.routeIndex][0] - npc.position.x, npc.route[npc.routeIndex][1] - npc.position.z) < 5) npc.routeIndex += 1;
         const lastWaypoint = npc.route.at(-1);
         if (npc.routeIndex === npc.route.length - 1 && lastWaypoint && Math.hypot(lastWaypoint[0] - npc.position.x, lastWaypoint[1] - npc.position.z) < 5) { npc.route = []; npc.routeIndex = 0; }
         else if (npc.routeIndex < npc.route.length) moveTarget = { x: npc.route[npc.routeIndex][0], z: npc.route[npc.routeIndex][1] };
       }
+
+      if (collisionWorld && Math.hypot(moveTarget.x - npc.position.x, moveTarget.z - npc.position.z) > 0.8) {
+        const clear = this.obstacleNavigation.segmentClear(npc.position, moveTarget, collisionWorld, sampleGroundHeight);
+        const goalChanged = !npc.avoidGoal || Math.hypot(npc.avoidGoal.x - moveTarget.x, npc.avoidGoal.z - moveTarget.z) > 0.85;
+        if (!clear && (goalChanged || npc.avoidRefresh <= 0 || npc.avoidIndex >= npc.avoidPath.length)) {
+          npc.avoidPath = this.obstacleNavigation.findPath(npc.position, moveTarget, collisionWorld, sampleGroundHeight);
+          npc.avoidIndex = 0; npc.avoidGoal = { ...moveTarget }; npc.avoidRefresh = 2.8;
+        } else if (clear) { npc.avoidPath = []; npc.avoidIndex = 0; npc.avoidGoal = { ...moveTarget }; npc.avoidRefresh = 0; }
+        else npc.avoidRefresh -= delta;
+        while (npc.avoidIndex < npc.avoidPath.length - 1 && Math.hypot(npc.avoidPath[npc.avoidIndex].x - npc.position.x, npc.avoidPath[npc.avoidIndex].z - npc.position.z) < 0.8) npc.avoidIndex += 1;
+        if (npc.avoidPath.length && npc.avoidIndex < npc.avoidPath.length) moveTarget = npc.avoidPath[npc.avoidIndex];
+      }
+
       const dx = moveTarget.x - npc.position.x; const dz = moveTarget.z - npc.position.z; const distance = Math.hypot(dx, dz);
-      if (distance > 0.12) { const step = Math.min(distance, (npc.state === 'returning-home' ? 1.15 : 0.75) * delta); npc.position.x += dx / distance * step; npc.position.z += dz / distance * step; }
+      if (distance > 0.12) {
+        const step = Math.min(distance, (npc.state === 'returning-home' ? 1.15 : 0.75) * delta);
+        const deltaX = dx / distance * step; const deltaZ = dz / distance * step;
+        if (collisionWorld) {
+          const resolved = collisionWorld.moveCapsule(npc.position, deltaX, deltaZ, this.obstacleNavigation.height, this.obstacleNavigation.radius);
+          npc.position.x = resolved.x; npc.position.z = resolved.z;
+          if (resolved.collidedX || resolved.collidedZ) npc.avoidRefresh = 0;
+        } else { npc.position.x += deltaX; npc.position.z += deltaZ; }
+      }
       npc.position.y = sampleGroundHeight(npc.position.x, npc.position.z);
     }
+    const checkpoint = Math.floor(this.elapsed / 15);
+    if (checkpoint > this.lastCheckpoint) { this.lastCheckpoint = checkpoint; this.#persist('autosave-checkpoint'); }
     return this.snapshot();
   }
   get(id) { const npc = this.npcs.get(id); return npc ? { ...npc, profile: npc.profile, memory: [...npc.memory], knowledge: new Set(npc.knowledge), relationship: [...npc.relationship] } : null; }

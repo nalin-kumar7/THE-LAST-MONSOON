@@ -2,14 +2,14 @@
 
 **Updated:** 2026-12-27  
 **Repository:** Freshly initialized project at `THE_LAST_MONSOON/`  
-**Current phase:** Phase 7 — Living Devgaon population (source implementation in progress; acceptance blocked)
+**Current phase:** Phase 7 — Living Devgaon population (persistence and local obstacle avoidance implemented; runtime acceptance blocked)
 **Overall status:** **Phases 1–6 have substantial source implementations and headless tests, but none should be treated as fully accepted until the dependency-backed browser build and gameplay validation are completed. Phase 6 is partially implemented; full traversal and performance acceptance remain open.**
 
 ## 1. Execution summary
 
 The project is being created from scratch as explicitly requested. No original repository is required. A new Vite + JavaScript ES module + Three.js project has been initialized. `MASTER_SPECIFICATION.md` consolidates confirmed project requirements and a complete subsystem structure. Missing narrative/content facts are marked TBD; provisional technical decisions are documented. Phase 1 source code, input, camera, movement/collision, assets, audio, settings, UI, diagnostics and logging modules have been created. The active application now boots into the Devgaon Phase 4 slice; `TestWorld.js` remains as a legacy technical reference, not the active scene.
 
-The current environment cannot resolve `registry.npmjs.org` (`EAI_AGAIN`). Therefore, the pinned Vite and Three.js dependencies have not been installed. The browser-based Three.js scene and production build cannot be run here. This is an environment validation blocker, not a reason to stop Phase 1 source implementation.
+The current execution environment has no usable outbound network: `registry.npmjs.org` fails DNS resolution (`EAI_AGAIN`), direct outbound HTTPS is refused, no proxy is configured, and the npm cache is empty. Consequently Vite and Three.js are not installed, so the Vite dev server and production build cannot run. Browser navigation to a local HTTP URL is also denied by the browser policy (`ERR_BLOCKED_BY_ADMINISTRATOR`). These are external validation blockers; results below distinguish source-level tests from actual gameplay.
 
 ## 2. Phase 1 requirement traceability
 
@@ -570,3 +570,54 @@ See `DEVGAON_WORLD_MAP.md` for authoritative region coordinates, route links, wo
 5. Add persistent economy/inventory save integration if campaign persistence is required; current Phase 7 wallet/stock/inventory are session-local.
 
 **Acceptance decision: PHASE 7 IS NOT DONE.** The source population and systems are integrated and pass headless tests, but browser/runtime and human playtest acceptance remain outstanding.
+
+
+## Phase 7 follow-up verification — 2026-12-27 (latest)
+
+**Decision remains: NOT ACCEPTED. Do not start Phase 8.** This follow-up addresses the save-persistence and static-obstacle pathing gaps, and re-attempts dependency installation and runtime launch. The game has still not been run in a browser in this environment.
+
+### Changes implemented in the same repository
+
+- `CharacterSaveManager` now stores a versioned `villageState` independently in each of the three character save slots. This includes rupees, inventory, remaining shop stock, phase/language/time, resident trust/suspicion, visit count, knowledge, relationship notes, bounded dialogue/purchase memory, topic progression, resident positions and routine targets. Unknown items/residents and out-of-range values are filtered during restore.
+- `VillagePopulationSystem` serializes state after conversations, night warnings, purchases, language/phase changes, and every 15 simulation seconds. State is restored when the selected save slot enters Devgaon. If browser storage is unavailable or quota/storage writes fail, the save manager now reports failure instead of claiming a durable save.
+- Added `NpcObstacleNavigation`, a bounded local A* planner over the existing static AABB collision world. NPC local movement checks the full capsule path, routes around static obstacles, and continues to use the Devgaon region route graph for longer journeys. This is not a Recast/Detour navmesh or crowd/traffic solver.
+- Added regression coverage for save-slot isolation, economy and resident-memory restoration, invalid/corrupt data handling, save-storage failure and NPC obstacle detours.
+
+### Latest automated evidence
+
+| Command | Actual result | Meaning |
+|---|---|---|
+| `node --test tests/*.test.js` | **PASS — 81/81, 0 failed, 0 skipped** | Includes all 74 tests in the previous Phase 7 suite plus seven new persistence/pathing/storage tests. Headless logic evidence only. |
+| `npm run check` | **PASS — 35 required files, 55 JavaScript syntax checks, all relative imports resolved, 20 manifest records** | Structural and JavaScript syntax validation; does not bundle or run Three.js. |
+| `npm install --no-audit --no-fund --fetch-retries=0 --fetch-timeout=8000` | **BLOCKED — `EAI_AGAIN` resolving `registry.npmjs.org`** | No packages or lockfile could be installed/generated. Npm registry is configured correctly; DNS/egress is unavailable from this container. |
+| `npm run dev -- --host 127.0.0.1` | **BLOCKED — exit 127, `vite: not found`** | Development server did not launch. |
+| `npm run build` | **BLOCKED — exit 127, `vite: not found`** | No production bundle generated. |
+| Playwright + `/usr/bin/chromium` opening local HTTP `127.0.0.1:4173` | **BLOCKED — `net::ERR_BLOCKED_BY_ADMINISTRATOR`** | The browser policy prevents local navigation. No in-game UI was reached. |
+
+Additional dependency diagnosis: `npm config get registry` returned `https://registry.npmjs.org/`; `npm cache verify` reported **0 content bytes / 0 index entries**; `getent hosts registry.npmjs.org` returned no address; `curl` reported `Could not resolve host`; `HTTP_PROXY`, `HTTPS_PROXY` and `ALL_PROXY` were empty; direct external DNS/HTTPS probes were refused. Switching to another public registry would not overcome the container's outbound network restriction, so no registry mirror was configured as a false fix.
+
+### Requirement-by-requirement runtime evidence
+
+| User requirement | Status | Evidence / limitation |
+|---|---|---|
+| Fix npm dependency installation | **Blocked externally** | Reproduced DNS failure and tested direct egress; no usable network route or offline cache is available here. |
+| Launch Vite development server | **Not launched** | Exact attempt failed with `vite: not found` because install cannot complete. |
+| NPC conversations in browser | **Not tested** | Browser local navigation is blocked and Vite/Three.js are absent. Authored dialogue is covered by headless tests only. |
+| NPC relationships and memory persist | **Implemented; storage round-trip headless-tested** | `MemoryStorage` save/reload tests cover visits, trust, suspicion, knowledge, relationships, memory and separate slots. Browser `localStorage` reload has not been exercised. |
+| Observe a complete in-game day/night cycle | **Not tested in runtime** | Phase/routine state transitions remain covered by unit tests; no running-game observation or real-time schedule playthrough is claimed. |
+| Shop purchases, rupee deductions, inventory/HUD | **Logic-tested; HUD runtime not tested** | Unit tests cover stock, balance, purchase outcomes and inventory; browser HUD response has not been observed. |
+| Obstacle-aware NPC navigation | **Implemented; synthetic AABB integration-tested** | New A* tests verify detours and capsule clearance around a wall. Actual Devgaon obstacle traversal and schedule paths in the rendered scene remain unverified. |
+| Persistent wallet and inventory | **Implemented; save-slot round-trip headless-tested** | Rupees, stock and item counts are serialized with resident memory to each save slot. Browser `localStorage` durability is not yet runtime-verified. |
+| Retest original 74 tests | **PASS** | The complete expanded suite includes all prior tests and now totals 81/81. |
+| Production build | **Not built** | `vite build` cannot start because Vite is unavailable. |
+
+### Remaining Phase 7 acceptance gates
+
+1. Restore outbound DNS/HTTPS or supply an approved offline package cache; install pinned dependencies and generate/commit a lockfile.
+2. Launch Vite, then open the game in a browser with WebGL2. Exercise E interactions, all NPC dialogue categories/languages, save/reload, purchases and the actual HUD.
+3. Observe and record the full game day/sunset/storm/night routine cycle, including each resident's home/work transitions and night behaviour.
+4. Verify real NPC paths around Devgaon's doors, buildings, counters and regional obstacles; record any stuck/deadlock cases and tune route thresholds.
+5. Verify browser `localStorage` persistence across page reloads and all three save slots, including write-failure behaviour.
+6. Run `npm run build`, then `npm run preview`; record actual build output, browser console and runtime evidence.
+
+**Acceptance decision: PHASE 7 IS NOT DONE.** Source-level persistence and local obstacle avoidance are implemented and pass the expanded tests, but all requested live browser/gameplay checks and the production build remain outstanding. Phase 8 remains explicitly on hold.

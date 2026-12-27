@@ -415,7 +415,7 @@ export class VillageSliceWorld {
     if (chapter && chapter.phase !== this.phase) this.setPhase(chapter.phase);
     if (chapter?.completed) { this.expansion?.update(camera, this.player.position, delta); return { caught: false, monster: this.monsterBrain.snapshot() }; }
     // Population schedules, relationship state and movement are simulated from authored resident profiles.
-    this.population.update(delta, chapter?.phase ?? this.phase, this.expansion?.navigation, (x, z) => this.sampleGroundHeight(x, z));
+    this.population.update(delta, chapter?.phase ?? this.phase, this.expansion?.navigation, (x, z) => this.sampleGroundHeight(x, z), this.collisionWorld);
     for (const npc of this.npcs) {
       npc.bob += delta * 2.2;
       const state = this.population.get(npc.id);

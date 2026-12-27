@@ -176,10 +176,16 @@ export class GameApplication {
     if (!character) throw new RangeError(`Unknown playable character: ${characterId}`);
     if (!this.state.is('menu')) throw new Error('Character selection is not currently active.');
     this.saveManager.selectSlot(slotId);
+    this.saveManager.saveSelection(characterId, slotId);
     this.world.population.protagonistId = characterId;
+    this.world.population.restore(this.saveManager.getVillageState(slotId));
+    this.world.population.setPersistenceHandler((villageState, reason) => {
+      const saved = this.saveManager.saveVillageState(villageState, slotId);
+      if (!saved) this.logger.warn('save', `Village autosave failed (${reason}).`, { slotId });
+    });
+    this.hud.updateEconomy(this.world.population.snapshot());
     this.input.clear();
     await this.loadPlayableCharacter(characterId, character.modelAsset);
-    this.saveManager.saveSelection(characterId, slotId);
     this.selectedCharacterId = characterId;
     this.chapterProgressRecorded = false;
     this.abilitySystem?.dispose();

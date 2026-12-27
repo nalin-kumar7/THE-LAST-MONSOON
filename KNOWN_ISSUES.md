@@ -83,12 +83,14 @@ Updated: 2026-12-27
 11. **World edge presentation:** collision bounds clamp player coordinates at ±1,250 m, but edge cliffs/fences/fog gates and seamless exterior transition are not authored.
 
 
-## Phase 7 living population issues and acceptance gates (2026-12-27)
+## Phase 7 living population issues and acceptance gates (2026-12-27, latest)
 
-1. **Runtime acceptance pending:** Vite dependencies are not installed; browser-based NPC interaction, HUD currency updates, pointer interaction and 3D visual review have not been executed.
-2. **Prototype visuals:** all 15 residents use generic original procedural capsule/sphere bodies with distinct colour/accessory cues. They are not final realistic character models, facial rigs, lip-sync or motion-captured animations.
-3. **Navigation scope:** resident routines move between authored home/work points. Long transitions use the Devgaon region road/trail graph, but there is no navmesh, local obstacle avoidance, crowd simulation, collision response or dynamic traffic avoidance.
-4. **Schedule abstraction:** routines are phase-based (day/sunset/storm/night), not a fully continuous 24-hour calendar with per-minute events.
-5. **Economy persistence:** rupees, stock and inventory are held in the population manager for the current runtime session. They are not yet serialized into the character save slots or migrated across reloads.
-6. **Dialogue scope:** all dialogue is authored English/Hindi and deterministic. Optional AI free-text dialogue is not connected; this avoids hallucinated knowledge and provides an offline-first implementation.
-7. **Story canon:** Meera's deeper story revelations and some gossip are provisional authored content pending the full narrative specification.
+1. **Critical runtime gate remains blocked:** npm install still fails because this container cannot resolve `registry.npmjs.org` (`EAI_AGAIN`); direct outbound HTTPS is refused and the npm cache is empty. `npm run dev` and `npm run build` both stop at `vite: not found`. Playwright navigation to local HTTP is denied with `net::ERR_BLOCKED_BY_ADMINISTRATOR`. No live browser gameplay has been observed.
+2. **Browser persistence not yet verified:** wallet, inventory, shop stock, NPC trust, suspicion, knowledge, relationships, visits and bounded memory now serialize independently per save slot. Headless save/reload tests pass, but browser `localStorage` durability across an actual refresh still needs runtime verification. Storage unavailability/write failures return false rather than reporting success.
+3. **Obstacle avoidance added but scoped:** local NPC movement now uses bounded A* against registered static AABB colliders and capsule clearance; synthetic wall-detour tests pass. Long-distance movement still uses the Devgaon region route graph. This is not a Recast/Detour navmesh, crowd simulation, dynamic actor avoidance or traffic navigation. Verify routes against the rendered Devgaon collision set and tune stuck cases in-game.
+4. **Schedule abstraction:** routines remain phase-based (day/sunset/storm/night), not a fully continuous 24-hour calendar with per-minute events. A complete in-game day/night observation has not been performed.
+5. **HUD/economy runtime evidence missing:** purchase, rupee deduction, stock and inventory logic remain automated-test-covered; the real HUD's currency and inventory response has not been observed in the browser.
+6. **Prototype visuals:** all 15 residents use generic original procedural capsule/sphere bodies with distinct colour/accessory cues. They are not final realistic character models, facial rigs, lip-sync or motion-captured animations.
+7. **Dialogue scope:** all dialogue is authored English/Hindi and deterministic. Optional AI free-text dialogue is not connected; this avoids hallucinated knowledge and provides an offline-first implementation.
+8. **Story canon:** Meera's deeper story revelations and some gossip are provisional authored content pending the full narrative specification.
+9. **Automated validation:** expanded headless suite passes 81/81 (74 previous tests + 7 persistence/navigation/storage regressions); project check passes with 35 required files, 55 JS syntax checks, complete relative import resolution and 20 asset records. These results are not substitutes for runtime acceptance.

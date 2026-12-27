@@ -3,7 +3,7 @@ import { DEFAULT_CHARACTER_ID, validateCharacterSlot } from './CharacterRoster.j
 const SAVE_KEY = 'tlm.character-saves.v1';
 const makeSlot = (index) => ({
   id: `slot-${index + 1}`, label: `SAVE SLOT ${index + 1}`, selectedCharacterId: null,
-  createdAt: null, updatedAt: null, progression: {},
+  createdAt: null, updatedAt: null, progression: {}, villageState: null,
 });
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -21,7 +21,8 @@ export class CharacterSaveManager {
       if (data?.version !== 1 || !Array.isArray(data.slots)) return this.slots;
       this.slots = [0, 1, 2].map((index) => {
         const fallback = makeSlot(index); const stored = data.slots.find((item) => item?.id === fallback.id);
-        return stored ? { ...fallback, ...stored, progression: stored.progression && typeof stored.progression === 'object' ? stored.progression : {} } : fallback;
+        const villageState = stored?.villageState?.version === 1 && typeof stored.villageState === 'object' ? clone(stored.villageState) : null;
+        return stored ? { ...fallback, ...stored, progression: stored.progression && typeof stored.progression === 'object' ? stored.progression : {}, villageState } : fallback;
       });
       if (this.slots.some((slot) => slot.selectedCharacterId && !validateCharacterSlot(slot.selectedCharacterId))) {
         this.slots = this.slots.map((slot) => ({ ...slot, selectedCharacterId: validateCharacterSlot(slot.selectedCharacterId) ? slot.selectedCharacterId : null }));
@@ -30,7 +31,8 @@ export class CharacterSaveManager {
     return this.slots;
   }
   persist() {
-    try { this.storage?.setItem(SAVE_KEY, JSON.stringify({ version: 1, slots: this.slots })); return true; }
+    if (!this.storage || typeof this.storage.setItem !== 'function') return false;
+    try { this.storage.setItem(SAVE_KEY, JSON.stringify({ version: 1, slots: this.slots })); return true; }
     catch { return false; }
   }
   listSlots() { return clone(this.slots); }
@@ -48,6 +50,24 @@ export class CharacterSaveManager {
     slot.selectedCharacterId = characterId; slot.createdAt ??= now; slot.updatedAt = now;
     slot.progression[characterId] ??= { level: 1, xp: 0, abilityUses: 0, chaptersCompleted: 0 };
     this.persist(); return this.getSlot(slotId);
+  }
+  getVillageState(slotId = this.activeSlotId) {
+    const slot = this.slots.find((item) => item.id === slotId);
+    return slot?.villageState ? clone(slot.villageState) : null;
+  }
+  saveVillageState(villageState, slotId = this.activeSlotId) {
+    const slot = this.slots.find((item) => item.id === slotId);
+    if (!slot) throw new RangeError(`Unknown save slot: ${slotId}`);
+    if (!villageState || villageState.version !== 1 || typeof villageState !== 'object') throw new TypeError('Village save must use version 1.');
+    slot.villageState = clone(villageState);
+    slot.updatedAt = new Date().toISOString();
+    return this.persist();
+  }
+  clearVillageState(slotId = this.activeSlotId) {
+    const slot = this.slots.find((item) => item.id === slotId);
+    if (!slot) throw new RangeError(`Unknown save slot: ${slotId}`);
+    slot.villageState = null; slot.updatedAt = new Date().toISOString();
+    return this.persist();
   }
   recordAbilityUse(characterId, slotId = this.activeSlotId) {
     const slot = this.slots.find((item) => item.id === slotId);

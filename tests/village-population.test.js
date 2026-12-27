@@ -139,3 +139,68 @@ test('Hindi first-contact reaction is localized for the selected survivor', () =
   const response = population.talk('sita', { topic: 'greeting', language: 'hi', protagonistId: 'CHAR-SMARTY' });
   assert.match(response.text, /सीता/);
 });
+
+test('NPC relationship, knowledge and bounded memory survive a save-and-restore cycle', () => {
+  const changes = [];
+  const original = new VillagePopulationSystem({ onStateChange: (state, reason) => changes.push({ state, reason }) });
+  original.talk('mohan', { topic: 'greeting' });
+  original.talk('mohan', { topic: 'gossip' });
+  original.talk('raghunath', { topic: 'gossip' });
+  original.purchase('mohan');
+  original.setPhase('sunset');
+  const saved = original.serialize();
+  const restored = new VillagePopulationSystem({ savedState: saved });
+  assert.equal(restored.rupees, 85);
+  assert.deepEqual(restored.snapshot().inventory, { 'cutting-chai': 1 });
+  assert.equal(restored.get('mohan').visits, 2);
+  assert.equal(restored.get('mohan').trust, 2);
+  assert.equal(restored.get('mohan').memory.length, 3);
+  assert.ok(restored.get('raghunath').knowledge.has('meera-parcel'));
+  assert.ok(restored.get('raghunath').memory.length > 0);
+  assert.equal(restored.get('mohan').stockRemaining, 11);
+  assert.equal(restored.phase, 'sunset');
+  assert.ok(changes.some(({ reason }) => reason === 'conversation'));
+  assert.ok(changes.some(({ reason }) => reason === 'purchase'));
+});
+
+test('population persistence restores are versioned and ignore invalid economy entries', () => {
+  const population = new VillagePopulationSystem({ savedState: {
+    version: 1, rupees: -50, inventory: { 'cutting-chai': 2, 'unknown-item': 99, samosa: -1 },
+    residents: [{ id: 'mohan', visits: 4, trust: 999, suspicion: -2, memory: Array.from({ length: 15 }, (_, index) => ({ topic: 'ordinary', at: index })), stockRemaining: 500 }],
+  } });
+  assert.equal(population.rupees, 0);
+  assert.deepEqual(population.snapshot().inventory, { 'cutting-chai': 2 });
+  assert.equal(population.get('mohan').trust, 100);
+  assert.equal(population.get('mohan').suspicion, 0);
+  assert.equal(population.get('mohan').memory.length, 12);
+  assert.equal(population.get('mohan').stockRemaining, 12);
+  assert.equal(population.restore({ version: 4 }), false);
+});
+
+test('wallet, inventory, shop stock and NPC memory round-trip through a character save slot', async () => {
+  const { CharacterSaveManager } = await import('../src/characters/CharacterSaveManager.js');
+  class MemoryStorage {
+    data = new Map();
+    getItem(key) { return this.data.get(key) ?? null; }
+    setItem(key, value) { this.data.set(key, String(value)); }
+  }
+  const storage = new MemoryStorage();
+  const saves = new CharacterSaveManager(storage);
+  saves.saveSelection('CHAR-CARRY', 'slot-2');
+  const population = new VillagePopulationSystem({
+    savedState: saves.getVillageState('slot-2'),
+    onStateChange: (snapshot) => saves.saveVillageState(snapshot, 'slot-2'),
+  });
+  population.talk('mohan', { topic: 'greeting' });
+  population.purchase('mohan');
+  population.talk('mohan', { topic: 'gossip' });
+  const reloadedSaves = new CharacterSaveManager(storage);
+  const restored = new VillagePopulationSystem({ savedState: reloadedSaves.getVillageState('slot-2') });
+  assert.equal(restored.rupees, 85);
+  assert.deepEqual(restored.snapshot().inventory, { 'cutting-chai': 1 });
+  assert.equal(restored.get('mohan').stockRemaining, 11);
+  assert.equal(restored.get('mohan').visits, 2);
+  assert.equal(restored.get('mohan').trust, 2);
+  assert.equal(restored.get('mohan').memory.length, 3);
+  assert.ok(restored.get('mohan').relationship.some((entry) => entry.includes('Ramesh')));
+});

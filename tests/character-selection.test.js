@@ -52,3 +52,28 @@ test('the boot sequence can enter the character menu before the village chapter'
   flow.transition('village-chapter', { characterId: 'CHAR-FLEET', saveSlotId: 'slot-3' });
   assert.equal(flow.current, 'village-chapter');
 });
+
+test('village economy and resident memory persist independently in each save slot', () => {
+  const storage = new MemoryStorage();
+  const saves = new CharacterSaveManager(storage);
+  saves.saveSelection('CHAR-CARRY', 'slot-1');
+  saves.saveSelection('CHAR-MYTHO', 'slot-2');
+  const state = {
+    version: 1, rupees: 65, inventory: { samosa: 1, 'cutting-chai': 2 }, phase: 'night', language: 'hi', elapsed: 725,
+    residents: [{ id: 'mohan', visits: 3, trust: 2, suspicion: 1, memory: [{ topic: 'purchase', item: 'cutting-chai', at: 720 }], knowledge: ['old-well', 'weather'], relationship: ['Ramesh: friendly rival'], stockRemaining: 10 }],
+  };
+  saves.saveVillageState(state, 'slot-1');
+  assert.throws(() => saves.saveVillageState(state, 'slot-9'), /Unknown save slot/);
+  assert.throws(() => saves.saveVillageState({ version: 2 }, 'slot-1'), /version 1/);
+  const reloaded = new CharacterSaveManager(storage);
+  assert.deepEqual(reloaded.getVillageState('slot-1'), state);
+  assert.equal(reloaded.getVillageState('slot-2'), null);
+  reloaded.clearVillageState('slot-1');
+  assert.equal(new CharacterSaveManager(storage).getVillageState('slot-1'), null);
+});
+
+
+test('save manager reports unavailable storage instead of claiming a durable save', () => {
+  const saves = new CharacterSaveManager(null);
+  assert.equal(saves.saveVillageState({ version: 1, rupees: 100, inventory: {}, residents: [] }), false);
+});
