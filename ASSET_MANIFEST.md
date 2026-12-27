@@ -1,6 +1,6 @@
 # Asset Manifest
 
-**Version:** 0.5.0 · **Updated:** 2026-12-27
+**Version:** 0.6.0 · **Updated:** 2026-12-28
 
 The machine-readable manifest is `src/assets/asset-manifest.json`. It includes the procedural render/material prototype, Devgaon world/chapter, temporary player and NPC stand-ins, the Phase 9 Rain-Bound creature rig, AI/horror systems, interaction props and generated ambience. These remain prototype assets, not approved production content.
 
@@ -135,3 +135,15 @@ All Phase 10 entries are original project source and authored text. No stock foo
 | `CIN-PHASE11-OPTIONAL-STORIES-ENDINGS` | `src/story/CinematicSequences.js`, `src/story/CinematicDirector.js` | Cinematic system | Prototype | Two shared optional quest rails and three distinct ending rails using existing camera sequencer and bilingual captions; rendered framing unverified. |
 
 The Mahadev Temple discovery includes a respectful weathered Nandi representation, lamp props and authored context that frames the site as a cared-for place of devotion. The fictional supernatural threat is not attributed to Lord Shiva, Nandi or Hindu worship. All Phase 11 geometry and text are original procedural prototypes; no third-party images, recordings, temple scans or religious icon assets were imported. Browser visual QA and performance profiling remain pending.
+
+
+## Phase 12 — Audio, visual polish and performance controls
+
+| Asset ID | Source | Type | Status | Notes |
+|---|---|---|---|---|
+| `AUDIO-PHASE12-PROCEDURAL-MIXER` | `src/audio/AudioManager.js` | Audio mixer / synthesized score | Prototype | Independent master/music/ambience/SFX/dialogue gain buses; contextual synthesized tonal themes with crossfades; settings persistence and transient cleanup. Not a recorded or mastered soundtrack; browser playback remains unverified. |
+| `AUDIO-PHASE12-DEVGAON-AMBIENCE` | `src/audio/VillageSoundscape.js` | Procedural spatial ambience | Prototype | Day/sunset/night phase beds, regional zones, generated one-shots, distance attenuation, HRTF panning where supported, listener orientation and cleanup. Cues are synthesized approximation tones/noise, not field recordings or recorded speech. |
+| `SYS-PHASE12-LIVE-QUALITY-CONTROLS` | `src/rendering/RendererFactory.js`, `src/rendering/LightingRig.js`, `src/rendering/PostProcessingPipeline.js`, `src/world/VillageSliceWorld.js`, `src/world/DevgaonWorldExpansion.js`, `src/rendering/RenderLoop.js` | Rendering/performance controls | Prototype | Live render scale, quality profile, shadow settings, post-processing stack, rain particle count, world visibility distance and frame cap. No GPU/frame-time measurement is available yet. |
+| `SYS-PHASE12-ACCESSIBILITY-CONTROLS` | `src/settings/SettingsManager.js`, `src/ui/HUDController.js`, `src/rendering/CameraDirector.js` | Accessibility/camera | Prototype | Persisted subtitle enable/size/background, mouse sensitivity and configurable impact camera shake. Key remapping and motion blur are not included. |
+
+Phase 12 adds no third-party audio or visual files. Music and ambience are synthesized with the Web Audio API; no original commissioned soundtrack, recorded village ambiences, dialogue performances, creator voices, authored texture sets or animation clips were supplied. Existing PBR, instancing, spatial culling, rain, fog, reflections and post-processing remain in use. Browser audio, shader, display, and GPU performance validation remains pending.

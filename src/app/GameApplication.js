@@ -4,7 +4,7 @@ import { GameState } from '../core/GameState.js';
 import { SceneFlow } from '../core/SceneFlow.js';
 import { Diagnostics } from '../core/Diagnostics.js';
 import { RenderLoop } from '../rendering/RenderLoop.js';
-import { createRenderer } from '../rendering/RendererFactory.js';
+import { createRenderer, applyRendererQuality } from '../rendering/RendererFactory.js';
 import { CameraDirector } from '../rendering/CameraDirector.js';
 import { createLightingRig } from '../rendering/LightingRig.js';
 import { resolveQualityProfile } from '../rendering/QualityProfiles.js';
@@ -48,13 +48,15 @@ export class GameApplication {
     this.renderer = null; this.scene = null; this.camera = null; this.cameraDirector = null; this.world = null; this.lighting = null; this.hud = null; this.loop = null;
     this.playerController = null; this.interactions = null; this.collisionWorld = null; this.chapter = new VillageChapterDirector(); this.campaign = new MainCampaignDirector(); this.phase11 = new Phase11Director(); this.cinematics = null; this.lastCampaignRegion = null; this.horrorEventCount = 0; this.visualHour = 14.8;
     this.interactionRaycaster = new THREE.Raycaster(); this.interactionRayDirection = new THREE.Vector3(); this.interactionTargetPoint = new THREE.Vector3();
-    this.disposed = false; this.paused = false; this._resize = this.resize.bind(this); this._keyDown = this.handleKeyDown.bind(this);
+    this.disposed = false; this.paused = false; this.currentMusicMood = null; this._resize = this.resize.bind(this); this._keyDown = this.handleKeyDown.bind(this);
     this._runtimeError = (event) => { this.state.set('error', { message: event.detail?.message }); this.logger.error('runtime', event.detail); };
   }
 
   async start() {
     this.state.set('loading'); this.logger.info('bootstrap', 'Starting THE LAST MONSOON runtime.');
-    this.renderer = createRenderer(this.canvas, this.qualityProfile.name); this.diagnostics.attachRenderer(this.renderer);
+    this.renderer = createRenderer(this.canvas, this.qualityProfile.name);
+    applyRendererQuality(this.renderer, this.qualityProfile.name, { renderScale: this.settings.get('renderScale') });
+    this.diagnostics.attachRenderer(this.renderer);
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x0b1119); this.scene.fog = new THREE.FogExp2(0x111923, 0.012);
     this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 900);
     this.lighting = createLightingRig(this.scene, { shadowMapSize: this.qualityProfile.shadowMapSize, shadows: this.qualityProfile.shadows });
@@ -86,6 +88,9 @@ export class GameApplication {
       onPanelToggle: (panel) => this.setGameplayPanelOpen(Boolean(panel)), onUseItem: (itemId) => this.useInventoryItem(itemId),
       onSkipCinematic: () => this.cinematics?.skip(),
       onReplayEnding: (endingId) => this.replayEnding(endingId),
+      onGraphicsSettings: (key, value) => this.applyGraphicsSettings(key, value),
+      onAccessibilityChange: () => this.applyAccessibilitySettings(),
+      onToggleFullscreen: () => this.toggleFullscreen(),
     });
     this.cinematics = new CinematicDirector({ camera: this.camera, hud: this.hud, world: this.world,
       onShot: (shot) => { this.world.setCinematicAction(shot.action); if (shot.action === 'warning-note') this.discoverArrivalWarning(); },
@@ -111,9 +116,11 @@ export class GameApplication {
       render: (timing) => this.pipeline.render(timing.delta),
       diagnostics: this.diagnostics, logger: this.logger, renderer: this.renderer,
     });
+    this.loop.setFrameRateLimit(this.settings.get('fpsLimit'));
+    this.audio.setMusicCue('menu');
     this.loop.start();
     this.logger.info('bootstrap', 'Runtime started.', { assetCatalogEntries: manifest.count, renderer: this.renderer.capabilities.isWebGL2 ? 'WebGL2' : 'unknown', interactables: this.interactions.diagnostics().registered });
-    this.hud.toggleDebug(this.settings.get('showDebug'));
+    this.hud.toggleDebug(this.settings.get('showDebug')); this.applyAccessibilitySettings();
     this.hud.updateChapter(this.chapter.phase, this.chapter.objective);
     this.hud.updateEconomy(this.world.population.snapshot());
     this.hud.updateInventory(this.inventory.list()); this.hud.updateNotebook(this.notebook.list()); this.hud.updateMissions(this.campaign.snapshot());
@@ -147,7 +154,8 @@ export class GameApplication {
   }
 
   update({ delta }) {
-    if (this.state.is('menu')) { this.selection?.update(delta); return; }
+    this.audio.update(delta);
+    if (this.state.is('menu')) { this.audio.setMusicCue('menu'); this.selection?.update(delta); return; }
     if (this.cinematics?.active) {
       this.cinematics.update(delta); this.activeCharacterModel?.update?.(delta, 'idle');
       if (this.chapter.phase === 'ending') {
@@ -177,6 +185,7 @@ export class GameApplication {
     if (this.chapter.monsterEscaped) this.recordStoryEvent('monster:escaped');
     if (encounter?.finalEscaped) this.recordStoryEvent('final:escaped');
     const worldSnapshot = this.world.getWorldSnapshot();
+    this.updateAudioMood(worldSnapshot, encounter?.monster);
     if (worldSnapshot.regionId && worldSnapshot.regionId !== this.lastCampaignRegion) {
       this.lastCampaignRegion = worldSnapshot.regionId;
       this.recordStoryEvent(`region:${worldSnapshot.regionId}`);
@@ -192,6 +201,7 @@ export class GameApplication {
     if (encounter?.damage > 0) {
       const hit = this.playerVitals.applyDamage(encounter.damage);
       if (hit.applied) {
+        this.cameraDirector.triggerImpactShake(1, 0.34);
         this.hud.updateVitals(this.playerVitals.snapshot());
         this.hud.showMessage(hit.defeated ? 'THE RAIN-BOUND HAS TAKEN YOU. YOU WAKE AT THE VILLAGE GATE.' : `THE RAIN-BOUND STRIKES YOU · ${Math.ceil(hit.health)} VITALITY REMAINS`);
         if (hit.defeated) {
@@ -225,7 +235,7 @@ export class GameApplication {
     });
     this.hud.setInteractionPrompt(this.world.playerHidden ? { prompt: 'E  LEAVE THE STOREROOM' } : focused);
     if (this.debugVisible) {
-      const snapshot = this.diagnostics.snapshot(this.renderer, { ...this.world.stats, quality: this.qualityProfile.name, postFX: this.pipeline?.diagnostics().passes.join(', ') || 'Off', shadows: this.renderer.shadowMap.enabled ? 'On' : 'Off', lightning: this.lighting.snapshot().lightningActive ? 'Flash' : '—', chapter: this.chapter.phase, monster: encounter?.monster?.state ?? 'dormant' });
+      const snapshot = this.diagnostics.snapshot(this.renderer, { ...this.world.stats, quality: this.qualityProfile.name, renderScale: this.settings.get('renderScale'), fpsLimit: this.settings.get('fpsLimit') || 'uncapped', postFX: this.pipeline?.diagnostics().passes.join(', ') || 'Off', shadows: this.renderer.shadowMap.enabled ? 'On' : 'Off', lightning: this.lighting.snapshot().lightningActive ? 'Flash' : '—', chapter: this.chapter.phase, monster: encounter?.monster?.state ?? 'dormant' });
       const entries = this.logger.snapshot();
       this.hud.updateDiagnostics(snapshot, this.assets.diagnostics(), entries.at(-1), this.playerController.snapshot(), this.interactions.diagnostics());
     }
@@ -342,7 +352,14 @@ export class GameApplication {
   startCinematic(id, options = {}) {
     if (!this.cinematics || this.cinematics.active) return false;
     if (id !== 'opening' && this.campaign.wasCinematicPlayed(id)) return false;
-    return this.cinematics.start(id, { characterId: this.selectedCharacterId ?? 'CHAR-CARRY', language: this.world?.population.language ?? 'hi', ...options });
+    const musicCue = id.startsWith('ending-') || id === 'ending' ? 'ending'
+      : id.includes('monster') || id.includes('confrontation') ? 'encounter'
+        : id.includes('temple') ? 'temple'
+          : id.includes('meera') || id === 'opening' ? 'emotional' : null;
+    if (musicCue) this.audio.setMusicCue(musicCue, 1.6);
+    const started = this.cinematics.start(id, { characterId: this.selectedCharacterId ?? 'CHAR-CARRY', language: this.world?.population.language ?? 'hi', ...options });
+    if (started && musicCue) this.currentMusicMood = `cinematic:${id}`;
+    return started;
   }
 
   onCinematicComplete(id, { skipped = false } = {}) {
@@ -371,8 +388,64 @@ export class GameApplication {
       this.hud?.showEnding(this.phase11.endingText(selected), this.phase11.snapshot().completedEndings, selected);
       this.saveGame({ silent: true });
     }
+    this.currentMusicMood = null;
+    if (id.startsWith('ending-')) this.audio.setMusicCue('credits', 2.8);
     this.hud?.showMessage(skipped ? 'CINEMATIC SKIPPED' : `CINEMATIC COMPLETE · ${id.replaceAll('-', ' ').toUpperCase()}`);
     this.saveGame({ silent: true });
+  }
+
+  updateAudioMood(worldSnapshot, monster = null) {
+    if (!this.audio) return;
+    let cue = 'village';
+    if (this.chapter.phase === 'ending') cue = 'ending';
+    else if (worldSnapshot?.layer === 'underground' || worldSnapshot?.regionId === 'ancient-temple') cue = 'temple';
+    else if (monster && ['chase', 'attack'].includes(monster.state)) cue = 'encounter';
+    else if (this.chapter.phase === 'night' || this.chapter.phase === 'storm') cue = 'night';
+    else if (this.chapter.phase === 'sunset') cue = 'sunset';
+    else if (this.chapter.phase === 'day' && worldSnapshot?.regionId !== 'main-village-centre') cue = 'exploration';
+    if (cue !== this.currentMusicMood) { this.currentMusicMood = cue; this.audio.setMusicCue(cue, cue === 'encounter' ? 0.8 : 2.6); }
+  }
+
+  applyGraphicsSettings(key, value) {
+    if (key === 'fpsLimit') { const applied = this.loop?.setFrameRateLimit(value); this.logger?.info('settings', `Frame-rate cap set to ${applied}.`); return applied; }
+    if (!['quality', 'renderScale'].includes(key) || !this.renderer) return false;
+    if (key === 'quality') this.qualityProfile = resolveQualityProfile(value);
+    const profile = resolveQualityProfile(this.settings.get('quality'));
+    this.qualityProfile = profile;
+    applyRendererQuality(this.renderer, profile.name, { renderScale: this.settings.get('renderScale') });
+    this.lighting?.applyQualityProfile(profile);
+    const weather = this.world?.applyQualityProfile(profile);
+    this.pipeline?.dispose();
+    this.pipeline = new PostProcessingPipeline(this.renderer, this.scene, this.camera, profile.name, this.logger);
+    this.resize();
+    this.logger?.info('settings', `Graphics settings applied immediately: ${profile.name}.`, { renderScale: this.settings.get('renderScale'), rainParticles: weather?.rainParticles ?? null, postFX: this.pipeline.diagnostics().passes });
+    return true;
+  }
+
+  applyAccessibilitySettings() {
+    const root = this.uiRoot;
+    if (!root) return;
+    root.dataset.subtitles = this.settings.get('subtitlesEnabled') ? 'on' : 'off';
+    root.dataset.subtitleSize = this.settings.get('subtitleSize');
+    root.classList.toggle('tlm-subtitle-no-bg', !this.settings.get('subtitleBackground'));
+  }
+
+  async toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) {
+        if (!document.exitFullscreen) throw new Error('Fullscreen API is unavailable.');
+        await document.exitFullscreen();
+      } else {
+        const request = this.canvas.requestFullscreen ?? this.uiRoot.requestFullscreen;
+        if (typeof request !== 'function') throw new Error('Fullscreen API is unavailable.');
+        await request.call(this.canvas.requestFullscreen ? this.canvas : this.uiRoot);
+      }
+      return true;
+    } catch (error) {
+      this.hud?.showMessage(`FULLSCREEN UNAVAILABLE · ${error.message}`);
+      this.logger?.warn('display', `Fullscreen request failed: ${error.message}`);
+      return false;
+    }
   }
 
   resize() {

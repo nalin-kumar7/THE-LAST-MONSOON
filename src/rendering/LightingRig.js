@@ -45,5 +45,10 @@ export function createLightingRig(scene, { shadowMapSize = 2048, shadows = true 
       lightning.intensity = lightningStrength * envelope;
     } else lightning.intensity = 0;
   };
-  return { hemi, key, moon: key, warmAccent, lightning, setTimeOfDay, update, snapshot: () => ({ timeOfDay, lightningActive: lightning.intensity > 0, shadowMapSize, shadows }) };
+  let activeShadowSize = shadowMapSize; let activeShadows = shadows;
+  const applyQualityProfile = (profile) => {
+    activeShadowSize = Math.max(256, Number(profile?.shadowMapSize) || 1024); activeShadows = Boolean(profile?.shadows);
+    key.castShadow = activeShadows; key.shadow.mapSize.set(activeShadowSize, activeShadowSize); key.shadow.needsUpdate = true;
+  };
+  return { hemi, key, moon: key, warmAccent, lightning, setTimeOfDay, update, applyQualityProfile, snapshot: () => ({ timeOfDay, lightningActive: lightning.intensity > 0, shadowMapSize: activeShadowSize, shadows: activeShadows }) };
 }

@@ -1,6 +1,6 @@
 /** Procedural village ambience: generated with Web Audio to avoid placeholder stock loops. */
 export class VillageSoundscape {
-  constructor(logger = null) { this.logger = logger; this.context = null; this.master = null; this.nodes = []; this.gains = {}; this.phase = 'day'; this.thunderCooldown = 0; this.chirpCooldown = 1.2; this.listenerPose = { x: 0, y: 0, z: 0, yaw: 0 }; }
+  constructor(logger = null) { this.logger = logger; this.context = null; this.master = null; this.sfxOutput = null; this.nodes = []; this.gains = {}; this.phase = 'day'; this.thunderCooldown = 0; this.chirpCooldown = 1.2; this.ambientCooldown = 3.5; this.listenerPose = { x: 0, y: 0, z: 0, yaw: 0 }; }
   trackTransient(source, nodes) {
     const tracked = nodes.filter(Boolean); this.nodes.push(...tracked);
     const cleanup = () => {
@@ -10,9 +10,9 @@ export class VillageSoundscape {
     if (source?.addEventListener) source.addEventListener('ended', cleanup, { once: true });
     else if (source) source.onended = cleanup;
   }
-  connect(context, master) {
+  connect(context, master, sfxOutput = master) {
     if (this.context || !context || !master) return Boolean(this.context);
-    this.context = context; this.master = master;
+    this.context = context; this.master = master; this.sfxOutput = sfxOutput ?? master;
     this.gains.day = this.makeDrone({ type: 'sine', frequency: 520, detune: 5, volume: 0.0001 });
     this.gains.insects = this.makeNoise({ lowpass: 4300, highpass: 1700, volume: 0.0001 });
     this.gains.wind = this.makeNoise({ lowpass: 390, highpass: 40, volume: 0.0001 });
@@ -67,8 +67,15 @@ export class VillageSoundscape {
   }
   update(delta) {
     this.thunderCooldown = Math.max(0, this.thunderCooldown - delta);
-    this.chirpCooldown -= delta;
-    if (this.context && this.phase === 'day' && this.chirpCooldown <= 0) { this.playBirdChirp(); this.chirpCooldown = 2.8 + Math.random() * 4.5; }
+    this.chirpCooldown -= delta; this.ambientCooldown -= delta;
+    if (this.context && this.phase === 'day' && this.chirpCooldown <= 0) { this.playBirdChirp(); this.chirpCooldown = 4.5 + Math.random() * 7.5; }
+    if (this.context && this.ambientCooldown <= 0) {
+      const cues = this.phase === 'day' ? ['market', 'children', 'traffic', 'animal', 'temple-bell']
+        : this.phase === 'sunset' ? ['traffic', 'market', 'temple-bell', 'animal']
+          : ['distant-steps', 'whisper', 'temple-bell', 'animal'];
+      this.playAmbientCue(cues[Math.floor(Math.random() * cues.length)], { distance: 13 + Math.random() * 22, pan: Math.random() * 1.6 - 0.8 });
+      this.ambientCooldown = this.phase === 'day' ? 9 + Math.random() * 15 : this.phase === 'sunset' ? 11 + Math.random() * 18 : 16 + Math.random() * 24;
+    }
   }
   playBirdChirp() {
     const now = this.context.currentTime; const osc = this.context.createOscillator(); const gain = this.context.createGain();
@@ -124,13 +131,44 @@ export class VillageSoundscape {
       };
       if (panner.positionX) { panner.positionX.setValueAtTime(source.x, now); panner.positionY.setValueAtTime(source.y, now); panner.positionZ.setValueAtTime(source.z, now); }
       else panner.setPosition?.(source.x, source.y, source.z);
-      gain.connect(panner); panner.connect(this.master);
-    } else gain.connect(this.master);
+      gain.connect(panner); panner.connect(this.sfxOutput ?? this.master);
+    } else gain.connect(this.sfxOutput ?? this.master);
     oscillator.start(now); oscillator.stop(now + preset.duration + 0.04);
     this.trackTransient(oscillator, [oscillator, filter, gain, panner]);
     return true;
   }
   playHorrorCue(kind, options = {}) { return this.playMonsterCue(kind, options); }
+
+  /** Low-level ambient one-shots are synthesized as original placeholder sound design. */
+  playAmbientCue(kind, { distance = 16, pan = 0, position = null } = {}) {
+    if (!this.context || !this.master) return false;
+    const presets = {
+      market: { frequency: 245, end: 180, duration: 0.72, volume: 0.018, type: 'triangle', filter: 720 },
+      children: { frequency: 720, end: 980, duration: 0.52, volume: 0.012, type: 'sine', filter: 1800 },
+      traffic: { frequency: 68, end: 42, duration: 1.45, volume: 0.026, type: 'sawtooth', filter: 190 },
+      animal: { frequency: 118, end: 74, duration: 0.62, volume: 0.014, type: 'triangle', filter: 300 },
+      'temple-bell': { frequency: 492, end: 480, duration: 1.85, volume: 0.024, type: 'sine', filter: 2100 },
+      'distant-steps': { frequency: 58, end: 43, duration: 0.34, volume: 0.022, type: 'triangle', filter: 190 },
+      whisper: { frequency: 282, end: 248, duration: 1.1, volume: 0.009, type: 'triangle', filter: 510 },
+    };
+    const preset = presets[kind]; if (!preset) return false;
+    const now = this.context.currentTime; const oscillator = this.context.createOscillator(); const filter = this.context.createBiquadFilter(); const gain = this.context.createGain();
+    oscillator.type = preset.type; oscillator.frequency.setValueAtTime(preset.frequency, now); oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, preset.end), now + preset.duration);
+    filter.type = 'lowpass'; filter.frequency.value = preset.filter; filter.Q.value = 0.6;
+    const attenuation = 1 / (1 + Math.max(0, distance) * 0.17);
+    gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(preset.volume * attenuation, now + 0.06); gain.gain.exponentialRampToValueAtTime(0.0001, now + preset.duration);
+    oscillator.connect(filter); filter.connect(gain);
+    const panner = this.context.createPanner?.() ?? null;
+    if (panner) {
+      panner.panningModel = 'HRTF'; panner.distanceModel = 'inverse'; panner.refDistance = 3; panner.maxDistance = 55; panner.rolloffFactor = 1.25;
+      const pose = this.listenerPose; const lateral = Math.max(-1, Math.min(1, pan)) * Math.max(1, distance * 0.4);
+      const depth = Math.sqrt(Math.max(0, distance * distance - lateral * lateral));
+      const source = position && [position.x, position.y, position.z].every(Number.isFinite) ? position : { x: pose.x + Math.cos(pose.yaw) * lateral + Math.sin(pose.yaw) * depth, y: pose.y + 1, z: pose.z - Math.sin(pose.yaw) * lateral + Math.cos(pose.yaw) * depth };
+      if (panner.positionX) { panner.positionX.setValueAtTime(source.x, now); panner.positionY.setValueAtTime(source.y, now); panner.positionZ.setValueAtTime(source.z, now); } else panner.setPosition?.(source.x, source.y, source.z);
+      gain.connect(panner); panner.connect(this.master);
+    } else gain.connect(this.master);
+    oscillator.start(now); oscillator.stop(now + preset.duration + 0.04); this.trackTransient(oscillator, [oscillator, filter, gain, panner]); return true;
+  }
 
   thunder() {
     if (!this.context || this.thunderCooldown > 0) return;
@@ -139,6 +177,7 @@ export class VillageSoundscape {
     osc.type = 'triangle'; osc.frequency.setValueAtTime(74, now); osc.frequency.exponentialRampToValueAtTime(31, now + 1.6);
     filter.type = 'lowpass'; filter.frequency.value = 170; gain.gain.setValueAtTime(0.0001, now); gain.gain.linearRampToValueAtTime(0.12, now + 0.08); gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
     osc.connect(filter); filter.connect(gain); gain.connect(this.master); osc.start(now); osc.stop(now + 2.9);
+    this.trackTransient(osc, [osc, filter, gain]);
   }
-  dispose() { for (const node of this.nodes) { try { node.stop?.(); } catch {} try { node.disconnect?.(); } catch {} } this.nodes = []; this.context = null; this.master = null; }
+  dispose() { for (const node of this.nodes) { try { node.stop?.(); } catch {} try { node.disconnect?.(); } catch {} } this.nodes = []; this.context = null; this.master = null; this.sfxOutput = null; }
 }

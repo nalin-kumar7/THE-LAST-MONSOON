@@ -62,6 +62,12 @@ export class DevgaonWorldExpansion {
 
   sampleGroundHeight(x, z) { return ground(x, z); }
 
+  applyQualityProfile(profile = {}) {
+    this.quality = { ...this.quality, ...profile };
+    if (this.spatial && Number.isFinite(Number(profile.viewDistance))) this.spatial.viewDistance = Math.max(480, Number(profile.viewDistance) * 4.8);
+    return { viewDistance: this.spatial?.viewDistance ?? 0, spatialCells: this.spatial?.cells.size ?? 0 };
+  }
+
   streamTerrain(position) {
     const size = DEVGAON_WORLD.terrainTileSize;
     const centerX = Math.floor(position.x / size); const centerZ = Math.floor(position.z / size);

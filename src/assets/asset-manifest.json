@@ -540,6 +540,79 @@
         "HUDController"
       ],
       "verification": "Sequence catalog/duration and campaign registration pass Node tests; browser camera/subtitle rendering unverified"
+    },
+    {
+      "assetId": "AUDIO-PHASE12-PROCEDURAL-MIXER",
+      "displayName": "Four-bus Web Audio mixer and contextual synthesized music cues",
+      "assetType": "audio-system",
+      "sourceFile": "src/audio/AudioManager.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE-AND-SYNTHESIS",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original procedural oscillator/filter/gain synthesis and mixer routing; no third-party recordings, samples or voice clones",
+      "status": "prototype",
+      "dependencies": [
+        "Web Audio API",
+        "SettingsManager",
+        "GameApplication"
+      ],
+      "verification": "Node FakeAudioContext tests verify bus isolation, volume persistence, music cue transitions, note scheduling and transient cleanup; actual browser playback, speaker output and mix mastering remain unverified. This is a tonal prototype, not a production soundtrack."
+    },
+    {
+      "assetId": "AUDIO-PHASE12-DEVGAON-AMBIENCE",
+      "displayName": "Phase-aware Devgaon synthetic ambience and spatial one-shots",
+      "assetType": "procedural-audio-system",
+      "sourceFile": "src/audio/VillageSoundscape.js",
+      "runtimeFile": "src/world/VillageSliceWorld.js",
+      "licenseId": "ORIGINAL-CODE-AND-SYNTHESIS",
+      "rightsHolder": "Project source",
+      "rightsScope": "Generated Web Audio noise/oscillator textures and spatial panner cues; no field recordings, crowd recordings or third-party samples",
+      "status": "prototype",
+      "dependencies": [
+        "Web Audio API",
+        "AudioManager ambience and SFX buses",
+        "Devgaon world-region and chapter phase events"
+      ],
+      "verification": "Headless audio graph tests cover day/sunset/night cue paths, listener pose, distance attenuation inputs and one-shot cleanup; actual HRTF positioning, perceived ambience and speaker behaviour remain unverified."
+    },
+    {
+      "assetId": "SYS-PHASE12-LIVE-QUALITY-CONTROLS",
+      "displayName": "Live graphics quality, render-scale, particle, shadow, view-distance and frame-cap controls",
+      "assetType": "rendering-and-performance-system",
+      "sourceFile": "src/rendering/RendererFactory.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original runtime configuration code and existing Three.js renderer/post-processing integration",
+      "status": "prototype",
+      "dependencies": [
+        "Three.js WebGLRenderer",
+        "QualityProfiles",
+        "PostProcessingPipeline",
+        "LightingRig",
+        "VillageSliceWorld",
+        "RenderLoop",
+        "SettingsManager"
+      ],
+      "verification": "Settings normalization and frame-cap/profile ordering are Node-tested. Live pixel ratio, shadow target reallocation, shader passes, particle changes and frustum view-distance effects require browser/GPU validation; no FPS or memory benchmark is claimed."
+    },
+    {
+      "assetId": "SYS-PHASE12-ACCESSIBILITY-CONTROLS",
+      "displayName": "Persisted subtitle controls and adjustable monster-impact camera shake",
+      "assetType": "accessibility-and-camera-system",
+      "sourceFile": "src/settings/SettingsManager.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original settings, UI and camera feedback logic",
+      "status": "prototype",
+      "dependencies": [
+        "SettingsManager",
+        "HUDController",
+        "CameraDirector",
+        "PlayerVitals"
+      ],
+      "verification": "Setting validation and persistence are Node-tested; subtitle readability, camera comfort and impact-shake appearance require browser and user testing."
     }
   ]
 }

@@ -22,10 +22,12 @@ export function createRenderer(canvas, quality = 'medium') {
   return renderer;
 }
 
-export function applyRendererQuality(renderer, quality = 'medium') {
+export function applyRendererQuality(renderer, quality = 'medium', { renderScale = 1 } = {}) {
   const profile = resolveQualityProfile(quality);
+  const scale = Number.isFinite(Number(renderScale)) ? Math.max(0.65, Math.min(1.15, Number(renderScale))) : 1;
   renderer.shadowMap.enabled = profile.shadows;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio * scale));
   renderer.shadowMap.needsUpdate = true;
+  renderer.setSize(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), false);
   return profile;
 }

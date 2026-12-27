@@ -1,6 +1,6 @@
 # Development Status — THE LAST MONSOON
 
-**Updated:** 2026-12-27
+**Updated:** 2026-12-28
 
 **Repository:** Existing `THE LAST MONSOON` project; baseline branch and checkpoint tag preserved
 
@@ -8,9 +8,9 @@
 
 **Current branch:** `full-game-development`
 
-**Current phase:** Phase 10 — Main story and cinematic experience (source implemented; runtime acceptance blocked)
+**Current phase:** Phase 12 — Audio, visual polish and performance optimization (source implemented; runtime acceptance pending)
 
-**Overall status:** **Phase 0–7 remains preserved as an exact Git baseline. Phases 8–10 are source-implemented on `full-game-development`; browser/runtime and production-build acceptance remain blocked by the development environment network/dependency issue. Phase 10 campaign/cinematic tests are headless-only. Phases 11–13 remain unspecified and not started.**
+**Overall status:** **Phase 0–7 remains preserved as an exact Git baseline. Phases 8–12 have source implementations on `full-game-development`; none are runtime-accepted because Vite/browser/WebGL and production-build validation remain blocked by the development environment network/dependency issue. Phases 11–12 have headless regression coverage. Phase 13 remains unspecified and not started.**
 
 ## 1. Execution summary
 
@@ -690,7 +690,7 @@ The npm registry previously failed DNS lookup with `EAI_AGAIN registry.npmjs.org
 
 ## Future phase specification status
 
-The owner has now supplied Phase 9 and Phase 10 specifications, and their source implementations are recorded below. Phases 11, 12 and 13 remain **TBD / NOT STARTED** until their owner-authored specifications are supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
+The owner has supplied Phase 9–12 specifications and their source implementations are recorded below. Phase 13 remains **TBD / NOT STARTED** until its owner-authored specification is supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
 
 
 ## Phase 9 — Monster AI and supernatural horror (2026-12-27)
@@ -787,7 +787,7 @@ Vite/Three.js are unavailable in this container: prior network diagnosis confirm
 
 The opening and other cinematics use procedural scene props and generic prototype character geometry. The selected-character rig has no authored facial animation/morph-target performance. Dialogue has authored Hindi and English subtitles but no recorded/synchronized spoken dialogue. Background music is limited to the existing procedural soundscape; no original licensed music files were supplied. Credits are a minimal end-card, not a long production roll. The approximate 60-minute campaign duration has not been playtested or measured; no artificial timer was added. Child cricket gameplay/animations and moving civilian traffic are not newly implemented in this phase. The final explanation of the 46/47-night phenomenon remains a deliberate narrative TBD so the implementation does not invent canon.
 
-**Acceptance decision: Phase 10 is source-implemented, not runtime-accepted.** Phase 10 targeted tests pass 15/15; the full Node suite passes 123/123; `npm run check` passes with 52 required files, 69 JavaScript syntax checks, all relative imports resolved and 33 manifest records; `git diff --check` passes. `npm run build` was attempted and failed with exit 127 (`sh: 1: vite: not found`). Do not interpret headless tests as proof of the one-hour browser campaign. Phases 11–13 have not started.
+**Acceptance decision: Phase 10 is source-implemented, not runtime-accepted.** Phase 10 targeted tests pass 15/15; the full Node suite passes 123/123; `npm run check` passes with 52 required files, 69 JavaScript syntax checks, all relative imports resolved and 33 manifest records; `git diff --check` passes. `npm run build` was attempted and failed with exit 127 (`sh: 1: vite: not found`). Do not interpret headless tests as proof of the one-hour browser campaign. At the time of this Phase 10 checkpoint, Phases 11–13 had not started.
 
 ## Phase 11 — Side quests, hidden discoveries and multiple endings
 
@@ -839,4 +839,46 @@ Modified: `src/app/GameApplication.js`, `src/gameplay/InventorySystem.js`, `src/
 
 Vite/Three.js are still unavailable in this container, and the previously diagnosed npm registry DNS/outbound network restriction remains. The Vite dev server, browser gameplay, WebGL rendering, camera rails, actual map-marker visibility, NPC interaction in-browser, quest playthrough, reward HUD, browser save/reload and production build have not been verified. New optional world interactables use procedural prototype geometry (including a simple family/child proxy, parcel, footprints, paper records, auto and radio props), not final authored art. The old radio is a compact interaction/frequency clue, not a complex radio simulation. The Mahadev/Nandi shrine uses simple prototype geometry; it is not a finished temple asset set. Performance impact has not been benchmarked.
 
-**Acceptance decision:** Phase 11 source implementation is recorded; do not call it runtime-accepted. Full Node tests and source checks are the only verified execution in this environment. Vite/browser/build acceptance remains outstanding. Phase 12 has not started.
+**Acceptance decision:** Phase 11 source implementation is recorded; do not call it runtime-accepted. Full Node tests and source checks are the only verified execution in this environment. Vite/browser/build acceptance remains outstanding. Phase 12 is now implemented in source; see the Phase 12 section below.
+
+
+## Phase 12 — Audio, visual polish and performance optimization
+
+**Branch:** `full-game-development`
+**Baseline:** `phase-0-7-baseline` and `phase-0-7-checkpoint` remain at `e48321ba2966944af8d1f7af8e4fa627116705f8`.
+**Status:** **SOURCE IMPLEMENTED / RUNTIME AND PERFORMANCE ACCEPTANCE PENDING.**
+
+### Audio mixer, ambience and music cues
+
+- Reworked `src/audio/AudioManager.js` into independent master, music, ambience, SFX and dialogue buses. Volume settings are persisted through `SettingsManager`; buses can be adjusted and ramped independently. The dialogue bus is an available route for later voice assets; no recorded dialogue exists.
+- Added contextual synthesized tonal music beds and note motifs for menu, village, exploration, sunset, night, monster encounter, temple, emotional, ending and credits cues. `GameApplication` changes cues on chapter, region, encounter and cinematic state with cross-fades. These are original Web Audio oscillator/filter arrangements, not a production-composed or mastered soundtrack.
+- Extended `VillageSoundscape` with phase-aware ambience beds, region-specific sound zones, randomized procedural one-shots for birds/market/children/traffic/animals/bells/footsteps/whispers, listener position/orientation, distance attenuation and HRTF panning where Web Audio exposes a PannerNode. Generated cues are stylized approximations rather than field recordings or actual human speech.
+- Web Audio remains gesture-gated. Transient sounds, including thunder, are disconnected after the source ends; persistent ambience nodes are stopped/disconnected on disposal.
+
+### Graphics, controls and UI
+
+- Added immediate application of the existing Low/Medium/High/Ultra profiles: renderer pixel ratio/render scale, shadow enable/map resolution, post-processing pass set, weather rain/splash particle counts and coarse world spatial view distance are updated by the pause settings panel. Frame-rate cap options are 30/60/120/unlimited. Fullscreen uses the browser Fullscreen API and reports unavailable/denied states.
+- `PostProcessingPipeline` now rebuilds and releases pass resources when quality changes. Existing supported stack includes SSAO on higher tiers, bloom, optional Ultra depth of field, OutputPass/tone conversion and restrained grade/grain/vignette. No full real-time GI, true volumetric light/fog, SSR or motion blur is claimed.
+- Existing PBR fallbacks, procedural textures, instancing, vegetation LOD, spatial culling, terrain tiles, rain/wet surfaces, fog, environment probe and selective planar reflection are reused. `VillageSliceWorld.applyQualityProfile` changes rain/splash counts; `DevgaonWorldExpansion.applyQualityProfile` updates its visibility distance. Foliage density and terrain tessellation remain creation-time rather than hot-reloaded.
+- The pause UI now exposes master/music/ambience/SFX/dialogue volumes, quality, render scale, FPS cap, fullscreen, camera distance/sensitivity, subtitles enabled/size/background and impact camera-shake strength. The new impact shake is triggered by player damage and can be disabled/reduced. Key remapping, gamepad remapping and motion blur controls were not added because those systems are not implemented.
+
+### Files changed
+
+Modified: `src/app/GameApplication.js`, `src/audio/AudioManager.js`, `src/audio/VillageSoundscape.js`, `src/rendering/CameraDirector.js`, `src/rendering/LightingRig.js`, `src/rendering/PostProcessingPipeline.js`, `src/rendering/RenderLoop.js`, `src/rendering/RendererFactory.js`, `src/settings/SettingsManager.js`, `src/styles.css`, `src/ui/HUDController.js`, `src/world/DevgaonWorldExpansion.js`, `src/world/VillageSliceWorld.js`, `src/assets/asset-manifest.json`, `scripts/check-project.js`, `MASTER_SPECIFICATION.md`, `DEVELOPMENT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`.
+
+New: `tests/phase12-polish.test.js`, `PHASE12_AUDIO_VISUAL_PERFORMANCE_REPORT.md`.
+
+### Automated checks actually run
+
+| Command | Result |
+|---|---|
+| `node --test tests/phase12-polish.test.js` | **PASS — 10/10** audio/settings/frame-cap/profile regression tests using fake Web Audio nodes where relevant. |
+| `node --test tests/*.test.js` | **PASS — 148/148**, zero failures, zero skipped. |
+| `npm run check` | **PASS — 57 required files, 72 JavaScript syntax checks, all relative imports resolved, 41 asset manifest records.** |
+| `git diff --check` | **PASS.** |
+
+### Runtime, visual and performance limitations
+
+`node_modules` remains absent and the existing npm registry DNS/outbound restriction remains unresolved. Vite development server, Three.js renderer, browser UI, actual audio playback, Web Audio HRTF/spatialization, shader compilation, quality switching on a GPU, fullscreen behaviour and save/load in a running game have not been tested. A production build attempt fails with `vite: not found` (exit 127). No FPS, frame-time, GPU/CPU load, memory, thermal or target-hardware performance measurements have been collected; all four profiles remain provisional. No external recorded ambience, sound-effect library, original commissioned music or voice assets were supplied. Character/NPC/monster animation rigs and cinematics are reused; no new authored motion-capture, facial animation or IK content was added.
+
+**Acceptance decision:** Phase 12 source implementation is committed on `full-game-development`; available automated tests and source validation pass. Phase 12 is **not runtime-accepted** until Vite launches, browser audio/visual/settings are verified, a full regression/browser session is completed, and target-hardware performance measurements are recorded. Phase 13 has not started.

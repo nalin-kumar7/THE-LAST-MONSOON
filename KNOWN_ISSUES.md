@@ -1,6 +1,6 @@
 # Known Issues and Unverified Work
 
-Updated: 2026-12-27
+Updated: 2026-12-28
 
 1. **npm registry unreachable in current environment:** DNS resolution for `registry.npmjs.org` fails (`EAI_AGAIN` / no address from `getent`). Vite and Three.js are not installed. The dev server/build cannot start (`vite: not found`, exit 127).
 2. **Browser/WebGL runtime not verified:** the prior managed browser returned `net::ERR_BLOCKED_BY_ADMINISTRATOR`; Phase 2 code has not been visually tested in a real browser or GPU session.
@@ -144,3 +144,15 @@ Updated: 2026-12-27
 - **Ending criteria:** three endings depend on completion of the main campaign and the count of four core evidence quests. Ending choice/flags have headless save/restore tests but no browser end-to-end test.
 - **Audio/graphics:** Phase 11 reuses the current rain, fog, wet-surface, PBR fallback and procedural audio systems. No new recorded dialogue, original licensed music, true volumetric rendering, full global illumination or SSR was added.
 - **Performance/build:** no browser FPS/CPU/GPU/memory profiling was possible; npm install/dev server/production build remain blocked by the environment-level registry DNS/outbound network failure.
+
+
+## Phase 12 audio, visual and performance validation limits (2026-12-28)
+
+1. **Audio is still prototype synthesis:** `AudioManager` creates tonal pad/one-shot cues from oscillators and filters; `VillageSoundscape` generates noise beds and synthesized cues. There are no recorded birds, crowd/children/cricket, shop, vehicle, animal, temple, storm, whisper, monster foley, spoken dialogue or commissioned music assets. The dialogue bus is a routing control only until recorded dialogue exists. Test fake-context success does not prove playback quality, mix levels, HRTF direction or speaker compatibility.
+2. **No browser/WebGL execution:** the container still has no installed Vite/Three dependencies; Vite server, browser UI, graphics selection, fullscreen, audio unlock, shader compilation, post-processing, rain particles and save/load remain untested. Registry DNS/outbound access remains restricted.
+3. **No measured hardware performance:** no FPS, 1% low, CPU frame time, GPU time, texture/GPU memory, JS heap, power or thermal data is available. Low/Medium/High/Ultra are provisional settings rather than certified hardware profiles. Ultra may be too expensive on modest GPUs.
+4. **Graphics settings limitations:** render scale, profile, shadows, post-processing stack, rain particle count, coarse spatial view distance and frame cap apply in source. The current WebGL context's antialias option is fixed when the renderer is created; it is not switched live. Resolution follows the current browser/window size, with fullscreen and render-scale controls rather than a fixed resolution picker. Foliage instancing density and terrain mesh segmentation remain creation-time settings; changing profile does not rebuild the world.
+5. **Post-processing and rendering claims:** existing SSAO, bloom, optional DOF, output conversion, subtle grade/grain/vignette are configured by quality profile. No full real-time GI, true volumetric fog/light shafts, SSR, motion blur or adaptive-resolution controller is implemented. Reflection/PMREM/planar options are prior prototypes and remain visually unverified.
+6. **Environment/animation polish:** Phase 12 reuses existing PBR fallbacks, procedural foliage/instancing, LOD, spatial culling, terrain streaming and character/creature prototype animation; it does not add final authored textures, new model assets, skinned/IK animation, lip sync, motion matching or production-grade animation clips.
+7. **Accessibility scope:** subtitle visibility/size/background, mouse sensitivity and impact camera shake scale are implemented in source. Key remapping, gamepad remapping and motion blur toggle are not implemented. No screen reader or full color-blindness audit has been performed.
+8. **Frame limiter scope:** 30/60/120/unlimited controls cap the requestAnimationFrame update/render cadence. A 120 target cannot exceed the display refresh rate or device/GPU capability; this is not an adaptive performance controller.

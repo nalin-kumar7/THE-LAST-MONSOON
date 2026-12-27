@@ -817,6 +817,21 @@ export class VillageSliceWorld {
     this.monsterBrain.release(this.monsterOrigin, this.monsterPatrolRoute); this.monsterReleased = true;
     this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0; this.monsterBlockedTime = 0;
   }
-  async enableAudio(audioManager) { await audioManager.unlock(); this.soundscape.connect(audioManager.context, audioManager.master); }
+  applyQualityProfile(profile = {}) {
+    this.quality = { ...this.quality, ...profile };
+    const rainCount = Math.max(120, Math.min(2200, Math.floor(Number(profile.rainCount) || this.rain?.geometry?.attributes?.position?.count || 520)));
+    if (this.rain && this.rain.geometry.attributes.position.count !== rainCount) {
+      const positions = new Float32Array(rainCount * 3); let seed = 0x7a31;
+      for (let i = 0; i < rainCount; i += 1) { seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3] = this.player.position.x + (seed / 4294967296 - 0.5) * 54; seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3 + 1] = (seed / 4294967296) * 22; seed = (seed * 1664525 + 1013904223) >>> 0; positions[i * 3 + 2] = this.player.position.z + (seed / 4294967296 - 0.5) * 76; }
+      const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3)); this.rain.geometry.dispose(); this.rain.geometry = geometry;
+      const splashCount = Math.max(70, Math.floor(rainCount * 0.16)); const splashPositions = new Float32Array(splashCount * 3);
+      for (let i = 0; i < splashCount; i += 1) splashPositions[i * 3 + 1] = -100;
+      const splashGeometry = new THREE.BufferGeometry(); splashGeometry.setAttribute('position', new THREE.BufferAttribute(splashPositions, 3)); this.splashes.geometry.dispose(); this.splashes.geometry = splashGeometry;
+      this.splashAges = new Float32Array(splashCount); this.splashAges.fill(999);
+    }
+    this.expansion?.applyQualityProfile?.(profile);
+    return { rainParticles: this.rain?.geometry?.attributes?.position?.count ?? 0, splashParticles: this.splashes?.geometry?.attributes?.position?.count ?? 0 };
+  }
+  async enableAudio(audioManager) { const unlocked = await audioManager.unlock(); if (!unlocked) return false; this.soundscape.connect(audioManager.context, audioManager.getBus('ambience'), audioManager.getBus('sfx')); return true; }
   dispose() { this.interactionSystem?.clear(); this.expansion?.dispose(); this.soundscape.dispose(); this.group.traverse((object) => { object.geometry?.dispose?.(); if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose()); else object.material?.dispose?.(); }); this.scene.remove(this.group); }
 }
