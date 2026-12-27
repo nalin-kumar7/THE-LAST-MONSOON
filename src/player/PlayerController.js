@@ -123,6 +123,7 @@ export class PlayerController {
     else this.state = 'walk';
 
     this.animator?.update?.(this.state, horizontalSpeed, delta);
+    this.noiseLevel = this.crouched ? (horizontalSpeed > 0.12 ? 0.1 : 0) : this.state === 'sprint' ? 1 : this.state === 'run' ? 0.68 : this.state === 'walk' ? 0.32 : ['jump', 'land'].includes(this.state) ? 0.74 : 0;
   }
 
   reset() {
@@ -139,6 +140,6 @@ export class PlayerController {
   }
 
   snapshot() {
-    return { state: this.state, grounded: this.grounded, crouched: this.crouched, speed: Math.hypot(this.velocity.x, this.velocity.z), height: this.height, noiseMultiplier: this.noiseMultiplier, perceptionMultiplier: this.perceptionMultiplier, collision: this.lastCollision?.blockers ?? [] };
+    return { state: this.state, grounded: this.grounded, crouched: this.crouched, speed: Math.hypot(this.velocity.x, this.velocity.z), noiseLevel: this.noiseLevel ?? 0, height: this.height, noiseMultiplier: this.noiseMultiplier, perceptionMultiplier: this.perceptionMultiplier, collision: this.lastCollision?.blockers ?? [] };
   }
 }

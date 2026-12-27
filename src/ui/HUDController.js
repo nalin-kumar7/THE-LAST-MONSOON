@@ -13,7 +13,7 @@ export class HUDController {
     this.root.innerHTML = `
       <header class="hud-header"><div class="brand-lockup"><span class="brand-mark">T</span><div><strong>THE LAST MONSOON</strong><small>DEVELOPMENT BUILD <i></i></small></div></div><div class="header-actions"><span class="status-chip"><b></b> DEVGAON · VILLAGE CHAPTER</span><span class="currency-chip" data-currency>₹100</span><button class="inventory-chip" data-action="open-inventory" data-inventory title="Open inventory (I)">BAG · 0</button><button class="utility-button" data-action="open-notebook" title="Investigation notebook (J)">NOTEBOOK</button><button class="utility-button" data-action="open-missions" title="Mission objectives (Tab)">OBJECTIVES</button><button class="icon-button" data-action="debug" title="Toggle diagnostics (F3)" aria-label="Toggle diagnostics">⌘</button><button class="icon-button" data-action="pause" title="Pause (Escape)" aria-label="Pause">Ⅱ</button></div></header>
       <aside class="scene-card"><span class="eyebrow">CURRENT SCENE</span><strong>DEVGAON · ONE LAST EVENING</strong><p>A quiet village at the edge of the monsoon</p><div class="scene-rule"></div><span class="scene-note">Talk to the stall owners. Follow the road when the light begins to fade.</span></aside>
-      <aside class="chapter-objective"><span class="eyebrow" data-phase>DAYTIME · DEVGAON</span><strong data-objective>Visit the tea stall and samosa cart. Ask about the old well.</strong></aside>
+      <aside class="chapter-objective"><span class="eyebrow" data-phase>DAYTIME · DEVGAON</span><strong data-objective>Visit the tea stall and samosa cart. Ask about the old well.</strong></aside><aside class="vitals-panel" data-vitals><div><span class="eyebrow">VITALITY</span><strong data-health-value>100 / 100</strong></div><div class="health-track"><i data-health-fill></i></div></aside><aside class="threat-indicator" data-threat hidden aria-live="polite"><span class="eyebrow">PRESENCE</span><strong data-threat-state>SOMETHING IS NEARBY</strong></aside>
       <section class="phase-banner" data-phase-banner hidden></section><section class="dialogue-panel" data-dialogue hidden><span class="eyebrow" data-speaker></span><p data-dialogue-text></p></section><section class="ending-panel" data-ending hidden><span class="eyebrow">THE LAST MONSOON</span><h1>THE ROAD REMEMBERS</h1><p data-ending-text></p><small>CHAPTER ONE · END</small></section>
       <section class="crosshair" aria-hidden="true"><span></span><span></span></section><section class="ability-indicator" data-ability-indicator><div class="ability-indicator-copy"><small>SELECTED ABILITY · Q</small><strong data-ability-title>ABILITY READY</strong><span data-ability-detail>PRESS Q TO ACTIVATE</span></div><div class="ability-progress"><i data-ability-progress></i></div><kbd>Q</kbd></section>
       <section class="interaction-prompt" data-interaction hidden aria-live="polite"></section><section class="interaction-toast" data-toast hidden aria-live="polite"></section>
@@ -26,6 +26,8 @@ export class HUDController {
     this.promptNode = this.root.querySelector('[data-interaction]'); this.toastNode = this.root.querySelector('[data-toast]');
     this.gameplayPanel = this.root.querySelector('[data-gameplay-panel]'); this.gameplayTitle = this.root.querySelector('[data-gameplay-title]'); this.gameplayKicker = this.root.querySelector('[data-gameplay-kicker]'); this.gameplayContent = this.root.querySelector('[data-gameplay-content]'); this.saveStatus = this.root.querySelector('[data-save-status]');
     this.mapPanel = this.root.querySelector('[data-world-map]'); this.mapCanvas = this.root.querySelector('[data-world-map-canvas]'); this.mapCurrent = this.root.querySelector('[data-map-current]');
+    this.vitalsPanel = this.root.querySelector('[data-vitals]'); this.healthValue = this.root.querySelector('[data-health-value]'); this.healthFill = this.root.querySelector('[data-health-fill]');
+    this.threatPanel = this.root.querySelector('[data-threat]'); this.threatState = this.root.querySelector('[data-threat-state]');
     this.abilityIndicator = this.root.querySelector('[data-ability-indicator]'); this.abilityTitle = this.root.querySelector('[data-ability-title]'); this.abilityDetail = this.root.querySelector('[data-ability-detail]'); this.abilityProgress = this.root.querySelector('[data-ability-progress]');
     this.phaseNode = this.root.querySelector('[data-phase]'); this.objectiveNode = this.root.querySelector('[data-objective]'); this.bannerNode = this.root.querySelector('[data-phase-banner]'); this.dialogueNode = this.root.querySelector('[data-dialogue]'); this.speakerNode = this.root.querySelector('[data-speaker]'); this.dialogueTextNode = this.root.querySelector('[data-dialogue-text]'); this.endingNode = this.root.querySelector('[data-ending]'); this.endingTextNode = this.root.querySelector('[data-ending-text]');
     this.root.addEventListener('click', (event) => {
@@ -150,6 +152,20 @@ export class HUDController {
     }
     const player = project(snapshot.position.x, snapshot.position.z); ctx.beginPath(); ctx.arc(player.x, player.y, 7, 0, Math.PI * 2); ctx.fillStyle = '#df4c54'; ctx.fill(); ctx.strokeStyle = '#fff0da'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = 'rgba(238,226,206,0.62)'; ctx.font = '10px monospace'; ctx.textAlign = 'left'; ctx.fillText('N ↑', pad, 14);
+  }
+  updateVitals(vitals) {
+    if (!vitals || !this.healthValue || !this.healthFill) return;
+    const maximum = Math.max(1, Number(vitals.maximum) || 100); const health = Math.max(0, Math.min(maximum, Number(vitals.health) || 0));
+    this.healthValue.textContent = `${Math.ceil(health)} / ${Math.ceil(maximum)}`; this.healthFill.style.width = `${health / maximum * 100}%`;
+    this.vitalsPanel?.classList.toggle('low', health / maximum <= 0.35);
+  }
+  updateMonster(monster) {
+    if (!this.threatPanel || !this.threatState) return;
+    const state = monster?.state ?? 'dormant'; const visible = state !== 'dormant' && state !== 'patrol' && state !== 'listening' || Number(monster?.alert) > 0.28;
+    this.threatPanel.hidden = !visible;
+    const labels = { investigate: 'A SOUND DREW IT CLOSER', stalk: 'IT IS WATCHING', chase: 'IT HAS SEEN YOU', search: 'IT IS SEARCHING', attack: 'IT IS WITHIN REACH', recover: 'IT IS MOVING AGAIN', return: 'IT IS LEAVING' };
+    this.threatState.textContent = labels[state] ?? (visible ? 'SOMETHING IS NEARBY' : '');
+    this.threatPanel.dataset.state = state;
   }
   setAbilityStatus(status) {
     if (!this.abilityIndicator || !status) return;

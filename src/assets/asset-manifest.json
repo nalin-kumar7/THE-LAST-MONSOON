@@ -116,19 +116,19 @@
       "verification": "Fifteen resident profiles, bilingual authored dialogue, routines, knowledge, trust, suspicion, bounded interaction memory and rupee trading covered by headless tests; browser visual and live interaction verification pending"
     },
     {
-      "assetId": "CHAR-DEVGAON-MONSTER-PLACEHOLDER",
-      "displayName": "The Figure temporary monster placeholder",
+      "assetId": "CHAR-DEVGAON-RAIN-BOUND",
+      "displayName": "The Rain-Bound — articulated Devgaon well entity prototype",
       "assetType": "character",
-      "sourceFile": "src/world/VillageSliceWorld.js",
+      "sourceFile": "src/story/DevgaonMonster.js",
       "runtimeFile": null,
       "licenseId": "ORIGINAL-CODE",
       "rightsHolder": "Project source",
-      "rightsScope": "Generic fictional procedural horror placeholder only",
+      "rightsScope": "Original procedural prototype geometry/material parameters only; not final canon, production sculpt, skeletal rig or recorded performance",
       "status": "prototype",
       "dependencies": [
         "three@0.180.0"
       ],
-      "verification": "Vision/hearing/chase/search/hide/escape state machine is unit-tested; 3D collision and visual runtime not browser-tested"
+      "verification": "Hierarchical transform animation and scalar PBR materials implemented in source; browser appearance, animation and performance not tested"
     },
     {
       "assetId": "AUDIO-DEVGAON-PROCEDURAL-SOUNDSCAPE",
@@ -349,6 +349,62 @@
       "status": "prototype",
       "dependencies": [],
       "verification": "Per-slot state round-trip and saved-transform validation covered by headless tests; browser localStorage refresh/reload not tested"
+    },
+    {
+      "assetId": "SYS-MONSTER-AI-FSM",
+      "displayName": "The Rain-Bound finite-state perception, investigation, chase, attack and recovery AI",
+      "assetType": "ai-system",
+      "sourceFile": "src/story/MonsterBrain.js",
+      "runtimeFile": "src/world/VillageSliceWorld.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original source code; local A* uses existing collision/obstacle navigation",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Patrol/listen/sensory memory/investigate/stalk/chase/search/attack/recover/return and bounded perception are covered by Node tests; browser navigation/LOS not verified"
+    },
+    {
+      "assetId": "SYS-PLAYER-VITALS",
+      "displayName": "Player vitality and monster damage integration",
+      "assetType": "gameplay-system",
+      "sourceFile": "src/gameplay/PlayerVitals.js",
+      "runtimeFile": "src/app/GameApplication.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original player health and save logic",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Damage, invulnerability and validated restore are headless-tested; in-game health UI and damage encounter not browser-tested"
+    },
+    {
+      "assetId": "VFX-DEVGAON-HORROR-EVENTS",
+      "displayName": "Story-gated supernatural environmental events",
+      "assetType": "vfx-system",
+      "sourceFile": "src/story/HorrorEventDirector.js",
+      "runtimeFile": "src/world/VillageSliceWorld.js",
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Original procedural scene meshes and event logic",
+      "status": "prototype",
+      "dependencies": [
+        "three@0.180.0"
+      ],
+      "verification": "Phase gating, cooldown, random offsets and once-only persistence covered by Node tests; browser timing and visuals not verified"
+    },
+    {
+      "assetId": "AUDIO-RAIN-BOUND-CUES",
+      "displayName": "Procedural spatialized Rain-Bound and supernatural audio cues",
+      "assetType": "audio-system",
+      "sourceFile": "src/audio/VillageSoundscape.js",
+      "runtimeFile": null,
+      "licenseId": "ORIGINAL-CODE",
+      "rightsHolder": "Project source",
+      "rightsScope": "Synthesized Web Audio oscillators, filters and panner nodes only; no external recordings",
+      "status": "prototype",
+      "dependencies": [],
+      "verification": "Cue generation and HRTF panner/source placement implemented in source; browser autoplay, listener pose, output and mix not tested"
     }
   ]
 }

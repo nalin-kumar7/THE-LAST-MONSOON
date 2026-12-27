@@ -74,8 +74,10 @@ test('monster hears sprinting, pursues last known position and can be escaped by
   const heard = brain.update(0.1, monster, { x: 0, z: 15 }, { lineOfSight: false, playerSpeed: 6.2 });
   assert.equal(heard.state, 'chase');
   const hidden = brain.update(8, monster, { x: 0, z: 15 }, { hidden: true, playerSpeed: 0, lineOfSight: false });
-  assert.equal(hidden.escaped, true);
-  assert.notEqual(hidden.state, 'attack');
+  assert.equal(hidden.escaped, false, 'the creature should search briefly rather than instantly abandoning the trail');
+  const recovered = brain.update(5, monster, { x: 0, z: 15 }, { hidden: true, playerSpeed: 0, lineOfSight: false });
+  assert.equal(recovered.escaped, true);
+  assert.notEqual(recovered.state, 'attack');
 });
 
 test('monster movement is resolved against the same static collision world as the player', () => {

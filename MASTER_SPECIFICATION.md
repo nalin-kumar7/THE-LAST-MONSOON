@@ -208,23 +208,13 @@ Potential sensors include distance/field-of-view checks, line-of-sight raycasts,
 
 ### 7.1 Canon and design gate
 
-**TBD:** monster identity, count, silhouette, origin, mythology, abilities, limitations, movement, attack capabilities, vulnerability, lore rules and narrative role. No monster design is canonical until the story bible establishes it.
+**Phase 9 implementation direction (owner supplied 2026-12-27):** one original main entity provisionally named *The Rain-Bound*, tied to the Devgaon sealed well. Its current procedural clay-mask/shrouded silhouette is a technical prototype for this vertical slice, not final global canon or finished production art. Its final mythology, origin, narrative role, vulnerabilities and appearance still require the story bible and visual review. No real-world creature, deity or folklore identity is asserted.
 
 ### 7.2 AI runtime contract
 
-The monster system must be data driven and support:
+The system must support explicit guarded finite-state transitions, separate vision/hearing stimuli, field-of-view and line-of-sight checks, last-known-position memory, local obstacle-aware path following, investigation/search/recovery, finite attack wind-up/range validation, audio/animation/VFX state signals, encounter reset/checkpoint persistence, and bounded update intervals. Never give the entity direct knowledge of the player's current location unless an actual sensory stimulus justifies it.
 
-- explicit lifecycle/state definitions and guarded transitions;
-- perception and stimulus integration;
-- target selection and last-known-position memory;
-- navigation/path following and local obstacle response;
-- search, investigation, pursuit, disengage and authored cinematic states where approved;
-- deterministic encounter triggers and difficulty parameters;
-- audio/animation/VFX signals emitted from state changes;
-- encounter boundaries, reset/respawn policy and checkpoint integration;
-- debug visualization for state, target, path, perception cone and transition reason.
-
-**PROVISIONAL testable state template (not a claim about the final creature):** Dormant → Investigate → Pursue → Search → Return/Reset, with Stunned/Disabled or Cinematic states only if the approved monster design requires them. State timing, sensory thresholds and player counterplay are TBD.
+**Phase 9 prototype state set:** Dormant, Patrol, Listening, Investigate, Stalk, Chase, Search, Attack, Recover and Return. The current local navigation uses A* over the existing collision world; it is not a full Recast/Detour navmesh. The procedural Rain-Bound rig uses hierarchical transform animation, not a skinned skeletal mesh or inverse kinematics. Perception, movement speed, damage, memory, search, attack and hiding parameters remain tunable data.
 
 ### 7.3 Horror pacing constraints
 
@@ -443,9 +433,15 @@ Populate Devgaon with the eleven owner-requested named residents plus ordinary b
 
 Build on the existing world interaction registry and Devgaon chapter rather than creating duplicate world/story state. Provide nearby contextual interaction prompts; opening/closing doors; pickups; readable letters/notes; inspectable objects; an item inventory with names/descriptions and supported item use; an investigation notebook for discovered clues, documents and photographs; a mission/objective tracker wired to existing chapter flags and story progression; and a basic save/load flow for inventory, evidence, mission/chapter progress and player progression/position. Add simple readable HUD panels for inventory, notebook, objectives and pause/save controls while preserving the current crimson/dark identity. Missing/corrupt save sections must fail safely and report partial restoration. Advanced photography, radio, complex stealth and unrelated large systems are explicitly outside this phase and remain future work. Phase 8 runtime acceptance requires actual browser gameplay checks and a successful production build; headless tests alone are insufficient.
 
-### Phases 9–13 — TBD
+### Phase 9 — Monster AI and supernatural horror (owner-directed scope, 2026-12-27)
 
-No owner-authored scope for Phases 9, 10, 11, 12 or 13 is present in the current project specification or supplied materials. Do not infer or invent their content. Each phase must be defined and approved by the project owner before implementation. Final integration and release acceptance are deferred until those specifications exist and all phase gates are complete.
+Implement one original Devgaon supernatural entity with a distinctive prototype silhouette, articulated movement states and a finite-state AI: patrol/listen, sound and visual perception, investigation of a last-known stimulus, stalk/chase, search, attack with wind-up and valid-range checks, recovery and return to patrol. Integrate movement noise/crouching, lantern visibility, authored hiding spots, environmental distractions, player vitality/damage, day/sunset/night progression, the existing A* obstacle planner, save/load of encounter and one-shot horror-event history, and restrained story-gated atmospheric events. Add spatialized generated audio cues and HUD threat/health feedback using existing audio/UI infrastructure. Do not expand to multiple enemies or add advanced photography/radio systems.
+
+**Phase 9 implementation limitations:** current creature mesh is a procedural hierarchical rig with prototype PBR material parameters, not final sculpted geometry, authored texture maps, skin weights, IK or motion capture. Audio is procedural Web Audio synthesis, not production recordings/voice acting. The local A* planner operates against registered static collision boxes; dynamic actor avoidance and a full navmesh are not present. Runtime/browser/GPU/audio verification and a production build remain required; source tests alone do not satisfy final runtime acceptance.
+
+### Phases 10–13 — TBD
+
+No owner-authored scope for Phases 10, 11, 12 or 13 is present in the current project specification or supplied materials. Do not infer or invent their content. Each phase must be defined and approved by the project owner before implementation. Final integration and release acceptance are deferred until those specifications exist and all phase gates are complete.
 
 The phase ordering above follows the owner-supplied Phase 0–8 work. Any later owner-provided full phase brief supersedes provisional sequencing.
 
@@ -504,7 +500,7 @@ A compact laterite road runs from the south bus stop through five modest mud/pla
 - **Kamala — tea shop owner:** sequential dialogue about the monsoon and the sealed well; a repeated shop interaction grants one cutting chai.
 - **Raghu — samosa seller:** dialogue about the bus and old well; a repeated shop interaction grants one samosa.
 - **Shankar — villager:** daytime waypoint routine and escalating warnings about the banyan, the missing girl and voices in the rain.
-- **The figure:** a procedural non-canonical monster placeholder. Gameplay perception uses a facing cone, distance, static-wall line of sight and movement noise; chase/search memory and collision-resolved motion are explicit. Hiding in the tea-stall storeroom breaks an alert after seven continuous hidden seconds; a separated player may also escape after the monster searches the last known location.
+- **Historical Phase 4 creature:** the original first-slice implementation used a procedural non-canonical figure placeholder with basic perception/chase/hiding. Phase 9 supersedes that presentation with The Rain-Bound prototype and its expanded FSM; neither design establishes final global story canon.
 
 All NPC content must remain data-driven and eventually localized. Temporary procedural character geometry must not be interpreted as approved creator likeness assets.
 

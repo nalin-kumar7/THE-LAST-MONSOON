@@ -8,9 +8,9 @@
 
 **Current branch:** `full-game-development`
 
-**Current phase:** Phase 8 — Basic gameplay and investigation foundation (source implemented; runtime acceptance blocked)
+**Current phase:** Phase 9 — Monster AI and supernatural horror (source implemented; runtime acceptance blocked)
 
-**Overall status:** **Phase 0–7 is preserved as an exact Git baseline. Phase 8 is implemented and headless-tested on the development branch, but Vite/browser gameplay and production build remain unverified. Phases 9–13 are unspecified and not started.**
+**Overall status:** **Phase 0–7 remains preserved as an exact Git baseline. Phase 8 and Phase 9 source implementations are on `full-game-development`; their browser/runtime and production-build acceptance remain blocked by the development environment network/dependency issue. Phase 9 headless tests pass. Phases 10–13 remain unspecified and not started.**
 
 ## 1. Execution summary
 
@@ -690,4 +690,47 @@ The npm registry previously failed DNS lookup with `EAI_AGAIN registry.npmjs.org
 
 ## Future phase specification status
 
-The currently available repository and conversation materials do not contain actionable requirements for Phases 9, 10, 11, 12 or 13. They are recorded as **TBD / NOT STARTED**. Do not create phase systems, dependencies or commits for them until their owner-authored specifications are supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
+The owner has now supplied the Phase 9 specification, and its source implementation is recorded below. Phases 10, 11, 12 and 13 remain **TBD / NOT STARTED** until their owner-authored specifications are supplied. Final integration and Windows delivery are deferred until Phase 13 is specified and implemented.
+
+
+## Phase 9 — Monster AI and supernatural horror (2026-12-27)
+
+**Branch:** `full-game-development`
+**Baseline:** `phase-0-7-baseline` and `phase-0-7-checkpoint` remain at `e48321ba2966944af8d1f7af8e4fa627116705f8`.
+**Status:** **SOURCE IMPLEMENTATION COMPLETE / RUNTIME ACCEPTANCE PENDING.**
+
+### Implementation
+
+- Added one provisional main creature, **The Rain-Bound**, built by `src/story/DevgaonMonster.js`: asymmetric hunched silhouette, clay-mask face, long arms/fingers and trailing shroud. Its animator uses hierarchical transform poses for idle/breathing, listening, patrol, investigation/stalk, chase, search, attack, recover and return. It is not a skinned skeletal rig, IK, motion matching or final production art.
+- Replaced the former basic direct pursuit controller with `MonsterBrain` FSM states: dormant, patrol, listening, investigate, stalk, chase, search, attack, recover and return. It uses FOV/range/LOS, movement noise, lantern visibility, rain hearing attenuation, environmental distractions and last-known-position memory. No omniscient player tracking is used.
+- Reused `NpcObstacleNavigation` local A* and `CollisionWorld` capsule movement for monster pathing/collision; LOS is sampled at ~0.14 s, path replans at ~1.15 s or after a blocked path. This is static-collider local navigation, not Recast/Detour or dynamic crowd navigation.
+- Integrated crouch/walk/run/sprint noise, existing lantern, character ability perception/noise modifiers, cupboards and storeroom hiding, and the well-bell distraction. High-concealment hiding prevents automatic detection; the lower-concealment storeroom can be found probabilistically during close search.
+- Added `PlayerVitals` with health, damage, short invulnerability, defeat recovery, HUD feedback and per-character save/restore. Monster position/FSM memory/timers and horror-event cooldown/fired history are included in the existing Phase 8 gameplay save payload.
+- Added `HorrorEventDirector` for phase-gated randomized one-shot distant footsteps, familiar-door opening, roadside silhouette, bell and wet footprints. Existing Devgaon world/weather/lighting systems are reused.
+- Added generated spatial Web Audio cues (breathing, growl, detection, chase, attack, footsteps, bell and whisper) using PannerNode HRTF when available. These are synthesized prototypes, not recorded sounds or voice performances.
+
+### Changed files
+
+New: `src/gameplay/PlayerVitals.js`, `src/story/DevgaonMonster.js`, `src/story/HorrorEventDirector.js`, `tests/phase9-monster-ai.test.js`, `PHASE9_MONSTER_AI_REPORT.md`.
+
+Modified: `src/app/GameApplication.js`, `src/audio/VillageSoundscape.js`, `src/player/PlayerController.js`, `src/story/MonsterBrain.js`, `src/styles.css`, `src/ui/HUDController.js`, `src/world/VillageSliceWorld.js`, `tests/village-chapter.test.js`, `src/assets/asset-manifest.json`, `scripts/check-project.js`, `MASTER_SPECIFICATION.md`, `DEVELOPMENT_STATUS.md`, `DEVELOPMENT_ROADMAP.md`, `ASSET_MANIFEST.md`, `KNOWN_ISSUES.md`.
+
+### Verification actually run
+
+| Command | Result |
+|---|---|
+| `node --test tests/phase9-monster-ai.test.js` | **PASS — 17/17** |
+| `node --test tests/character-abilities.test.js tests/village-chapter.test.js` | **PASS — 12/12** |
+| `node --test tests/*.test.js` | **PASS — 108/108, 0 failed, 0 skipped** |
+| `npm run check` | **PASS — 46 required files, 64 JavaScript syntax checks, all relative imports resolved, 29 asset manifest records** |
+| `git diff --check` | **PASS** |
+
+### Runtime status and known limitations
+
+`npm run build` was attempted and failed with exit 127: `sh: 1: vite: not found`. The Vite development server was not launched because the executable is absent.
+
+The environment still has no installed `node_modules` and no `package-lock.json`. Previous direct diagnosis confirmed npm registry DNS (`EAI_AGAIN`), failed outbound HTTPS and no usable proxy. `vite` and `three` are not installed. No Vite server, browser, WebGL, creature rendering/animation, live LOS, audio playback, actual encounter or production build has been tested.
+
+The creature uses primitive procedural meshes and scalar PBR material settings, not authored albedo/normal/roughness/metal/AO/displacement maps, skinning, IK or mocap. The AI uses registered static AABB collisions and local A*, not a full navmesh or dynamic obstacle avoidance. Hearing is distance/intensity-based, not full room-acoustic simulation. Supernatural beats are simple world triggers, not full cutscenes. Audio is synthesized Web Audio, not production foley. Performance (FPS/CPU/GPU/memory) is unmeasured. Existing weather/fog/post-FX are reused; true GI, volumetric light shafts, SSR and motion matching are not claimed. See `PHASE9_MONSTER_AI_REPORT.md` and `KNOWN_ISSUES.md`.
+
+**Acceptance decision: Phase 9 source implementation is complete and available headless tests pass; Phase 9 is not runtime-accepted.** Browser/gameplay, save/load encounter, audio/visual and production-build checks remain outstanding. Do not infer runtime success from the 108 passing Node tests. Phases 10–13 remain TBD and have not started.

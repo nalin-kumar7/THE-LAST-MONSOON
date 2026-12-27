@@ -1,10 +1,13 @@
 import * as THREE from 'three';
 import { createProceduralCharacter, ProceduralCharacterAnimator } from '../characters/ProceduralCharacter.js';
-import { MonsterBrain, resolveMonsterMotion } from '../story/MonsterBrain.js';
+import { MonsterBrain } from '../story/MonsterBrain.js';
+import { createDevgaonMonster } from '../story/DevgaonMonster.js';
+import { HorrorEventDirector } from '../story/HorrorEventDirector.js';
 import { VillageSoundscape } from '../audio/VillageSoundscape.js';
 import { DevgaonWorldExpansion } from './DevgaonWorldExpansion.js';
 import { sampleDevgaonElevation, getDevgaonWorldSnapshot } from './DevgaonWorldMap.js';
 import { DEVGAON_NPCS, VillagePopulationSystem } from './VillagePopulation.js';
+import { NpcObstacleNavigation } from './NpcObstacleNavigation.js';
 
 const MAT = {
   earth: new THREE.MeshStandardMaterial({ color: 0x68533b, roughness: 1 }),
@@ -29,14 +32,18 @@ export class VillageSliceWorld {
     this.group = new THREE.Group(); this.group.name = 'Devgaon — Village Slice';
     this.colliders = []; this.cameraBlockers = []; this.wetMaterials = []; this.rain = null; this.splashes = null; this.puddles = []; this.ripples = [];
     this.lamps = []; this.npcs = []; this.population = new VillagePopulationSystem(); this.clock = 0; this.phase = 'day'; this.playerHidden = false; this.caughtHandled = false;
-    this.monsterBrain = new MonsterBrain(); this.monsterRoot = null; this.monsterOrigin = { x: 0.5, z: -39.5 }; this.monsterReleased = false;
+    this.monsterBrain = new MonsterBrain(); this.monsterRoot = null; this.monsterAnimator = null; this.monsterOrigin = { x: 0.5, z: -39.5 }; this.monsterReleased = false;
+    this.monsterPatrolRoute = [{ x: 0.5, z: -39.5 }, { x: 0.2, z: -34 }, { x: 0.15, z: -25 }, { x: -0.15, z: -14 }, { x: 0.5, z: -39.5 }];
+    this.monsterNavigation = new NpcObstacleNavigation({ cellSize: 1.25, radius: 0.48, height: 2.8, maxNodes: 1600, searchMargin: 22, arrivalRadius: 1.5 });
+    this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0; this.monsterBlockedTime = 0; this.monsterPerceptionTimer = 0; this.monsterLosCache = false; this.monsterFootstepTimer = 0; this.monsterBreathTimer = 0; this.activeNoiseEvent = null;
+    this.horrorDirector = new HorrorEventDirector(); this.shadowFigure = null; this.shadowFigureTimer = 0; this.followingFootstepsTimer = 0; this.followingFootstepsSource = null; this.horrorViewDirection = new THREE.Vector3(); this.footprintsTimer = 0; this.familiarDoorEvent = null; this.bellEventTimer = 0; this.hideSpots = []; this.activeHideSpot = null;
     this.soundscape = new VillageSoundscape(logger); this.stats = { instances: 0, objects: 0, spatialCells: 0, villageHouses: 5, npcCount: DEVGAON_NPCS.length };
     this.player = null; this.characterAnimator = null; this.currentLayer = 'surface'; this.expansion = null; this.playerController = null; this.surfaceCameraBlockers = null;
   }
 
   async build() {
     this.addTerrainAndRoad(); this.addVillageHouses(); this.addShops(); this.addTreesAndStreetProps(); this.addLightingProps();
-    this.addNPCs(); this.addWellAndEvidence(); this.addHidingPlace(); this.addVillageGate(); this.addPlayer(); this.addWeather(); this.addMonster();
+    this.addNPCs(); this.addWellAndEvidence(); this.addHidingPlace(); this.addVillageGate(); this.addPlayer(); this.addWeather(); this.addMonster(); this.addHorrorEventProps();
     this.scene.add(this.group);
     this.expansion = new DevgaonWorldExpansion(this.scene, this, { collisionWorld: this.collisionWorld, interactionSystem: this.interactionSystem, logger: this.logger, quality: this.quality }).build();
     this.logger?.info('village', 'Devgaon village chapter generated.', { houses: 5, npcs: this.npcs.length, interactions: this.interactionSystem?.diagnostics().registered ?? 0 });
@@ -145,14 +152,15 @@ export class VillageSliceWorld {
     const door = this.box(root, 'Weathered wooden door', [0.12, 2.05, 1.0], [front * 2.17, 1.08, 0], MAT.wood); door.visible = true;
     const doorCollider = { minX: home.x + front * 2.10 - 0.12, maxX: home.x + front * 2.10 + 0.12, minZ: home.z - 0.52, maxZ: home.z + 0.52, minY: 0, maxY: 2.1, id: `${home.id}-door` };
     this.colliders.push(doorCollider);
-    let doorOpen = false;
+    let houseRecord = null;
     const doorId = `door-${home.id}`;
     this.interactionSystem.register({ id: doorId, type: 'door', label: `${home.id} house door`, prompt: 'E  OPEN HOUSE DOOR', object: door, position: () => door.getWorldPosition(new THREE.Vector3()), range: 2.5, interact: () => {
       const record = this.interactionSystem.records.get(doorId);
-      if (!doorOpen) { this.collisionWorld?.removeBox(doorCollider.id); doorOpen = true; door.rotation.y = front * 1.08; if (record) record.prompt = 'E  CLOSE HOUSE DOOR'; return { speaker: 'YOU', text: 'The wooden door creaks open.' }; }
+      if (houseRecord?.doorOpening) return { speaker: 'YOU', text: 'The door is slowly moving by itself.' };
+      if (!houseRecord?.doorOpen) { this.collisionWorld?.removeBox(doorCollider.id); if (houseRecord) houseRecord.doorOpen = true; door.rotation.y = front * 1.08; if (record) record.prompt = 'E  CLOSE HOUSE DOOR'; return { speaker: 'YOU', text: 'The wooden door creaks open.' }; }
       const nearDoorway = this.player && Math.abs(this.player.position.x - (home.x + front * 2.15)) < 0.85 && Math.abs(this.player.position.z - home.z) < 0.9;
       if (nearDoorway) return { speaker: 'YOU', text: 'Step clear of the doorway before closing it.' };
-      if (this.collisionWorld) this.collisionWorld.addBox(doorCollider); doorOpen = false; door.rotation.y = 0; if (record) record.prompt = 'E  OPEN HOUSE DOOR'; return { speaker: 'YOU', text: 'You close the wooden door.' };
+      if (this.collisionWorld) this.collisionWorld.addBox(doorCollider); if (houseRecord) houseRecord.doorOpen = false; door.rotation.y = 0; if (record) record.prompt = 'E  OPEN HOUSE DOOR'; return { speaker: 'YOU', text: 'You close the wooden door.' };
     } });
     // Clay-tiled pitched roof with individually readable tile courses.
     const roofL = this.box(root, 'Clay roof west slope', [2.85, 0.2, 5.15], [-0.98, 2.78, 0], MAT.tile, -0.43);
@@ -188,7 +196,14 @@ export class VillageSliceWorld {
     this.colliders.push({ minX: frontX - 0.16, maxX: frontX + 0.16, minZ: gz + 0.83, maxZ: gz + 2.2, minY: 0, maxY: h, id: `${home.id}-front-right` });
     // The wall meshes also act as camera/monster line-of-sight occluders.
     root.traverse((object) => { if (object.isMesh && /wall|pier|lintel/i.test(object.name)) this.cameraBlockers.push(object); });
-    this.houses ??= []; this.houses.push({ root, lamp, door, front, home });
+    this.cameraBlockers.push(door);
+    this.houses ??= []; houseRecord = { root, lamp, door, doorCollider, front, home, doorOpen: false, doorOpening: false }; this.houses.push(houseRecord);
+    if (index === 0 || index === 2) {
+      const cupboard = this.box(root, 'Tall teak cupboard hiding place', [0.92, 1.86, 0.58], [-0.92, 0.94, 1.18], MAT.darkWood);
+      const hidePoint = root.localToWorld(new THREE.Vector3(-0.72, 0, 1.48));
+      const exitPoint = root.localToWorld(new THREE.Vector3(0.72, 0, 1.48));
+      this.registerHidingSpot({ id: `house-cupboard-${index}`, label: 'Cupboard', object: cupboard, position: hidePoint, exit: exitPoint, concealment: 0.93 });
+    }
     if (index === 0) this.registerInteriorClue(root, home);
   }
 
@@ -221,7 +236,6 @@ export class VillageSliceWorld {
     this.colliders.push({ minX: -7.4, maxX: -5.0, minZ: -7.2, maxZ: -7.0, minY: 0, maxY: 2.5, id: 'tea-store-back-wall' });
     this.colliders.push({ minX: -7.4, maxX: -7.2, minZ: -7.1, maxZ: -5.05, minY: 0, maxY: 2.5, id: 'tea-store-left-wall' });
     this.colliders.push({ minX: -5.2, maxX: -5.0, minZ: -7.1, maxZ: -5.05, minY: 0, maxY: 2.5, id: 'tea-store-right-wall' });
-    this.interactionSystem.register({ id: 'village-hide-spot', type: 'environment', label: 'Storeroom', prompt: 'E  HIDE IN THE STOREROOM', object: this.hideObject, range: 2.6, interact: () => { this.enterHiding(); return { speaker: 'YOU', text: 'You pull the shutter almost closed. Something heavy scrapes across the road outside.' }; } });
     this.collectedWorldItems = new Set();
     const lantern = new THREE.Group(); lantern.position.set(1.65, this.sampleGroundHeight(1.65, 12.5), 12.5); this.add(lantern, this.group, 'Oil lantern pickup');
     const lanternBody = this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.34, 10), MAT.metal), lantern, 'Brass oil lantern'); lanternBody.position.y = 0.24;
@@ -338,53 +352,45 @@ export class VillageSliceWorld {
     const bellBeam = this.box(well, 'Old bell cross beam', [3.6, 0.14, 0.16], [0, 3.0, 0], MAT.wood);
     const rope = this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.0, 7), MAT.darkWood), well, 'Bell rope'); rope.position.set(0, 2.0, 0.12);
     const bell = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), MAT.metal), well, 'Iron bell'); bell.position.set(0, 2.35, 0.12);
-    this.bellRopeObject = rope;
+    this.bellMesh = bell; this.bellRoot = well; this.bellRopeObject = rope;
     this.evidenceMesh = this.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshStandardMaterial({ color: 0xd3a65c, emissive: 0x7b4318, emissiveIntensity: 0.55, metalness: 0.72, roughness: 0.24 })), well, 'Brass anklet evidence');
     this.evidenceMesh.position.set(1.75, 0.48, 0.1); this.evidenceMesh.visible = false;
     this.interactionSystem.register({ id: 'sealed-well-evidence', type: 'inspectable', label: 'The loose stone at the well', prompt: 'E  SEARCH BENEATH THE LOOSE STONE', object: well, range: 3.3, visible: () => this.chapter.canInspectEvidence(), interact: () => {
       const result = this.chapter.findEvidence(); if (result.ok) { this.evidenceMesh.visible = true; this.stormQueued = true; }
       return { speaker: result.speaker ?? 'OLD WELL', text: result.text, objective: result.objective, itemPickup: result.ok ? 'brass-anklet' : null, notebookEntries: result.ok ? [{ id: 'well-anklet', title: 'Brass anklet beneath the well', description: result.text, type: 'evidence', source: 'Sealed village well' }, { id: 'well-photograph', title: 'Photograph dated 17 July 1998', description: 'The photograph shows the selected protagonist standing beside the well in the same clothes worn now.', type: 'photograph', source: 'Sealed village well' }] : [] };
     } });
-    this.interactionSystem.register({ id: 'village-bell-rope', type: 'inspectable', label: 'Bell rope', prompt: 'E  EXAMINE THE BELL ROPE', object: rope, position: () => rope.getWorldPosition(new THREE.Vector3()), range: 2.8, visible: () => this.phase !== 'day', interact: () => { const clue = this.chapter.inspectOptionalClue('bell-rope'); return { speaker: 'OLD WELL', text: clue.text, notebookEntries: [{ id: 'bell-rope', title: 'The tied bell rope', description: clue.text, type: 'clue', source: 'Sealed village well' }] }; } });
+    this.interactionSystem.register({ id: 'village-bell-rope', type: 'inspectable', label: 'Bell rope', prompt: 'E  EXAMINE THE BELL ROPE', object: rope, position: () => rope.getWorldPosition(new THREE.Vector3()), range: 2.8, visible: () => this.phase !== 'day', interact: () => { const clue = this.chapter.inspectOptionalClue('bell-rope'); this.ringWellBell(true); return { speaker: 'OLD WELL', text: clue.text, notebookEntries: [{ id: 'bell-rope', title: 'The tied bell rope', description: clue.text, type: 'clue', source: 'Sealed village well' }] }; } });
     this.add(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.15, 0.16, 10), new THREE.MeshStandardMaterial({ color: 0x8f6a43, roughness: 1 })), well, 'Offering bowl').position.set(-1.3, 0.08, 0.3);
   }
 
   addHidingPlace() {
-    // A narrow, readable cover pocket behind the tea shop, with visual shutter and sacks.
     this.hidePosition = { x: -6.35, y: this.sampleGroundHeight(-6.35, -6.1), z: -6.1 };
-  }
-  setPickupCollected(itemId, collected = true) {
-    const pickup = this.worldPickups?.get(itemId);
-    if (!pickup) return false;
-    if (collected) this.collectedWorldItems.add(itemId); else this.collectedWorldItems.delete(itemId);
-    pickup.visible = !collected;
-    return true;
+    const shutter = this.hideObject;
+    this.registerHidingSpot({ id: 'tea-stall-storeroom', label: 'Storeroom', object: shutter, position: this.hidePosition, exit: { x: -4.55, y: this.sampleGroundHeight(-4.55, -6.2), z: -6.2 }, concealment: 0.62 });
   }
 
-  setPlayerLanternEnabled(enabled, player = this.player) {
-    if (!player) return false;
-    if (!this.playerLantern) {
-      this.playerLantern = new THREE.PointLight(0xffbd78, 2.0, 11, 1.7);
-      this.playerLantern.position.set(0.24, 1.18, 0.28);
-      this.playerLantern.castShadow = false;
-      player.add(this.playerLantern);
-    } else if (this.playerLantern.parent !== player) {
-      this.playerLantern.parent?.remove(this.playerLantern);
-      player.add(this.playerLantern);
-    }
-    this.playerLantern.visible = Boolean(enabled);
-    return true;
+  registerHidingSpot({ id, label, object, position, exit, concealment = 0.85 }) {
+    const spot = { id, label, object, position: { x: position.x, y: position.y ?? this.sampleGroundHeight(position.x, position.z), z: position.z }, exit: { x: exit.x, y: exit.y ?? this.sampleGroundHeight(exit.x, exit.z), z: exit.z }, concealment };
+    this.hideSpots.push(spot);
+    this.interactionSystem.register({ id: `hide-${id}`, type: 'environment', label, prompt: `E  HIDE IN ${label.toUpperCase()}`, object, position: () => object.getWorldPosition(new THREE.Vector3()), range: 2.65, interact: () => {
+      this.enterHiding(spot);
+      return { speaker: 'YOU', text: `You slip into the ${label.toLowerCase()} and hold still. Rain ticks against the wood outside.` };
+    } });
+    return spot;
   }
 
-  enterHiding() {
-    if (this.playerHidden || !this.player) return false;
-    this.player.position.set(this.hidePosition.x, this.hidePosition.y, this.hidePosition.z);
-    this.player.visible = false; this.playerHidden = true; this.chapter.setHidden(true); return true;
+  enterHiding(spot = this.hideSpots[0]) {
+    if (this.playerHidden || !this.player || !spot) return false;
+    this.activeHideSpot = spot;
+    this.player.position.set(spot.position.x, spot.position.y, spot.position.z);
+    this.player.visible = false; this.playerHidden = true; this.hiddenElapsed = 0; this.chapter.setHidden(true); return true;
   }
   exitHiding() {
     if (!this.playerHidden || !this.player) return false;
-    this.player.visible = true; this.player.position.set(-4.55, this.sampleGroundHeight(-4.55, -6.2), -6.2);
-    this.playerHidden = false; this.chapter.setHidden(false); return true;
+    const spot = this.activeHideSpot;
+    const exit = spot?.exit ?? { x: -4.55, y: this.sampleGroundHeight(-4.55, -6.2), z: -6.2 };
+    this.player.visible = true; this.player.position.set(exit.x, exit.y, exit.z);
+    this.playerHidden = false; this.hiddenElapsed = 0; this.activeHideSpot = null; this.chapter.setHidden(false); return true;
   }
 
   addVillageGate() {
@@ -416,13 +422,28 @@ export class VillageSliceWorld {
   }
 
   addMonster() {
-    const root = new THREE.Group(); root.position.set(this.monsterOrigin.x, this.sampleGroundHeight(this.monsterOrigin.x, this.monsterOrigin.z), this.monsterOrigin.z); root.name = 'The figure from the sealed well'; this.add(root, this.group, 'The figure from the sealed well');
-    const robe = new THREE.MeshStandardMaterial({ color: 0x101315, roughness: 0.98 }); const skin = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.92 });
-    const torso = this.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 1.38, 5, 10), robe), root, 'Monster soaked black shroud'); torso.position.y = 1.45; torso.scale.set(1.05, 1.12, 0.78); torso.castShadow = true;
-    const head = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), skin), root, 'Monster featureless head'); head.position.y = 2.65; head.scale.set(0.82, 1.2, 0.84);
-    for (const x of [-0.12, 0.12]) { const eye = this.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3428 })), root, 'Monster red eye'); eye.position.set(x, 2.7, 0.25); }
-    for (const side of [-1, 1]) { const arm = this.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.92, 3, 7), robe), root, 'Monster hanging arm'); arm.position.set(side * 0.58, 1.48, 0.05); arm.rotation.z = side * -0.24; }
-    root.visible = false; this.monsterRoot = root;
+    const rig = createDevgaonMonster(THREE);
+    const root = rig.root; root.position.set(this.monsterOrigin.x, this.sampleGroundHeight(this.monsterOrigin.x, this.monsterOrigin.z), this.monsterOrigin.z);
+    this.add(root, this.group, 'The Rain-Bound — original Devgaon supernatural entity');
+    this.monsterRoot = root; this.monsterAnimator = rig.animator;
+    this.monsterRoot.userData.aiState = 'dormant';
+    this.monsterFootstepTimer = 0.2; this.monsterBreathTimer = 2.5;
+  }
+
+  addHorrorEventProps() {
+    const figure = new THREE.Group(); figure.name = 'Distant road shadow event';
+    const silhouette = new THREE.MeshStandardMaterial({ color: 0x050708, roughness: 1, transparent: true, opacity: 0.92, depthWrite: false });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.22, 1.42, 4, 7), silhouette); body.position.y = 1.12; figure.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), silhouette); head.position.y = 2.05; head.scale.set(0.82, 1.18, 0.82); figure.add(head);
+    const armGeo = new THREE.CapsuleGeometry(0.055, 0.72, 3, 6);
+    for (const side of [-1, 1]) { const arm = new THREE.Mesh(armGeo, silhouette); arm.position.set(side * 0.28, 1.1, 0.02); arm.rotation.z = side * -0.16; figure.add(arm); }
+    figure.visible = false; this.add(figure, this.group, 'Roadside silhouette — one-shot horror event'); this.shadowFigure = figure;
+    this.footprintMeshes = [];
+    const footprintMat = new THREE.MeshBasicMaterial({ color: 0x1a2429, transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide });
+    for (let index = 0; index < 6; index += 1) {
+      const mark = new THREE.Mesh(new THREE.CircleGeometry(0.105, 9), footprintMat); mark.rotation.x = -Math.PI / 2; mark.visible = false;
+      mark.scale.set(index % 2 ? 0.72 : 1, 1.45, 1); this.add(mark, this.group, 'Unexplained wet footprint'); this.footprintMeshes.push(mark);
+    }
   }
 
   hasMonsterLineOfSight(playerPosition) {
@@ -442,7 +463,7 @@ export class VillageSliceWorld {
     this.shopLights?.forEach((light) => { light.intensity = phase === 'day' ? 0.7 : phase === 'sunset' ? 1.6 : 2.4; });
     this.interiorLamps?.forEach((light) => { light.intensity = phase === 'day' ? 0.0 : 0.8; });
     this.population.setPhase(phase);
-    if (phase === 'night') this.monsterRoot.visible = true;
+    if (this.monsterRoot) this.monsterRoot.visible = phase === 'night' && this.monsterReleased;
     if (phase === 'ending') this.monsterRoot.visible = false;
     this.soundscape.setPhase(phase);
   }
@@ -450,7 +471,7 @@ export class VillageSliceWorld {
   update(delta, camera, chapter = this.chapter, playerController = null) {
     if (!Number.isFinite(delta) || delta <= 0) return { caught: false, monster: this.monsterBrain.snapshot() };
     this.playerController = playerController ?? this.playerController;
-    this.clock += delta; this.soundscape.update(delta);
+    this.clock += delta; this.soundscape.setListenerPose(this.player.position, this.player.rotation.y); this.soundscape.update(delta);
     if (this.currentLayer === 'underground') {
       this.expansion?.update(camera, this.player.position, delta);
       return { caught: false, monster: this.monsterBrain.snapshot() };
@@ -506,32 +527,198 @@ export class VillageSliceWorld {
       for (const material of this.wetMaterials) material.userData.setWetness?.(chapter?.phase === 'sunset' ? 0.4 : 0.12);
     }
 
-    if (chapter?.monsterReleased && this.monsterRoot) {
-      if (!this.monsterReleased) { this.monsterReleased = true; this.monsterRoot.yaw = Math.atan2(this.player.position.x - this.monsterRoot.position.x, this.player.position.z - this.monsterRoot.position.z); this.monsterRoot.rotation.y = this.monsterRoot.yaw; this.monsterBrain.release(this.monsterRoot.position); }
-      const position = this.player.position;
-      const before = { x: this.monsterRoot.position.x, z: this.monsterRoot.position.z };
-      const motor = { x: before.x, z: before.z, yaw: this.monsterRoot.yaw ?? this.monsterRoot.rotation.y };
-      const result = this.monsterBrain.update(delta, motor, position, {
-        active: true, hidden: this.playerHidden, playerSpeed: (playerController?.snapshot().speed ?? 0) * (playerController?.noiseMultiplier ?? 1),
-        perceptionMultiplier: playerController?.perceptionMultiplier ?? 1,
-        lineOfSight: this.hasMonsterLineOfSight(position),
-      });
-      const moved = resolveMonsterMotion(this.monsterRoot.position, motor, this.collisionWorld);
-      this.monsterRoot.position.x = moved.x; this.monsterRoot.position.z = moved.z;
-      this.monsterRoot.position.y = this.sampleGroundHeight(moved.x, moved.z);
-      this.monsterRoot.yaw = motor.yaw; this.monsterRoot.rotation.y = motor.yaw ?? 0;
-      if (result.alerted || result.seenPlayer) chapter.markMonsterSeen();
-      if (result.escaped) chapter.markMonsterEscaped();
-      if (result.caught && !this.caughtHandled) { this.caughtHandled = true; return { caught: true, monster: result }; }
-      if (!result.caught) this.caughtHandled = false;
-    }
+    const monsterEncounter = chapter?.monsterReleased && this.monsterRoot ? this.updateMonster(delta, chapter, playerController) : { damage: 0, monster: this.monsterBrain.snapshot() };
+    for (const event of this.horrorDirector.update(delta, { phase: chapter?.phase ?? this.phase, playerPosition: this.player.position, completed: chapter?.completed })) this.triggerHorrorEvent(event);
+    this.updateHorrorPresentation(delta, camera);
     this.expansion?.update(camera, this.player.position, delta);
     this.stats.terrainTiles = this.expansion?.stats.terrainTiles ?? 0; this.stats.spatialCells = this.expansion?.stats.spatialCells ?? 0; this.stats.visibleCells = this.expansion?.stats.visibleCells ?? 0; this.stats.occludedCells = this.expansion?.stats.occludedCells ?? 0;
     this.stats.regions = this.expansion?.stats.regions ?? 1; this.stats.roads = this.expansion?.stats.roads ?? 0; this.stats.buildings = this.expansion?.stats.buildings ?? 0; this.stats.vehicleCount = this.expansion?.stats.vehicleCount ?? 0;
-    return { caught: false, monster: this.monsterBrain.snapshot() };
+    return { caught: false, damage: monsterEncounter?.damage ?? 0, monster: monsterEncounter?.monster ?? this.monsterBrain.snapshot() };
   }
 
-  resetMonster() { this.monsterBrain.reset(this.monsterOrigin); this.monsterRoot.position.set(this.monsterOrigin.x, this.sampleGroundHeight(this.monsterOrigin.x, this.monsterOrigin.z), this.monsterOrigin.z); this.caughtHandled = false; }
+  updateMonster(delta, chapter, playerController) {
+    if (!this.monsterReleased) {
+      this.monsterReleased = true; this.monsterRoot.visible = true;
+      this.monsterBrain.release(this.monsterRoot.position, this.monsterPatrolRoute);
+      this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0;
+      this.soundscape.playMonsterCue('growl', { distance: 18, pan: 0.15, position: this.monsterRoot.position });
+    }
+    const player = this.player.position; const before = { x: this.monsterRoot.position.x, y: this.monsterRoot.position.y, z: this.monsterRoot.position.z };
+    const motor = { x: before.x, z: before.z, yaw: this.monsterRoot.rotation.y };
+    const playerMotion = playerController?.snapshot?.() ?? { speed: 0, noiseLevel: 0, noiseMultiplier: 1, perceptionMultiplier: 1 };
+    this.monsterPerceptionTimer -= delta;
+    if (this.monsterPerceptionTimer <= 0) {
+      this.monsterPerceptionTimer = 0.14;
+      this.monsterLosCache = this.hasMonsterLineOfSight(player);
+    }
+    if (this.activeNoiseEvent) {
+      this.activeNoiseEvent.age += delta;
+      if (this.activeNoiseEvent.age >= this.activeNoiseEvent.duration) this.activeNoiseEvent = null;
+    }
+    this.hiddenElapsed = this.playerHidden ? (this.hiddenElapsed ?? 0) + delta : 0;
+    const visibilityByPhase = { storm: 0.72, night: 0.58 };
+    const result = this.monsterBrain.update(delta, motor, player, {
+      active: true, phase: chapter?.phase ?? this.phase, hidden: this.playerHidden,
+      hidingPosition: this.activeHideSpot?.position, hidingConcealment: this.activeHideSpot?.concealment ?? 1,
+      hiddenForSeconds: this.hiddenElapsed ?? 0, playerSpeed: playerMotion.speed,
+      noiseLevel: playerMotion.noiseLevel, noiseMultiplier: playerController?.noiseMultiplier ?? 1, perceptionMultiplier: playerController?.perceptionMultiplier ?? 1,
+      visibilityFactor: visibilityByPhase[chapter?.phase ?? this.phase] ?? 0.65,
+      playerLight: Boolean(this.playerLantern?.visible), rainMuffle: chapter?.phase === 'storm' || chapter?.phase === 'night' ? 0.82 : 1,
+      lineOfSight: this.monsterLosCache, noiseEvent: this.activeNoiseEvent,
+    });
+
+    const target = result.target;
+    if (target && result.moveSpeed > 0.01) {
+      this.monsterPathTimer -= delta;
+      const targetMoved = !this.monsterPathTarget || Math.hypot(target.x - this.monsterPathTarget.x, target.z - this.monsterPathTarget.z) > 1.45;
+      if (this.monsterPathTimer <= 0 || targetMoved || this.monsterBlockedTime > 0.55) {
+        const current = { x: before.x, z: before.z };
+        const end = { x: target.x, z: target.z };
+        if (this.monsterNavigation.segmentClear(current, end, this.collisionWorld, (x, z) => this.sampleGroundHeight(x, z))) this.monsterPath = [end];
+        else this.monsterPath = this.monsterNavigation.findPath(current, end, this.collisionWorld, (x, z) => this.sampleGroundHeight(x, z));
+        this.monsterPathTarget = end; this.monsterPathTimer = 1.15; this.monsterBlockedTime = 0;
+      }
+      while (this.monsterPath.length && Math.hypot(this.monsterPath[0].x - before.x, this.monsterPath[0].z - before.z) < 0.72) this.monsterPath.shift();
+      const waypoint = this.monsterPath[0] ?? target;
+      const dx = waypoint.x - before.x; const dz = waypoint.z - before.z; const distance = Math.hypot(dx, dz);
+      if (distance > 0.04) {
+        const step = Math.min(distance, result.moveSpeed * delta);
+        const moved = this.collisionWorld.moveCapsule(before, (dx / distance) * step, (dz / distance) * step, 2.8, 0.48);
+        const travelled = Math.hypot(moved.x - before.x, moved.z - before.z);
+        if (travelled < step * 0.2) { this.monsterBlockedTime += delta; this.monsterPathTimer = 0; }
+        else { this.monsterBlockedTime = 0; this.monsterRoot.position.x = moved.x; this.monsterRoot.position.z = moved.z; motor.yaw = Math.atan2(moved.x - before.x, moved.z - before.z); }
+      }
+    }
+    this.monsterRoot.position.y = this.sampleGroundHeight(this.monsterRoot.position.x, this.monsterRoot.position.z);
+    this.monsterRoot.rotation.y = motor.yaw ?? this.monsterRoot.rotation.y;
+    this.monsterRoot.userData.aiState = result.state;
+    const actualSpeed = Math.hypot(this.monsterRoot.position.x - before.x, this.monsterRoot.position.z - before.z) / Math.max(delta, 0.001);
+    this.monsterAnimator?.update(result.state, actualSpeed, delta);
+
+    const distance = Math.hypot(player.x - this.monsterRoot.position.x, player.z - this.monsterRoot.position.z);
+    const side = (this.monsterRoot.position.x - player.x) / Math.max(1, distance);
+    if (result.stateChanged?.to) {
+      const cue = { listening: 'breath', investigate: 'detection', stalk: 'breath', chase: 'chase', search: 'growl', attack: 'attack', recover: 'growl', patrol: 'footsteps', return: 'footsteps' }[result.stateChanged.to];
+      if (cue) this.soundscape.playMonsterCue(cue, { distance, pan: side, position: this.monsterRoot.position });
+    }
+    if (result.moveSpeed > 0.1) {
+      this.monsterFootstepTimer -= delta;
+      if (this.monsterFootstepTimer <= 0 && distance < 34) { this.soundscape.playMonsterCue('footsteps', { distance, pan: side, position: this.monsterRoot.position }); this.monsterFootstepTimer = result.state === 'chase' ? 0.48 : 0.82; }
+    }
+    this.monsterBreathTimer -= delta;
+    if (distance < 24 && this.monsterBreathTimer <= 0) { this.soundscape.playMonsterCue('breath', { distance, pan: side, position: this.monsterRoot.position }); this.monsterBreathTimer = 5.2; }
+    if (result.seenPlayer) chapter.markMonsterSeen();
+    if (result.escaped) chapter.markMonsterEscaped();
+    return { caught: false, damage: result.damage, monster: result };
+  }
+
+  emitNoise({ position = this.player?.position, intensity = 0.7, duration = 4 } = {}) {
+    if (!position || !Number.isFinite(position.x) || !Number.isFinite(position.z)) return false;
+    this.activeNoiseEvent = { position: { x: position.x, z: position.z }, intensity: Math.max(0, Math.min(1.5, intensity)), duration: Math.max(0.2, duration), age: 0 };
+    return true;
+  }
+
+  ringWellBell(distraction = false) {
+    if (this.bellMesh) this.bellEventTimer = 1.4;
+    const position = this.bellRoot?.position ?? { x: 0.2, z: -42 };
+    this.soundscape.playHorrorCue('bell', { distance: this.player ? Math.hypot(this.player.position.x - position.x, this.player.position.z - position.z) : 12, pan: this.player ? (position.x - this.player.position.x) / 12 : 0, position });
+    if (distraction) this.emitNoise({ position, intensity: 1.2, duration: 5.5 });
+  }
+
+  triggerHorrorEvent(event) {
+    if (event.id === 'distant-footsteps') {
+      this.followingFootstepsTimer = 2.6;
+      const forward = { x: Math.sin(this.player.rotation.y), z: Math.cos(this.player.rotation.y) };
+      this.followingFootstepsSource = { x: this.player.position.x - forward.x * 9, z: this.player.position.z - forward.z * 9 };
+      this.soundscape.playHorrorCue('footsteps', { distance: 9, pan: -0.65, position: this.followingFootstepsSource });
+      this.logger?.info('horror-event', 'Distant footsteps pace the player from behind.');
+    } else if (event.id === 'familiar-door') {
+      const nearest = (this.houses ?? []).reduce((best, house) => {
+        const distance = Math.hypot(house.root.position.x - this.player.position.x, house.root.position.z - this.player.position.z);
+        return !best || distance < best.distance ? { house, distance } : best;
+      }, null);
+      if (nearest && nearest.distance < 34 && !nearest.house.doorOpen) {
+        this.familiarDoorEvent = { house: nearest.house, start: nearest.house.door.rotation.y, target: nearest.house.front * 1.08, elapsed: 0, duration: 2.4 };
+        nearest.house.doorOpening = true; this.collisionWorld?.removeBox(nearest.house.doorCollider.id);
+        this.soundscape.playHorrorCue('growl', { distance: nearest.distance, pan: 0.3, position: nearest.house.root.position });
+      }
+    } else if (event.id === 'road-silhouette' && this.shadowFigure) {
+      const forward = { x: Math.sin(this.player.rotation.y), z: Math.cos(this.player.rotation.y) };
+      const x = Math.max(-42, Math.min(42, this.player.position.x + forward.x * 23));
+      const z = Math.max(-49, Math.min(39, this.player.position.z + forward.z * 23));
+      this.shadowFigure.position.set(x, this.sampleGroundHeight(x, z), z); this.shadowFigure.lookAt(this.player.position.x, this.player.position.y + 1, this.player.position.z);
+      this.shadowFigure.visible = true; this.shadowFigureTimer = 2.8;
+      this.soundscape.playHorrorCue('whisper', { distance: 21, pan: (x - this.player.position.x) / 24, position: this.shadowFigure.position });
+    } else if (event.id === 'temple-bell') this.ringWellBell(false);
+    else if (event.id === 'wet-footprints') {
+      const backward = { x: -Math.sin(this.player.rotation.y), z: -Math.cos(this.player.rotation.y) };
+      for (let index = 0; index < this.footprintMeshes.length; index += 1) {
+        const mark = this.footprintMeshes[index]; const offset = (index + 1) * 0.48;
+        const side = index % 2 ? 0.17 : -0.17; const x = this.player.position.x + backward.x * offset + side; const z = this.player.position.z + backward.z * offset;
+        mark.position.set(x, this.sampleGroundHeight(x, z) + 0.035, z); mark.rotation.z = this.player.rotation.y + Math.PI / 2; mark.visible = true;
+      }
+      this.footprintsTimer = 7; this.soundscape.playHorrorCue('breath', { distance: 4, pan: -0.2 });
+    }
+  }
+
+  updateHorrorPresentation(delta, camera = null) {
+    if (this.shadowFigureTimer > 0) { this.shadowFigureTimer = Math.max(0, this.shadowFigureTimer - delta); if (!this.shadowFigureTimer && this.shadowFigure) this.shadowFigure.visible = false; }
+    if (this.followingFootstepsTimer > 0) {
+      this.followingFootstepsTimer = Math.max(0, this.followingFootstepsTimer - delta);
+      if (this.followingFootstepsTimer > 0 && Math.floor(this.followingFootstepsTimer * 3) !== Math.floor((this.followingFootstepsTimer + delta) * 3)) {
+        const source = this.followingFootstepsSource ?? { x: this.player.position.x, z: this.player.position.z - 9 };
+        const dx = source.x - this.player.position.x; const dz = source.z - this.player.position.z;
+        const distance = Math.hypot(dx, dz);
+        const view = camera?.getWorldDirection ? camera.getWorldDirection(this.horrorViewDirection) : this.horrorViewDirection.set(Math.sin(this.player.rotation.y), 0, Math.cos(this.player.rotation.y));
+        const inView = distance > 0.001 && (dx * view.x + dz * view.z) / distance > 0.72;
+        if (inView) this.followingFootstepsTimer = 0;
+        else this.soundscape.playHorrorCue('footsteps', { distance, pan: dx / Math.max(1, distance), position: source });
+      }
+    }
+    if (this.footprintsTimer > 0) { this.footprintsTimer = Math.max(0, this.footprintsTimer - delta); if (!this.footprintsTimer) this.footprintMeshes?.forEach((mark) => { mark.visible = false; }); }
+    if (this.familiarDoorEvent) {
+      const event = this.familiarDoorEvent; event.elapsed += delta; const t = Math.min(1, event.elapsed / event.duration);
+      event.house.door.rotation.y = event.start + (event.target - event.start) * (t * t * (3 - 2 * t));
+      if (t >= 1) { event.house.doorOpen = true; event.house.doorOpening = false; const record = this.interactionSystem.records.get(`door-${event.house.home.id}`); if (record) record.prompt = 'E  CLOSE HOUSE DOOR'; this.familiarDoorEvent = null; }
+    }
+    if (this.bellEventTimer > 0 && this.bellMesh) { this.bellEventTimer = Math.max(0, this.bellEventTimer - delta); this.bellMesh.rotation.z = Math.sin((1.4 - this.bellEventTimer) * 22) * 0.18 * this.bellEventTimer; }
+  }
+
+  snapshotMonsterState() {
+    if (!this.monsterRoot) return null;
+    return {
+      version: 1, released: this.monsterReleased,
+      position: { x: this.monsterRoot.position.x, y: this.monsterRoot.position.y, z: this.monsterRoot.position.z, yaw: this.monsterRoot.rotation.y },
+      brain: this.monsterBrain.snapshot(), horrorEvents: this.horrorDirector.snapshot(),
+    };
+  }
+
+  restoreMonsterState(data) {
+    if (!data || data.version !== 1 || !data.position || ![data.position.x, data.position.z, data.position.yaw].every(Number.isFinite)) return false;
+    if (Math.abs(data.position.x) > 1249 || Math.abs(data.position.z) > 1249) return false;
+    if (!this.monsterRoot) return false;
+    const position = { x: data.position.x, z: data.position.z };
+    this.monsterReleased = Boolean(data.released);
+    if (this.monsterReleased) this.monsterBrain.release(position, this.monsterPatrolRoute);
+    else this.monsterBrain.reset(this.monsterOrigin);
+    const brainRestored = data.brain ? this.monsterBrain.restore(data.brain) : !this.monsterReleased;
+    if (!brainRestored && this.monsterReleased) this.monsterBrain.release(position, this.monsterPatrolRoute);
+    this.monsterRoot.position.set(position.x, this.sampleGroundHeight(position.x, position.z), position.z);
+    this.monsterRoot.rotation.y = data.position.yaw;
+    this.monsterRoot.visible = this.monsterReleased && (this.chapter?.phase ?? this.phase) === 'night';
+    this.monsterRoot.userData.aiState = this.monsterBrain.state;
+    this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0; this.monsterBlockedTime = 0;
+    const horrorEventsRestored = data.horrorEvents ? this.horrorDirector.restore(data.horrorEvents) : true;
+    return brainRestored && horrorEventsRestored;
+  }
+
+  resetMonster() {
+    if (!this.monsterRoot) return;
+    this.monsterRoot.position.set(this.monsterOrigin.x, this.sampleGroundHeight(this.monsterOrigin.x, this.monsterOrigin.z), this.monsterOrigin.z);
+    this.monsterRoot.visible = this.phase === 'night'; this.monsterRoot.rotation.y = 0;
+    this.monsterBrain.release(this.monsterOrigin, this.monsterPatrolRoute); this.monsterReleased = true;
+    this.monsterPath = []; this.monsterPathTarget = null; this.monsterPathTimer = 0; this.monsterBlockedTime = 0;
+  }
   async enableAudio(audioManager) { await audioManager.unlock(); this.soundscape.connect(audioManager.context, audioManager.master); }
   dispose() { this.interactionSystem?.clear(); this.expansion?.dispose(); this.soundscape.dispose(); this.group.traverse((object) => { object.geometry?.dispose?.(); if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose()); else object.material?.dispose?.(); }); this.scene.remove(this.group); }
 }

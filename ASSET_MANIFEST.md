@@ -1,8 +1,8 @@
 # Asset Manifest
 
-**Version:** 0.2.0 · **Updated:** 2026-12-27
+**Version:** 0.3.0 · **Updated:** 2026-12-27
 
-The machine-readable manifest is `src/assets/asset-manifest.json`. It includes the procedural render/material prototype and the Devgaon village slice, temporary player, fifteen NPC and monster stand-ins, interaction props and procedurally generated ambience. These are placeholders, not approved production assets.
+The machine-readable manifest is `src/assets/asset-manifest.json`. It includes the procedural render/material prototype, Devgaon world/chapter, temporary player and NPC stand-ins, the Phase 9 Rain-Bound creature rig, AI/horror systems, interaction props and generated ambience. These remain prototype assets, not approved production content.
 
 ## Playable character slots and rights ledger
 
@@ -21,7 +21,7 @@ The playable roster is exactly these eight owner-confirmed names and order. The 
 
 Obtain written rights covering likeness, name, voice/performance, branding and commercial distribution before using identifiable creator assets. Do not scrape photographs or clone faces/private voices.
 
-The Phase 4 slice began with three fictional village NPC stand-ins and one fictional monster placeholder; Phase 7 expands this to fifteen resident stand-ins; all are procedural source-generated geometry and are not final character assets. The runtime exposes `CharacterModelLoader` for any of the eight playable-character slots. It loads GLB scenes and animation clips, applies mesh shadow flags and maps common clip names to movement states. A generic procedural animated rig is used until the creator roster, licensed models and animation packages are approved. No creator is currently marked approved or integrated.
+The Phase 4 slice began with a fictional well entity placeholder; Phase 9 replaces that presentation with the provisional Rain-Bound procedural articulated prototype. Phase 7 expands the village population to fifteen resident stand-ins. All remain source-generated prototype geometry and are not final character assets. The runtime exposes `CharacterModelLoader` for any of the eight playable-character slots. It loads GLB scenes and animation clips, applies mesh shadow flags and maps common clip names to movement states. A generic procedural animated rig is used until the creator roster, licensed models and animation packages are approved. No creator is currently marked approved or integrated.
 
 Obtain written rights covering likeness, name, voice/performance, branding and commercial distribution before using identifiable creator assets.
 
@@ -29,7 +29,7 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 
 | Category | Integrated production assets |
 |---|---:|
-| Characters | 0 production creator models; 8 temporary player prototypes, 15 NPC stand-ins and 1 monster placeholder |
+| Characters | 0 production creator models; 8 temporary player prototypes, 15 NPC stand-ins and 1 Rain-Bound creature prototype |
 | Environments | 0 production art environments; 1 procedural Devgaon vertical-slice blockout plus earlier test ground source |
 | Props | 0 production props; procedural village houses, stalls, interiors, well, street props and prior interaction test set |
 | Textures/material libraries | 0 supplied libraries |
@@ -50,7 +50,7 @@ Obtain written rights covering likeness, name, voice/performance, branding and c
 
 - `ENV-DEVGAON-VILLAGE-SLICE` — source-owned procedural geometry in `src/world/VillageSliceWorld.js`; five houses, road, two stalls, banyan/well, props and interiors. Prototype only; visual runtime verification pending.
 - `CHAR-DEVGAON-NPC-STANDINS` — fifteen original procedural resident stand-ins, no final likeness/assets.
-- `CHAR-DEVGAON-MONSTER-PLACEHOLDER` — procedural shrouded figure and emissive eyes; gameplay perception/pursuit logic is in `src/story/MonsterBrain.js`.
+- `CHAR-DEVGAON-RAIN-BOUND` — articulated procedural clay-mask/shroud creature prototype in `src/story/DevgaonMonster.js`; not a skinned production model or final canon.
 - `AUDIO-DEVGAON-PROCEDURAL-SOUNDSCAPE` — generated Web Audio birds, insects, wind, rain, night drone and thunder in `src/audio/VillageSoundscape.js`; no external audio recordings.
 - `STORY-DEVGAON-CHAPTER` — provisional dialogue, objective, evidence flags, chapter pacing and ending in `src/story/VillageChapterDirector.js`.
 - Phase 4 content remains provisional and requires visual playtest, narrative/cultural review and final authored assets before production approval.
@@ -99,3 +99,16 @@ All residents are fictional project characters. No real-person likenesses, scrap
 | `SYS-PHASE8-PROGRESSION-SAVE` | `src/characters/CharacterSaveManager.js`, `src/gameplay/PlayerSaveTransform.js` | Save system | Prototype | Versioned per-slot inventory, notebook, mission, chapter, village population/economy and player transform; browser reload persistence not tested. |
 
 All Phase 8 entries are original code and text. No third-party photographs, document scans, UI packages or external assets were added.
+
+
+## Phase 9 — Monster AI and supernatural horror
+
+| Asset ID | Source | Type | Status | Notes |
+|---|---|---|---|---|
+| `CHAR-DEVGAON-RAIN-BOUND` | `src/story/DevgaonMonster.js` | Creature prototype | Prototype | Hierarchical transform-articulated silhouette with clay-mask face, long limbs and state-driven procedural pose animation; not a skeletal/skinned rig, IK or final sculpt/texture set. |
+| `SYS-MONSTER-AI-FSM` | `src/story/MonsterBrain.js`, `src/world/VillageSliceWorld.js` | AI/navigation | Prototype | Patrol/listen/investigate/stalk/chase/search/attack/recover/return FSM, sensory memory, player noise/light, local A* and collision-resolved movement; in-browser traversal not tested. |
+| `SYS-PLAYER-VITALS` | `src/gameplay/PlayerVitals.js`, `src/app/GameApplication.js` | Gameplay/save | Prototype | Health, attack damage, short invulnerability, HUD feedback and per-slot save/restore; browser damage loop not tested. |
+| `VFX-DEVGAON-HORROR-EVENTS` | `src/story/HorrorEventDirector.js`, `src/world/VillageSliceWorld.js` | Horror event system | Prototype | Story/phase-gated distant footsteps, familiar door, road silhouette, temple bell and wet footprints; no authored cinematic cutscenes. |
+| `AUDIO-RAIN-BOUND-CUES` | `src/audio/VillageSoundscape.js` | Spatial audio prototype | Prototype | Web Audio oscillator/filter cues and HRTF panner positions for breathing/growls/detection/chase/attack/steps; no recorded production foley or voice performances, playback unverified. |
+
+Phase 9 adds no external models, sound recordings, textures or photographs. Existing PBR/lighting/weather systems are reused. The creature currently uses scalar PBR material parameters, not authored albedo/normal/roughness/metal/AO/displacement maps. True global illumination, volumetric light shafts, SSR, motion matching and IK are not claimed as Phase 9 deliverables. Browser/WebGL/GPU/audio performance and production-build verification remain outstanding.
